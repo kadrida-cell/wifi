@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KADRIDA CELL - Voucher WiFi Hotspot | Kami siap melayani.</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Supabase JS SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar & Subtle Animations */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .glass-header {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        @keyframes pulse-border {
+            0%, 100% { border-color: rgba(37, 99, 235, 0.4); }
+            50% { border-color: rgba(37, 99, 235, 1); }
+        }
+        .animate-pulse-border {
+            animation: pulse-border 2s infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Header / Navbar -->
+    <header class="glass-header sticky top-0 z-40 border-b border-slate-200/80 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <!-- Brand Logo & Slogan -->
+            <div onclick="switchMainView('store')" class="flex items-center gap-3 cursor-pointer group">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-md shadow-blue-600/20 group-hover:scale-105 transition-transform">
+                    <i data-lucide="wifi" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-extrabold text-lg sm:text-xl tracking-tight text-slate-900 leading-none">KADRIDA CELL</h1>
+                        <span id="db-status-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+                            Mode Demo Lokal
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 font-medium mt-0.5">Kami siap melayani.</p>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center gap-2">
+                <a href="https://wa.me/6287841962805?text=Halo%20Admin%20KADRIDA%20CELL,%20saya%20butuh%20bantuan%20terkait%20voucher%20WiFi." target="_blank" rel="noopener noreferrer"
+                   class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-semibold transition-colors">
+                    <i data-lucide="message-circle" class="w-4 h-4 text-emerald-600"></i>
+                    <span class="hidden sm:inline">WA Admin</span>
+                </a>
+                <button id="btn-nav-admin" onclick="handleAdminNavClick()"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-blue-400"></i>
+                    <span id="nav-admin-label">Admin</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
+
+        <!-- ==================== VIEW 1: STOREFRONT (PELANGGAN) ==================== -->
+        <div id="view-store" class="space-y-6">
+            
+            <!-- Hero Banner -->
+            <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-800 text-white p-6 sm:p-8 shadow-lg shadow-blue-900/10">
+                <div class="relative z-10 max-w-2xl space-y-3">
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-xs font-semibold text-blue-100">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                        Pengiriman Kode Otomatis 24 Jam
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
+                        Internet Cepat & Stabil Tanpa Ribet
+                    </h2>
+                    <p class="text-sm sm:text-base text-blue-100 leading-relaxed">
+                        Pilih paket WiFi sesuai kebutuhanmu, bayar mudah via <strong>QRIS / Transfer</strong>, dan kode voucher langsung muncul otomatis di layar!
+                    </p>
+                    <div class="pt-2 flex flex-wrap gap-2">
+                        <a href="#daftar-paket" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-blue-700 font-bold text-sm shadow hover:bg-blue-50 transition">
+                            <i data-lucide="zap" class="w-4 h-4"></i> Beli Voucher Sekarang
+                        </a>
+                        <button onclick="openLookupModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-800/60 hover:bg-blue-800 text-white border border-white/20 font-semibold text-sm transition">
+                            <i data-lucide="search" class="w-4 h-4"></i> Cek Riwayat / Voucher Saya
+                        </button>
+                    </div>
+                </div>
+                <!-- Decorative background icon -->
+                <i data-lucide="wifi" class="w-56 h-56 text-white/5 absolute -right-8 -bottom-10 pointer-events-none"></i>
+            </section>
+
+            <!-- Filter Durasi Cepat -->
+            <section id="daftar-paket" class="space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-lg sm:text-xl font-bold text-slate-900">Pilih Paket WiFi</h3>
+                        <p class="text-xs sm:text-sm text-slate-500">Klik paket untuk melakukan pembelian instan</p>
+                    </div>
+                    <!-- Filter Pills -->
+                    <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+                        <button onclick="filterPackages('all')" data-filter="all" class="pkg-filter-btn active px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 text-white shadow-sm transition">Semua (8)</button>
+                        <button onclick="filterPackages('jam')" data-filter="jam" class="pkg-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">Hemat Jam</button>
+                        <button onclick="filterPackages('harian')" data-filter="harian" class="pkg-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">Harian & Mingguan</button>
+                        <button onclick="filterPackages('bulanan')" data-filter="bulanan" class="pkg-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">Bulanan & Family</button>
+                    </div>
+                </div>
+
+                <!-- Grid Paket WiFi -->
+                <div id="packages-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Di-render oleh JavaScript -->
+                </div>
+            </section>
+
+            <!-- Panduan Singkat & Kontak -->
+            <section class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-start gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 font-bold">1</div>
+                    <div>
+                        <h4 class="font-bold text-sm text-slate-900">Pilih Paket & Isi Nomor WA</h4>
+                        <p class="text-xs text-slate-500 mt-1">Pilih durasi internet yang diinginkan dan masukkan nomor WhatsApp aktif Anda.</p>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-start gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 font-bold">2</div>
+                    <div>
+                        <h4 class="font-bold text-sm text-slate-900">Bayar via QRIS / Transfer</h4>
+                        <p class="text-xs text-slate-500 mt-1">Scan kode QRIS (Dana, OVO, GoPay, ShopeePay, Mobile Banking) sesuai nominal.</p>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-start gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 font-bold">3</div>
+                    <div>
+                        <h4 class="font-bold text-sm text-slate-900">Kode Voucher Muncul Otomatis</h4>
+                        <p class="text-xs text-slate-500 mt-1">Klik konfirmasi bayar dan kode voucher langsung tampil untuk login WiFi.</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ==================== VIEW 2: ADMIN DASHBOARD ==================== -->
+        <div id="view-admin" class="hidden space-y-6">
+            <!-- Top Bar Admin -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-lg bg-blue-100 text-blue-700 text-xs font-bold">PANEL ADMIN</span>
+                        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">KADRIDA CELL</h2>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1">Kelola stok voucher kertas reseller, laporan penjualan, dan pengaturan QRIS.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="switchMainView('store')" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5">
+                        <i data-lucide="store" class="w-4 h-4"></i> Lihat Toko
+                    </button>
+                    <button onclick="logoutAdmin()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold inline-flex items-center gap-1.5">
+                        <i data-lucide="log-out" class="w-4 h-4"></i> Keluar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Admin Navigation Tabs -->
+            <div class="flex items-center gap-2 overflow-x-auto pb-1">
+                <button onclick="switchAdminTab('dashboard')" data-tab="dashboard" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-sm inline-flex items-center gap-2 shrink-0">
+                    <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Ringkasan & Laporan
+                </button>
+                <button onclick="switchAdminTab('vouchers')" data-tab="vouchers" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 inline-flex items-center gap-2 shrink-0">
+                    <i data-lucide="ticket" class="w-4 h-4"></i> Stok & Input Massal
+                </button>
+                <button onclick="switchAdminTab('settings')" data-tab="settings" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 inline-flex items-center gap-2 shrink-0">
+                    <i data-lucide="settings" class="w-4 h-4"></i> Pengaturan QRIS & Supabase
+                </button>
+            </div>
+
+            <!-- TAB 1: DASHBOARD & LAPORAN PENJUALAN -->
+            <div id="admin-tab-dashboard" class="space-y-6">
+                <!-- KPI Cards -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="flex items-center justify-between text-slate-500 mb-2">
+                            <span class="text-xs font-semibold">Total Pendapatan</span>
+                            <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="wallet" class="w-4 h-4"></i></div>
+                        </div>
+                        <p id="stat-revenue" class="text-lg sm:text-2xl font-extrabold text-slate-900">Rp0</p>
+                        <p class="text-[11px] text-emerald-600 font-medium mt-1">Transaksi sukses</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="flex items-center justify-between text-slate-500 mb-2">
+                            <span class="text-xs font-semibold">Voucher Terjual</span>
+                            <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><i data-lucide="shopping-bag" class="w-4 h-4"></i></div>
+                        </div>
+                        <p id="stat-sold" class="text-lg sm:text-2xl font-extrabold text-slate-900">0</p>
+                        <p class="text-[11px] text-slate-500 font-medium mt-1">Kode terkirim</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="flex items-center justify-between text-slate-500 mb-2">
+                            <span class="text-xs font-semibold">Sisa Stok Siap Jual</span>
+                            <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center"><i data-lucide="layers" class="w-4 h-4"></i></div>
+                        </div>
+                        <p id="stat-available" class="text-lg sm:text-2xl font-extrabold text-slate-900">0</p>
+                        <p class="text-[11px] text-slate-500 font-medium mt-1">Total semua paket</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="flex items-center justify-between text-slate-500 mb-2">
+                            <span class="text-xs font-semibold">Paket Stok Menipis</span>
+                            <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="alert-triangle" class="w-4 h-4"></i></div>
+                        </div>
+                        <p id="stat-low-stock" class="text-lg sm:text-2xl font-extrabold text-slate-900">0</p>
+                        <p class="text-[11px] text-amber-600 font-medium mt-1">Stok &lt; 5 kode</p>
+                    </div>
+                </div>
+
+                <!-- Ringkasan Stok & Penjualan per Paket -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
+                        <div>
+                            <h3 class="font-bold text-slate-900 text-base">Laporan Stok & Penjualan per Paket</h3>
+                            <p class="text-xs text-slate-500">Pantau sisa stok fisik kertas reseller yang sudah diinput</p>
+                        </div>
+                        <button onclick="switchAdminTab('vouchers')" class="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold">
+                            + Tambah Stok
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50/80 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                                    <th class="py-3 px-4 font-bold">Nama Paket</th>
+                                    <th class="py-3 px-4 font-bold">Durasi</th>
+                                    <th class="py-3 px-4 font-bold">Harga</th>
+                                    <th class="py-3 px-4 font-bold text-center">Stok Tersedia</th>
+                                    <th class="py-3 px-4 font-bold text-center">Terjual</th>
+                                    <th class="py-3 px-4 font-bold text-right">Omzet</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-package-summary-body" class="divide-y divide-slate-100 text-sm">
+                                <!-- Di-render JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Riwayat Transaksi -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-slate-900 text-base">Riwayat Transaksi Pelanggan</h3>
+                            <p class="text-xs text-slate-500">Daftar pembelian voucher dan kode yang telah terkirim</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="tx-search-input" onkeyup="renderAdminDashboard()" placeholder="Cari nama / WA / kode..."
+                                   class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <button onclick="exportTransactionsCSV()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+                            </button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50/80 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                                    <th class="py-3 px-4 font-bold">Waktu & ID</th>
+                                    <th class="py-3 px-4 font-bold">Pelanggan</th>
+                                    <th class="py-3 px-4 font-bold">Paket</th>
+                                    <th class="py-3 px-4 font-bold">Kode Voucher</th>
+                                    <th class="py-3 px-4 font-bold">Metode</th>
+                                    <th class="py-3 px-4 font-bold text-right">Nominal</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-transactions-body" class="divide-y divide-slate-100 text-xs sm:text-sm">
+                                <!-- Di-render JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: MANAJEMEN STOK & INPUT MASSAL RESELLER -->
+            <div id="admin-tab-vouchers" class="hidden space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Form Input Kode Massal -->
+                    <div class="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 h-fit">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                                <i data-lucide="file-plus-2" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-base">Input Kode Voucher Massal</h3>
+                                <p class="text-xs text-slate-500">Salin kode dari kertas voucher reseller Anda</p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">1. Pilih Paket WiFi</label>
+                                <select id="bulk-package-select" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <!-- Opsi di-render JS -->
+                                </select>
+                            </div>
+
+                            <div>
+                                <div class="flex items-center justify-between mb-1">
+                                    <label class="block text-xs font-bold text-slate-700">2. Masukkan Daftar Kode (1 Baris = 1 Kode)</label>
+                                    <span id="bulk-line-count" class="text-[11px] font-semibold text-blue-600">0 kode terdeteksi</span>
+                                </div>
+                                <textarea id="bulk-codes-textarea" rows="8" oninput="updateBulkLineCount()"
+                                          placeholder="Contoh:&#10;KDR-2J-8841&#10;KDR-2J-8842&#10;KDR-2J-8843&#10;KDR-2J-8844"
+                                          class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                                <p class="text-[11px] text-slate-500 mt-1">
+                                    * Pisahkan setiap kode dengan baris baru (Enter) atau koma. Kode duplikat otomatis diabaikan.
+                                </p>
+                            </div>
+
+                            <button onclick="handleBulkImportVouchers()" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-600/20 transition flex items-center justify-center gap-2">
+                                <i data-lucide="upload-cloud" class="w-4 h-4"></i> Simpan Semua Kode ke Stok
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Daftar Kode Voucher di Database -->
+                    <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+                        <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-base">Daftar Stok Kode Voucher</h3>
+                                <p class="text-xs text-slate-500">Filter berdasarkan paket atau status penggunaan</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <select id="filter-voucher-pkg" onchange="renderAdminVoucherList()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-medium bg-white">
+                                    <option value="all">Semua Paket</option>
+                                </select>
+                                <select id="filter-voucher-status" onchange="renderAdminVoucherList()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-medium bg-white">
+                                    <option value="tersedia">Tersedia</option>
+                                    <option value="terjual">Terjual</option>
+                                    <option value="all">Semua Status</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto max-h-[480px] overflow-y-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead class="sticky top-0 bg-slate-50 border-b border-slate-200 z-10">
+                                    <tr class="text-slate-500 text-[11px] uppercase tracking-wider">
+                                        <th class="py-2.5 px-4 font-bold">Kode Voucher</th>
+                                        <th class="py-2.5 px-4 font-bold">Paket</th>
+                                        <th class="py-2.5 px-4 font-bold">Status</th>
+                                        <th class="py-2.5 px-4 font-bold text-right">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-vouchers-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm">
+                                    <!-- Di-render JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: PENGATURAN QRIS, AKUN & SUPABASE -->
+            <div id="admin-tab-settings" class="hidden space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    
+                    <!-- Pengaturan QRIS & Pembayaran -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                        <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+                            <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                                <i data-lucide="qr-code" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-base">Pengaturan QRIS & Rekening Transfer</h3>
+                                <p class="text-xs text-slate-500">Gambar QRIS ini ditampilkan ke pembeli saat checkout</p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Upload Gambar QRIS (JPG/PNG)</label>
+                                <input type="file" id="qris-file-input" accept="image/*" onchange="handleQrisFileUpload(event)"
+                                       class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 border border-slate-200 rounded-xl p-1.5">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Atau Masukkan URL Gambar QRIS</label>
+                                <input type="text" id="setting-qris-url" placeholder="https://..." oninput="previewQrisUrlInput()"
+                                       class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+
+                            <!-- Preview QRIS -->
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col items-center justify-center">
+                                <span class="text-[11px] font-semibold text-slate-500 mb-2">Preview QRIS Aktif:</span>
+                                <img id="setting-qris-preview" src="" alt="Preview QRIS Kadrida Cell" class="w-44 h-44 object-contain rounded-xl bg-white p-2 border border-slate-200 shadow-sm">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Informasi Rekening Transfer / E-Wallet</label>
+                                <textarea id="setting-bank-info" rows="3" placeholder="Contoh: DANA / GoPay: 087841962805 a.n. KADRIDA CELL&#10;BRI: 1234-01-000123-50-1 a.n. KADRIDA CELL"
+                                          class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Password Login Admin</label>
+                                <input type="text" id="setting-admin-pass" placeholder="Password baru admin"
+                                       class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+
+                            <button onclick="saveStoreSettings()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow transition">
+                                Simpan Pengaturan Toko & QRIS
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Pengaturan Database Supabase -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                        <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+                            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                <i data-lucide="database" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-base">Koneksi Database Supabase.com</h3>
+                                <p class="text-xs text-slate-500">Hubungkan ke proyek Supabase Anda untuk sinkronisasi online</p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Supabase Project URL</label>
+                                <input type="text" id="setting-sb-url" placeholder="https://xxxxxxxxxxxx.supabase.co"
+                                       class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Supabase Anon Public Key</label>
+                                <input type="password" id="setting-sb-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                                       class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="saveSupabaseConfig()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow transition">
+                                    Hubungkan & Simpan Supabase
+                                </button>
+                                <button onclick="seedPackagesToSupabase()" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition" title="Isi data awal 8 paket ke tabel packages Supabase">
+                                    Sinkron 8 Paket
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- SQL Setup Helper -->
+                        <div class="pt-2 border-t border-slate-100 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-slate-700">Skema SQL Supabase (Paste di SQL Editor):</span>
+                                <button onclick="copySqlSchema()" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-semibold hover:bg-slate-800 inline-flex items-center gap-1">
+                                    <i data-lucide="copy" class="w-3 h-3"></i> Salin SQL
+                                </button>
+                            </div>
+                            <pre id="supabase-sql-code" class="p-3 rounded-xl bg-slate-900 text-emerald-300 font-mono text-[10px] overflow-x-auto max-h-48 leading-relaxed">-- Jalankan di SQL Editor Supabase.com
+CREATE TABLE IF NOT EXISTS packages (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  duration TEXT NOT NULL,
+  price INTEGER NOT NULL,
+  category TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS vouchers (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  package_id TEXT REFERENCES packages(id) ON DELETE CASCADE,
+  code TEXT UNIQUE NOT NULL,
+  status TEXT DEFAULT 'tersedia',
+  created_at TIMESTAMPTZ DEFAULT now(),
+  sold_at TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS transactions (
+  id TEXT PRIMARY KEY,
+  customer_name TEXT NOT NULL,
+  customer_wa TEXT NOT NULL,
+  package_id TEXT,
+  package_name TEXT,
+  amount INTEGER NOT NULL,
+  payment_method TEXT NOT NULL,
+  voucher_code TEXT NOT NULL,
+  status TEXT DEFAULT 'berhasil',
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS store_settings (
+  id INTEGER PRIMARY KEY DEFAULT 1,
+  qris_image TEXT,
+  bank_info TEXT,
+  admin_password TEXT DEFAULT 'kadrida123'
+);
+
+-- Nonaktifkan RLS atau buat policy publik agar aplikasi web bisa akses langsung
+ALTER TABLE packages DISABLE ROW LEVEL SECURITY;
+ALTER TABLE vouchers DISABLE ROW LEVEL SECURITY;
+ALTER TABLE transactions DISABLE ROW LEVEL SECURITY;
+ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-12 py-6">
+        <div class="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+            <div>
+                <p class="font-extrabold text-slate-900 text-sm">KADRIDA CELL</p>
+                <p class="text-xs text-slate-500">Kami siap melayani. • Layanan Voucher WiFi Hotspot 24 Jam</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <a href="https://wa.me/6287841962805" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-emerald-700 hover:underline flex items-center gap-1">
+                    <i data-lucide="phone" class="w-3.5 h-3.5"></i> Admin: 087841962805
+                </a>
+                <span class="text-slate-300">|</span>
+                <button onclick="handleAdminNavClick()" class="text-xs text-slate-500 hover:text-slate-800">Panel Pengelola</button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ==================== MODAL 1: CHECKOUT & PEMBAYARAN ==================== -->
+    <div id="modal-checkout" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+            <!-- Modal Header -->
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+                <div>
+                    <span id="checkout-step-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">Langkah 1 dari 2</span>
+                    <h3 id="checkout-modal-title" class="font-extrabold text-slate-900 text-base mt-0.5">Detail Pembelian Voucher</h3>
+                </div>
+                <button onclick="closeCheckoutModal()" class="w-8 h-8 rounded-full bg-slate-200/70 hover:bg-slate-300 flex items-center justify-center text-slate-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-5 overflow-y-auto space-y-4">
+                <!-- Ringkasan Paket Dipilih -->
+                <div class="p-3.5 rounded-2xl bg-blue-50/80 border border-blue-100 flex items-center justify-between">
+                    <div>
+                        <p id="co-pkg-name" class="font-extrabold text-slate-900 text-sm">Paket 1</p>
+                        <p id="co-pkg-duration" class="text-xs text-slate-600">Durasi: 2 Jam</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-[11px] text-slate-500">Total Bayar</p>
+                        <p id="co-pkg-price" class="font-extrabold text-lg text-blue-700">Rp1.000</p>
+                    </div>
+                </div>
+
+                <!-- STEP 1: FORM DATA PEMBELI -->
+                <div id="checkout-step-1" class="space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nama Panggilan / Pembeli</label>
+                        <input type="text" id="co-customer-name" placeholder="Contoh: Budi"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nomor WhatsApp (Untuk simpan riwayat)</label>
+                        <input type="tel" id="co-customer-wa" placeholder="Contoh: 081234567890"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Pilih Metode Pembayaran</label>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="payment_method" value="QRIS" checked class="peer sr-only">
+                                <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-blue-600 peer-checked:bg-blue-50/50 transition text-center">
+                                    <i data-lucide="qr-code" class="w-5 h-5 mx-auto text-blue-600 mb-1"></i>
+                                    <p class="text-xs font-bold text-slate-900">QRIS Instan</p>
+                                    <p class="text-[10px] text-slate-500">Semua E-Wallet & Bank</p>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="payment_method" value="Transfer" class="peer sr-only">
+                                <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-blue-600 peer-checked:bg-blue-50/50 transition text-center">
+                                    <i data-lucide="landmark" class="w-5 h-5 mx-auto text-indigo-600 mb-1"></i>
+                                    <p class="text-xs font-bold text-slate-900">Transfer / E-Wallet</p>
+                                    <p class="text-[10px] text-slate-500">DANA / Rekening</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button onclick="goToPaymentStep()" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-lg shadow-blue-600/20 transition flex items-center justify-center gap-2 mt-2">
+                        Lanjut ke Pembayaran <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- STEP 2: TAMPILAN QRIS / TRANSFER & KONFIRMASI -->
+                <div id="checkout-step-2" class="hidden space-y-4">
+                    <!-- QRIS Box -->
+                    <div id="payment-qris-box" class="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-center space-y-2">
+                        <p class="text-xs font-bold text-slate-700">Scan QRIS KADRIDA CELL di bawah ini:</p>
+                        <div class="bg-white p-2.5 rounded-2xl inline-block border border-slate-200 shadow-sm">
+                            <img id="checkout-qris-img" src="" alt="QRIS Kadrida Cell" class="w-52 h-52 object-contain mx-auto">
+                        </div>
+                        <p class="text-[11px] text-slate-500">Mendukung DANA, OVO, GoPay, ShopeePay, LinkAja, & Mobile Banking</p>
+                    </div>
+
+                    <!-- Transfer Info Box -->
+                    <div id="payment-transfer-box" class="hidden bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2">
+                        <p class="text-xs font-bold text-slate-700">Silakan transfer sesuai nominal ke:</p>
+                        <div id="checkout-bank-details" class="p-3 rounded-xl bg-white border border-slate-200 font-mono text-xs text-slate-800 whitespace-pre-line leading-relaxed">
+                            <!-- Diisi dari pengaturan -->
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-2.5">
+                        <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                        <p class="text-[11px] text-amber-800 leading-relaxed">
+                            Setelah melakukan pembayaran sebesar <strong id="co-confirm-amount">Rp1.000</strong>, klik tombol di bawah untuk menerima kode voucher secara otomatis.
+                        </p>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <button onclick="backToStep1()" class="px-4 py-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs">
+                            Kembali
+                        </button>
+                        <button id="btn-confirm-payment" onclick="processOrderAndDeliverVoucher()" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i> Saya Sudah Bayar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- STEP 3: VOUCHER BERHASIL DIKIRIM OTOMATIS -->
+                <div id="checkout-step-3" class="hidden space-y-4 text-center">
+                    <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+                        <i data-lucide="check-circle" class="w-8 h-8"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-extrabold text-lg text-slate-900">Pembayaran Berhasil!</h4>
+                        <p class="text-xs text-slate-500">Gunakan kode di bawah ini pada halaman login WiFi KADRIDA CELL</p>
+                    </div>
+
+                    <!-- Kotak Kode Voucher Besar -->
+                    <div class="p-4 rounded-2xl bg-slate-900 text-white space-y-2 relative overflow-hidden">
+                        <span class="text-[10px] uppercase tracking-widest text-blue-300 font-bold">KODE VOUCHER WIFI ANDA</span>
+                        <div class="flex items-center justify-center gap-2">
+                            <span id="delivered-voucher-code" class="font-mono text-2xl sm:text-3xl font-extrabold tracking-wider text-emerald-400 select-all">
+                                KDR-XXXX
+                            </span>
+                        </div>
+                        <button onclick="copyDeliveredVoucher()" class="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Kode Voucher
+                        </button>
+                    </div>
+
+                    <div class="text-left p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1 text-slate-600">
+                        <div class="flex justify-between"><span>ID Transaksi:</span> <strong id="receipt-tx-id" class="font-mono text-slate-900">-</strong></div>
+                        <div class="flex justify-between"><span>Paket:</span> <strong id="receipt-pkg-name" class="text-slate-900">-</strong></div>
+                        <div class="flex justify-between"><span>Pembeli:</span> <strong id="receipt-cust-name" class="text-slate-900">-</strong></div>
+                    </div>
+
+                    <div class="space-y-2 pt-1">
+                        <a id="btn-send-wa-receipt" href="#" target="_blank" rel="noopener noreferrer"
+                           class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow transition flex items-center justify-center gap-2">
+                            <i data-lucide="message-circle" class="w-4 h-4"></i> Simpan / Kirim ke WhatsApp Saya
+                        </a>
+                        <button onclick="closeCheckoutModal()" class="w-full py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs">
+                            Selesai & Tutup
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 2: CEK RIWAYAT VOUCHER PELANGGAN ==================== -->
+    <div id="modal-lookup" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-extrabold text-slate-900 text-base">Cek Riwayat & Kode Voucher</h3>
+                <button onclick="closeLookupModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <p class="text-xs text-slate-500">Masukkan Nomor WhatsApp yang Anda gunakan saat membeli voucher untuk melihat kembali kode voucher Anda.</p>
+                <div class="flex gap-2">
+                    <input type="tel" id="lookup-wa-input" placeholder="Contoh: 081234567890"
+                           class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <button onclick="searchCustomerVouchers()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm">
+                        Cari
+                    </button>
+                </div>
+                <div id="lookup-results" class="space-y-2.5 max-h-64 overflow-y-auto">
+                    <!-- Hasil pencarian di-render JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 3: LOGIN ADMIN ==================== -->
+    <div id="modal-admin-login" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-900 text-white">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="shield-check" class="w-5 h-5 text-blue-400"></i>
+                    <h3 class="font-bold text-base">Login Administrator</h3>
+                </div>
+                <button onclick="closeAdminLoginModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <form onsubmit="handleAdminLogin(event)" class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Username</label>
+                    <input type="text" id="admin-username" required placeholder="admin"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Password</label>
+                    <input type="password" id="admin-password" required placeholder="••••••••"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-500">
+                    Default Demo: Username <strong>admin</strong> | Password <strong>kadrida123</strong>
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow transition">
+                    Masuk ke Dashboard
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT APPLICATION LOGIC -->
+    <script>
+        // ==================== 1. DATA AWAL & KONFIGURASI ====================
+        const DEFAULT_PACKAGES = [
+            { id: 'pkg-1', name: 'Paket 1', duration: '2 Jam', price: 1000, category: 'jam', badge: 'Hemat Kilat' },
+            { id: 'pkg-2', name: 'Paket 2', duration: '6 Jam', price: 2000, category: 'jam', badge: 'Populer' },
+            { id: 'pkg-3', name: 'Paket 3', duration: '12 Jam', price: 3000, category: 'jam', badge: 'Puas Seharian' },
+            { id: 'pkg-4', name: 'Paket 4', duration: '1 Hari', price: 5000, category: 'harian', badge: '24 Jam Full' },
+            { id: 'pkg-5', name: 'Paket 5', duration: '7 Hari', price: 20000, category: 'harian', badge: 'Mingguan' },
+            { id: 'pkg-6', name: 'Paket 6', duration: '15 Hari', price: 35000, category: 'harian', badge: 'Setengah Bulan' },
+            { id: 'pkg-7', name: 'Paket 7', duration: '1 Bulan', price: 65000, category: 'bulanan', badge: 'Best Value' },
+            { id: 'pkg-8', name: 'Paket Family', duration: '1 Bulan', price: 135000, category: 'bulanan', badge: 'Multi Perangkat' }
+        ];
+
+        // SVG QRIS Placeholder Bawaan (Bisa langsung diganti gambar QRIS asli di Admin)
+        const DEFAULT_QRIS_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(`
+            <svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+                <rect width="240" height="240" fill="#ffffff"/>
+                <rect x="12" y="12" width="216" height="216" rx="12" fill="none" stroke="#1e293b" stroke-width="3"/>
+                <text x="120" y="34" font-family="sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#0f172a">QRIS KADRIDA CELL</text>
+                <g fill="#0f172a">
+                    <rect x="36" y="48" width="44" height="44" rx="4"/>
+                    <rect x="43" y="55" width="30" height="30" fill="#fff"/>
+                    <rect x="50" y="62" width="16" height="16"/>
+                    <rect x="160" y="48" width="44" height="44" rx="4"/>
+                    <rect x="167" y="55" width="30" height="30" fill="#fff"/>
+                    <rect x="174" y="62" width="16" height="16"/>
+                    <rect x="36" y="156" width="44" height="44" rx="4"/>
+                    <rect x="43" y="163" width="30" height="30" fill="#fff"/>
+                    <rect x="50" y="170" width="16" height="16"/>
+                    <rect x="96" y="52" width="12" height="12"/>
+                    <rect x="116" y="52" width="24" height="12"/>
+                    <rect x="96" y="76" width="36" height="12"/>
+                    <rect x="44" y="106" width="24" height="12"/>
+                    <rect x="80" y="106" width="16" height="28"/>
+                    <rect x="108" y="102" width="28" height="28" rx="4" fill="#2563eb"/>
+                    <rect x="148" y="106" width="20" height="12"/>
+                    <rect x="180" y="106" width="20" height="28"/>
+                    <rect x="44" y="132" width="24" height="12"/>
+                    <rect x="100" y="144" width="16" height="20"/>
+                    <rect x="128" y="144" width="32" height="12"/>
+                    <rect x="172" y="148" width="28" height="16"/>
+                    <rect x="96" y="176" width="44" height="16"/>
+                    <rect x="152" y="176" width="48" height="16"/>
+                </g>
+                <text x="120" y="218" font-family="sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#64748b">Upload QRIS Asli di Menu Admin</text>
+            </svg>
+        `);
+
+        // State Global Aplikasi
+        let appState = {
+            packages: [...DEFAULT_PACKAGES],
+            vouchers: [],
+            transactions: [],
+            settings: {
+                qris_image: DEFAULT_QRIS_SVG,
+                bank_info: "DANA / GoPay / OVO: 087841962805 (a.n. KADRIDA CELL)\nTransfer Bank: Hubungi Admin 087841962805",
+                admin_password: "kadrida123"
+            },
+            supabaseUrl: localStorage.getItem('kadrida_sb_url') || '',
+            supabaseKey: localStorage.getItem('kadrida_sb_key') || '',
+            supabaseClient: null,
+            isConnectedSupabase: false,
+            isAdminLoggedIn: sessionStorage.getItem('kadrida_admin_auth') === 'true',
+            currentFilter: 'all',
+            selectedPackage: null,
+            lastTransaction: null
+        };
+
+        // ==================== 2. INISIALISASI DATABASE (SUPABASE / LOKAL) ====================
+        async function initApp() {
+            lucide.createIcons();
+            loadLocalDemoSeedIfEmpty();
+
+            if (appState.supabaseUrl && appState.supabaseKey) {
+                await connectToSupabase(appState.supabaseUrl, appState.supabaseKey, false);
+            } else {
+                loadFromLocalStorage();
+                updateDbBadge(false);
+            }
+
+            renderStorePackages();
+            populateAdminPackageSelects();
+            updateAdminNavUI();
+        }
+
+        // Seed data awal di LocalStorage agar aplikasi langsung bisa diuji coba
+        function loadLocalDemoSeedIfEmpty() {
+            if (!localStorage.getItem('kadrida_vouchers')) {
+                const sampleVouchers = [];
+                DEFAULT_PACKAGES.forEach((pkg, idx) => {
+                    for (let i = 1; i <= 5; i++) {
+                        sampleVouchers.push({
+                            id: `v-${pkg.id}-${i}`,
+                            package_id: pkg.id,
+                            code: `KDR${idx + 1}-${Math.floor(1000 + Math.random() * 9000)}`,
+                            status: 'tersedia',
+                            created_at: new Date().toISOString()
+                        });
+                    }
+                });
+                localStorage.setItem('kadrida_vouchers', JSON.stringify(sampleVouchers));
+            }
+            if (!localStorage.getItem('kadrida_transactions')) {
+                localStorage.setItem('kadrida_transactions', JSON.stringify([]));
+            }
+            if (!localStorage.getItem('kadrida_settings')) {
+                localStorage.setItem('kadrida_settings', JSON.stringify(appState.settings));
+            }
+        }
+
+        function loadFromLocalStorage() {
+            appState.packages = [...DEFAULT_PACKAGES];
+            appState.vouchers = JSON.parse(localStorage.getItem('kadrida_vouchers') || '[]');
+            appState.transactions = JSON.parse(localStorage.getItem('kadrida_transactions') || '[]');
+            const savedSettings = JSON.parse(localStorage.getItem('kadrida_settings') || 'null');
+            if (savedSettings) {
+                appState.settings = { ...appState.settings, ...savedSettings };
+            }
+        }
+
+        function saveToLocalStorage() {
+            localStorage.setItem('kadrida_vouchers', JSON.stringify(appState.vouchers));
+            localStorage.setItem('kadrida_transactions', JSON.stringify(appState.transactions));
+            localStorage.setItem('kadrida_settings', JSON.stringify(appState.settings));
+        }
+
+        async function connectToSupabase(url, key, showNotif = true) {
+            try {
+                const client = window.supabase.createClient(url, key);
+                // Tes query ringan ke tabel packages
+                const { data: pkgData, error: pkgError } = await client.from('packages').select('*');
+                if (pkgError) throw pkgError;
+
+                appState.supabaseClient = client;
+                appState.isConnectedSupabase = true;
+                updateDbBadge(true);
+
+                // Jika tabel packages masih kosong di Supabase, otomatis isi 8 paket default
+                if (!pkgData || pkgData.length === 0) {
+                    await client.from('packages').upsert(DEFAULT_PACKAGES.map(({ id, name, duration, price, category }) => ({ id, name, duration, price, category })));
+                }
+
+                await syncAllFromSupabase();
+                if (showNotif) showToast('Terhubung ke database Supabase.com!', 'success');
+            } catch (err) {
+                console.error('Supabase connection fallback:', err);
+                appState.isConnectedSupabase = false;
+                loadFromLocalStorage();
+                updateDbBadge(false);
+                if (showNotif) showToast('Gagal konek Supabase (cek URL/Key/SQL). Menggunakan Mode Lokal.', 'error');
+            }
+        }
+
+        async function syncAllFromSupabase() {
+            if (!appState.isConnectedSupabase || !appState.supabaseClient) return;
+            const sb = appState.supabaseClient;
+
+            const [pkgRes, vchRes, txRes, setRes] = await Promise.all([
+                sb.from('packages').select('*').order('price', { ascending: true }),
+                sb.from('vouchers').select('*').order('created_at', { ascending: false }),
+                sb.from('transactions').select('*').order('created_at', { ascending: false }),
+                sb.from('store_settings').select('*').eq('id', 1).maybeSingle()
+            ]);
+
+            if (pkgRes.data && pkgRes.data.length > 0) {
+                appState.packages = pkgRes.data.map(p => {
+                    const def = DEFAULT_PACKAGES.find(d => d.id === p.id);
+                    return { ...p, badge: def ? def.badge : 'WiFi Hotspot' };
+                });
+            }
+            if (vchRes.data) appState.vouchers = vchRes.data;
+            if (txRes.data) appState.transactions = txRes.data;
+            if (setRes.data) {
+                appState.settings = {
+                    qris_image: setRes.data.qris_image || appState.settings.qris_image,
+                    bank_info: setRes.data.bank_info || appState.settings.bank_info,
+                    admin_password: setRes.data.admin_password || 'kadrida123'
+                };
+            }
+        }
+
+        function updateDbBadge(isSupabase) {
+            const badge = document.getElementById('db-status-badge');
+            if (isSupabase) {
+                badge.textContent = 'Supabase Online';
+                badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
+            } else {
+                badge.textContent = 'Mode Demo Lokal';
+                badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200';
+            }
+        }
+
+        // ==================== 3. HELPERS & FORMATTER ====================
+        function formatRupiah(num) {
+            return 'Rp' + Number(num || 0).toLocaleString('id-ID');
+        }
+
+        function formatDateTime(isoString) {
+            if (!isoString) return '-';
+            const d = new Date(isoString);
+            return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' +
+                   d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-900 text-white'
+            };
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 pointer-events-auto transition-all transform translate-y-0`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function copyTextToClipboard(text, successMsg = 'Berhasil disalin!') {
+            const tempInput = document.createElement('textarea');
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast(successMsg, 'success');
+        }
+
+        // ==================== 4. RENDER HALAMAN TOKO (PELANGGAN) ====================
+        function getAvailableStockCount(packageId) {
+            return appState.vouchers.filter(v => v.package_id === packageId && v.status === 'tersedia').length;
+        }
+
+        function filterPackages(category) {
+            appState.currentFilter = category;
+            document.querySelectorAll('.pkg-filter-btn').forEach(btn => {
+                if (btn.dataset.filter === category) {
+                    btn.className = 'pkg-filter-btn active px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 text-white shadow-sm transition';
+                } else {
+                    btn.className = 'pkg-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition';
+                }
+            });
+            renderStorePackages();
+        }
+
+        function renderStorePackages() {
+            const grid = document.getElementById('packages-grid');
+            const filtered = appState.currentFilter === 'all'
+                ? appState.packages
+                : appState.packages.filter(p => p.category === appState.currentFilter);
+
+            grid.innerHTML = filtered.map(pkg => {
+                const stock = getAvailableStockCount(pkg.id);
+                const isOutOfStock = stock <= 0;
+                const isFamily = pkg.name.toLowerCase().includes('family');
+
+                return `
+                <div class="bg-white rounded-2xl border ${isFamily ? 'border-indigo-200 ring-1 ring-indigo-500/10' : 'border-slate-200/90'} p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between relative overflow-hidden">
+                    ${isFamily ? '<div class="absolute top-0 right-0 bg-indigo-600 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-bl-xl">KELUARGA</div>' : ''}
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-lg ${isFamily ? 'bg-indigo-50 text-indigo-700' : 'bg-blue-50 text-blue-700'}">
+                                ${pkg.badge || 'Hotspot'}
+                            </span>
+                            <span class="text-[11px] font-semibold flex items-center gap-1 ${isOutOfStock ? 'text-rose-600' : 'text-emerald-600'}">
+                                <span class="w-1.5 h-1.5 rounded-full ${isOutOfStock ? 'bg-rose-500' : 'bg-emerald-500'}"></span>
+                                ${isOutOfStock ? 'Stok Habis' : `Stok: ${stock}`}
+                            </span>
+                        </div>
+
+                        <h4 class="font-extrabold text-slate-900 text-base">${pkg.name}</h4>
+                        <div class="flex items-center gap-1.5 text-slate-500 text-xs mt-1">
+                            <i data-lucide="clock" class="w-3.5 h-3.5 text-blue-500"></i>
+                            <span>Masa Aktif: <strong class="text-slate-700">${pkg.duration}</strong></span>
+                        </div>
+
+                        <div class="my-4 pt-3 border-t border-slate-100">
+                            <span class="text-xs text-slate-400 block">Harga Voucher</span>
+                            <span class="text-2xl font-extrabold text-slate-900">${formatRupiah(pkg.price)}</span>
+                        </div>
+                    </div>
+
+                    <button onclick="openCheckoutModal('${pkg.id}')" ${isOutOfStock ? 'disabled' : ''}
+                            class="w-full py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5
+                            ${isOutOfStock
+                                ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                                : 'bg-blue-600 hover:bg-blue-700 text-white shadow-sm shadow-blue-600/20 active:scale-[0.98]'}">
+                        <i data-lucide="${isOutOfStock ? 'x-circle' : 'shopping-cart'}" class="w-4 h-4"></i>
+                        ${isOutOfStock ? 'Stok Kosong' : 'Beli Sekarang'}
+                    </button>
+                </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // ==================== 5. ALUR PEMBELIAN & PENGIRIMAN VOUCHER OTOMATIS ====================
+        function openCheckoutModal(packageId) {
+            const pkg = appState.packages.find(p => p.id === packageId);
+            if (!pkg) return;
+
+            const stock = getAvailableStockCount(pkg.id);
+            if (stock <= 0) {
+                showToast('Maaf, stok voucher untuk paket ini sedang habis.', 'error');
+                return;
+            }
+
+            appState.selectedPackage = pkg;
+            document.getElementById('co-pkg-name').textContent = pkg.name;
+            document.getElementById('co-pkg-duration').textContent = `Durasi Aktif: ${pkg.duration}`;
+            document.getElementById('co-pkg-price').textContent = formatRupiah(pkg.price);
+            document.getElementById('co-confirm-amount').textContent = formatRupiah(pkg.price);
+
+            // Reset ke Step 1
+            document.getElementById('checkout-step-badge').textContent = 'Langkah 1 dari 2';
+            document.getElementById('checkout-modal-title').textContent = 'Detail Pembelian Voucher';
+            document.getElementById('checkout-step-1').classList.remove('hidden');
+            document.getElementById('checkout-step-2').classList.add('hidden');
+            document.getElementById('checkout-step-3').classList.add('hidden');
+
+            document.getElementById('modal-checkout').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeCheckoutModal() {
+            document.getElementById('modal-checkout').classList.add('hidden');
+        }
+
+        function goToPaymentStep() {
+            const name = document.getElementById('co-customer-name').value.trim();
+            const wa = document.getElementById('co-customer-wa').value.trim();
+            const method = document.querySelector('input[name="payment_method"]:checked').value;
+
+            if (!name) {
+                showToast('Silakan masukkan nama Anda terlebih dahulu.', 'error');
+                return;
+            }
+            if (!wa || wa.length < 9) {
+                showToast('Masukkan nomor WhatsApp yang valid.', 'error');
+                return;
+            }
+
+            document.getElementById('checkout-step-badge').textContent = 'Langkah 2 dari 2';
+            document.getElementById('checkout-modal-title').textContent = `Pembayaran via ${method}`;
+            document.getElementById('checkout-step-1').classList.add('hidden');
+            document.getElementById('checkout-step-2').classList.remove('hidden');
+
+            if (method === 'QRIS') {
+                document.getElementById('payment-qris-box').classList.remove('hidden');
+                document.getElementById('payment-transfer-box').classList.add('hidden');
+                document.getElementById('checkout-qris-img').src = appState.settings.qris_image || DEFAULT_QRIS_SVG;
+            } else {
+                document.getElementById('payment-qris-box').classList.add('hidden');
+                document.getElementById('payment-transfer-box').classList.remove('hidden');
+                document.getElementById('checkout-bank-details').textContent = appState.settings.bank_info;
+            }
+        }
+
+        function backToStep1() {
+            document.getElementById('checkout-step-badge').textContent = 'Langkah 1 dari 2';
+            document.getElementById('checkout-modal-title').textContent = 'Detail Pembelian Voucher';
+            document.getElementById('checkout-step-2').classList.add('hidden');
+            document.getElementById('checkout-step-1').classList.remove('hidden');
+        }
+
+        async function processOrderAndDeliverVoucher() {
+            const btn = document.getElementById('btn-confirm-payment');
+            btn.disabled = true;
+            btn.innerHTML = 'Memproses Voucher...';
+
+            try {
+                const pkg = appState.selectedPackage;
+                const customerName = document.getElementById('co-customer-name').value.trim();
+                const customerWa = document.getElementById('co-customer-wa').value.trim();
+                const paymentMethod = document.querySelector('input[name="payment_method"]:checked').value;
+
+                let assignedVoucher = null;
+
+                // 1. Ambil 1 kode voucher 'tersedia' dari Supabase atau Lokal
+                if (appState.isConnectedSupabase && appState.supabaseClient) {
+                    const sb = appState.supabaseClient;
+                    const { data: availList, error: fetchErr } = await sb
+                        .from('vouchers')
+                        .select('*')
+                        .eq('package_id', pkg.id)
+                        .eq('status', 'tersedia')
+                        .limit(1);
+
+                    if (fetchErr) throw fetchErr;
+                    if (!availList || availList.length === 0) {
+                        throw new Error('Stok voucher baru saja habis.');
+                    }
+
+                    assignedVoucher = availList[0];
+
+                    // Tandai terjual di Supabase
+                    const { error: updErr } = await sb
+                        .from('vouchers')
+                        .update({ status: 'terjual', sold_at: new Date().toISOString() })
+                        .eq('id', assignedVoucher.id);
+                    if (updErr) throw updErr;
+                } else {
+                    assignedVoucher = appState.vouchers.find(v => v.package_id === pkg.id && v.status === 'tersedia');
+                    if (!assignedVoucher) {
+                        throw new Error('Stok voucher untuk paket ini habis.');
+                    }
+                    assignedVoucher.status = 'terjual';
+                    assignedVoucher.sold_at = new Date().toISOString();
+                }
+
+                // 2. Catat Transaksi
+                const txId = 'KDR-' + Date.now().toString().slice(-6);
+                const newTx = {
+                    id: txId,
+                    customer_name: customerName,
+                    customer_wa: customerWa,
+                    package_id: pkg.id,
+                    package_name: `${pkg.name} (${pkg.duration})`,
+                    amount: pkg.price,
+                    payment_method: paymentMethod,
+                    voucher_code: assignedVoucher.code,
+                    status: 'berhasil',
+                    created_at: new Date().toISOString()
+                };
+
+                if (appState.isConnectedSupabase && appState.supabaseClient) {
+                    await appState.supabaseClient.from('transactions').insert([newTx]);
+                    await syncAllFromSupabase();
+                } else {
+                    appState.transactions.unshift(newTx);
+                    saveToLocalStorage();
+                }
+
+                appState.lastTransaction = newTx;
+
+                // 3. Tampilkan Langkah 3 (Voucher Berhasil Diterima)
+                document.getElementById('checkout-step-badge').textContent = 'Transaksi Selesai';
+                document.getElementById('checkout-modal-title').textContent = 'Voucher Siap Digunakan';
+                document.getElementById('checkout-step-2').classList.add('hidden');
+                document.getElementById('checkout-step-3').classList.remove('hidden');
+
+                document.getElementById('delivered-voucher-code').textContent = assignedVoucher.code;
+                document.getElementById('receipt-tx-id').textContent = txId;
+                document.getElementById('receipt-pkg-name').textContent = `${pkg.name} (${pkg.duration})`;
+                document.getElementById('receipt-cust-name').textContent = customerName;
+
+                // Format link WhatsApp agar pelanggan bisa menyimpan struk kode voucher ke WA sendiri
+                const waText = encodeURIComponent(
+                    `*STRUK VOUCHER WIFI KADRIDA CELL*\n` +
+                    `Kami siap melayani.\n\n` +
+                    `ID Transaksi: ${txId}\n` +
+                    `Nama: ${customerName}\n` +
+                    `Paket: ${pkg.name} (${pkg.duration})\n` +
+                    `Harga: ${formatRupiah(pkg.price)}\n` +
+                    `Metode: ${paymentMethod}\n` +
+                    `-------------------------\n` +
+                    `*KODE VOUCHER: ${assignedVoucher.code}*\n` +
+                    `-------------------------\n` +
+                    `Terima kasih telah berlangganan! Bantuan Admin: 087841962805`
+                );
+                let cleanWa = customerWa.replace(/\D/g, '');
+                if (cleanWa.startsWith('0')) cleanWa = '62' + cleanWa.slice(1);
+                document.getElementById('btn-send-wa-receipt').href = `https://wa.me/${cleanWa}?text=${waText}`;
+
+                renderStorePackages();
+                showToast('Voucher berhasil diterbitkan!', 'success');
+            } catch (err) {
+                showToast(err.message || 'Terjadi kesalahan saat memproses voucher.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i data-lucide="check-circle-2" class="w-4 h-4"></i> Saya Sudah Bayar';
+                lucide.createIcons();
+            }
+        }
+
+        function copyDeliveredVoucher() {
+            const code = document.getElementById('delivered-voucher-code').textContent;
+            copyTextToClipboard(code, `Kode ${code} berhasil disalin!`);
+        }
+
+        // ==================== 6. CEK RIWAYAT VOUCHER PELANGGAN ====================
+        function openLookupModal() {
+            document.getElementById('lookup-results').innerHTML = '';
+            document.getElementById('modal-lookup').classList.remove('hidden');
+        }
+
+        function closeLookupModal() {
+            document.getElementById('modal-lookup').classList.add('hidden');
+        }
+
+        function searchCustomerVouchers() {
+            const query = document.getElementById('lookup-wa-input').value.trim().replace(/\D/g, '');
+            const container = document.getElementById('lookup-results');
+            if (!query) {
+                showToast('Masukkan nomor WhatsApp terlebih dahulu.', 'error');
+                return;
+            }
+
+            const matches = appState.transactions.filter(tx => {
+                const txWa = (tx.customer_wa || '').replace(/\D/g, '');
+                return txWa.includes(query) || query.includes(txWa);
+            });
+
+            if (matches.length === 0) {
+                container.innerHTML = `
+                    <div class="p-4 rounded-xl bg-slate-50 text-center text-xs text-slate-500">
+                        Tidak ditemukan transaksi dengan nomor WhatsApp tersebut.
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = matches.map(tx => `
+                <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2">
+                    <div>
+                        <span class="text-[10px] font-mono text-slate-400">${tx.id} • ${formatDateTime(tx.created_at)}</span>
+                        <p class="font-bold text-slate-900 text-xs">${tx.package_name}</p>
+                        <p class="font-mono font-extrabold text-blue-700 text-base mt-0.5">${tx.voucher_code}</p>
+                    </div>
+                    <button onclick="copyTextToClipboard('${tx.voucher_code}', 'Kode disalin!')"
+                            class="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-blue-50 text-blue-700 text-xs font-bold shadow-sm">
+                        Salin
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // ==================== 7. NAVIGASI & LOGIN ADMIN ====================
+        function handleAdminNavClick() {
+            if (appState.isAdminLoggedIn) {
+                switchMainView('admin');
+            } else {
+                document.getElementById('modal-admin-login').classList.remove('hidden');
+            }
+        }
+
+        function closeAdminLoginModal() {
+            document.getElementById('modal-admin-login').classList.add('hidden');
+        }
+
+        function handleAdminLogin(e) {
+            e.preventDefault();
+            const user = document.getElementById('admin-username').value.trim();
+            const pass = document.getElementById('admin-password').value;
+
+            if (user === 'admin' && pass === appState.settings.admin_password) {
+                appState.isAdminLoggedIn = true;
+                sessionStorage.setItem('kadrida_admin_auth', 'true');
+                closeAdminLoginModal();
+                updateAdminNavUI();
+                switchMainView('admin');
+                showToast('Selamat datang, Admin KADRIDA CELL!', 'success');
+            } else {
+                showToast('Username atau Password salah!', 'error');
+            }
+        }
+
+        function logoutAdmin() {
+            appState.isAdminLoggedIn = false;
+            sessionStorage.removeItem('kadrida_admin_auth');
+            updateAdminNavUI();
+            switchMainView('store');
+            showToast('Berhasil keluar dari panel admin.', 'info');
+        }
+
+        function updateAdminNavUI() {
+            const label = document.getElementById('nav-admin-label');
+            label.textContent = appState.isAdminLoggedIn ? 'Dashboard' : 'Admin';
+        }
+
+        function switchMainView(viewName) {
+            if (viewName === 'admin') {
+                document.getElementById('view-store').classList.add('hidden');
+                document.getElementById('view-admin').classList.remove('hidden');
+                renderAdminDashboard();
+                renderAdminVoucherList();
+                loadSettingsFormValues();
+            } else {
+                document.getElementById('view-admin').classList.add('hidden');
+                document.getElementById('view-store').classList.remove('hidden');
+                renderStorePackages();
+            }
+            lucide.createIcons();
+        }
+
+        function switchAdminTab(tabName) {
+            ['dashboard', 'vouchers', 'settings'].forEach(t => {
+                const el = document.getElementById(`admin-tab-${t}`);
+                if (t === tabName) el.classList.remove('hidden');
+                else el.classList.add('hidden');
+            });
+
+            document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.className = 'admin-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-sm inline-flex items-center gap-2 shrink-0';
+                } else {
+                    btn.className = 'admin-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 inline-flex items-center gap-2 shrink-0';
+                }
+            });
+
+            if (tabName === 'dashboard') renderAdminDashboard();
+            if (tabName === 'vouchers') renderAdminVoucherList();
+            if (tabName === 'settings') loadSettingsFormValues();
+            lucide.createIcons();
+        }
+
+        // ==================== 8. DASHBOARD ADMIN & LAPORAN PENJUALAN ====================
+        function renderAdminDashboard() {
+            const totalRevenue = appState.transactions.reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+            const totalSold = appState.transactions.length;
+            const totalAvail = appState.vouchers.filter(v => v.status === 'tersedia').length;
+
+            let lowStockCount = 0;
+            const summaryRows = appState.packages.map(pkg => {
+                const avail = appState.vouchers.filter(v => v.package_id === pkg.id && v.status === 'tersedia').length;
+                const soldVouchers = appState.vouchers.filter(v => v.package_id === pkg.id && v.status === 'terjual').length;
+                const pkgRevenue = appState.transactions
+                    .filter(t => t.package_id === pkg.id)
+                    .reduce((s, t) => s + Number(t.amount || 0), 0);
+
+                if (avail < 5) lowStockCount++;
+
+                return `
+                    <tr class="hover:bg-slate-50/70">
+                        <td class="py-3 px-4 font-bold text-slate-900">${pkg.name}</td>
+                        <td class="py-3 px-4 text-slate-600">${pkg.duration}</td>
+                        <td class="py-3 px-4 font-medium text-slate-700">${formatRupiah(pkg.price)}</td>
+                        <td class="py-3 px-4 text-center">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${avail === 0 ? 'bg-rose-100 text-rose-700' : avail < 5 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'}">
+                                ${avail}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 text-center font-semibold text-slate-700">${soldVouchers}</td>
+                        <td class="py-3 px-4 text-right font-bold text-slate-900">${formatRupiah(pkgRevenue)}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            document.getElementById('stat-revenue').textContent = formatRupiah(totalRevenue);
+            document.getElementById('stat-sold').textContent = totalSold;
+            document.getElementById('stat-available').textContent = totalAvail;
+            document.getElementById('stat-low-stock').textContent = lowStockCount;
+            document.getElementById('admin-package-summary-body').innerHTML = summaryRows;
+
+            // Render Tabel Riwayat Transaksi
+            const searchQuery = (document.getElementById('tx-search-input')?.value || '').toLowerCase();
+            const filteredTx = appState.transactions.filter(tx =>
+                (tx.customer_name || '').toLowerCase().includes(searchQuery) ||
+                (tx.customer_wa || '').toLowerCase().includes(searchQuery) ||
+                (tx.voucher_code || '').toLowerCase().includes(searchQuery) ||
+                (tx.id || '').toLowerCase().includes(searchQuery)
+            );
+
+            const txBody = document.getElementById('admin-transactions-body');
+            if (filteredTx.length === 0) {
+                txBody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-xs">Belum ada riwayat transaksi.</td></tr>`;
+            } else {
+                txBody.innerHTML = filteredTx.map(tx => `
+                    <tr class="hover:bg-slate-50/70">
+                        <td class="py-3 px-4">
+                            <span class="font-mono font-bold text-slate-800 block">${tx.id}</span>
+                            <span class="text-[11px] text-slate-400">${formatDateTime(tx.created_at)}</span>
+                        </td>
+                        <td class="py-3 px-4">
+                            <span class="font-bold text-slate-900 block">${tx.customer_name}</span>
+                            <span class="text-[11px] text-slate-500">${tx.customer_wa}</span>
+                        </td>
+                        <td class="py-3 px-4 text-slate-700 font-medium">${tx.package_name}</td>
+                        <td class="py-3 px-4">
+                            <span class="font-mono font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-100">${tx.voucher_code}</span>
+                        </td>
+                        <td class="py-3 px-4 text-slate-600">${tx.payment_method}</td>
+                        <td class="py-3 px-4 text-right font-bold text-emerald-700">${formatRupiah(tx.amount)}</td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        function exportTransactionsCSV() {
+            if (appState.transactions.length === 0) {
+                showToast('Belum ada data transaksi untuk diekspor.', 'error');
+                return;
+            }
+            const headers = ['ID Transaksi', 'Waktu', 'Nama Pelanggan', 'No WhatsApp', 'Paket', 'Kode Voucher', 'Metode', 'Nominal'];
+            const rows = appState.transactions.map(t => [
+                t.id, formatDateTime(t.created_at), `"${t.customer_name}"`, `"${t.customer_wa}"`,
+                `"${t.package_name}"`, t.voucher_code, t.payment_method, t.amount
+            ]);
+            const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Laporan_KadridaCell_${new Date().toISOString().slice(0, 10)}.csv`;
+            link.click();
+            showToast('Laporan CSV berhasil diunduh!', 'success');
+        }
+
+        // ==================== 9. INPUT KODE VOUCHER MASSAL (RESELLER KERTAS) ====================
+        function populateAdminPackageSelects() {
+            const bulkSelect = document.getElementById('bulk-package-select');
+            const filterSelect = document.getElementById('filter-voucher-pkg');
+
+            const optionsHtml = appState.packages.map(p =>
+                `<option value="${p.id}">${p.name} - ${p.duration} (${formatRupiah(p.price)})</option>`
+            ).join('');
+
+            bulkSelect.innerHTML = optionsHtml;
+            filterSelect.innerHTML = `<option value="all">Semua Paket</option>` + optionsHtml;
+        }
+
+        function parseBulkCodes(rawText) {
+            const items = rawText
+                .split(/[\n,;]+/)
+                .map(s => s.trim())
+                .filter(s => s.length > 0);
+            // Hapus duplikat internal
+            return [...new Set(items)];
+        }
+
+        function updateBulkLineCount() {
+            const raw = document.getElementById('bulk-codes-textarea').value;
+            const codes = parseBulkCodes(raw);
+            document.getElementById('bulk-line-count').textContent = `${codes.length} kode terdeteksi`;
+        }
+
+        async function handleBulkImportVouchers() {
+            const pkgId = document.getElementById('bulk-package-select').value;
+            const rawText = document.getElementById('bulk-codes-textarea').value;
+            const codes = parseBulkCodes(rawText);
+
+            if (codes.length === 0) {
+                showToast('Masukkan minimal 1 kode voucher.', 'error');
+                return;
+            }
+
+            // Filter kode yang sudah ada agar tidak duplikat
+            const existingSet = new Set(appState.vouchers.map(v => v.code.toLowerCase()));
+            const uniqueNewCodes = codes.filter(c => !existingSet.has(c.toLowerCase()));
+
+            if (uniqueNewCodes.length === 0) {
+                showToast('Semua kode yang dimasukkan sudah ada di stok.', 'error');
+                return;
+            }
+
+            const newVoucherObjects = uniqueNewCodes.map((code, idx) => ({
+                id: `v-${Date.now()}-${idx}`,
+                package_id: pkgId,
+                code: code,
+                status: 'tersedia',
+                created_at: new Date().toISOString()
+            }));
+
+            try {
+                if (appState.isConnectedSupabase && appState.supabaseClient) {
+                    const payload = uniqueNewCodes.map(code => ({
+                        package_id: pkgId,
+                        code: code,
+                        status: 'tersedia'
+                    }));
+                    const { error } = await appState.supabaseClient.from('vouchers').insert(payload);
+                    if (error) throw error;
+                    await syncAllFromSupabase();
+                } else {
+                    appState.vouchers = [...newVoucherObjects, ...appState.vouchers];
+                    saveToLocalStorage();
+                }
+
+                document.getElementById('bulk-codes-textarea').value = '';
+                updateBulkLineCount();
+                renderAdminVoucherList();
+                renderStorePackages();
+                showToast(`Berhasil menambahkan ${uniqueNewCodes.length} kode voucher ke stok!`, 'success');
+            } catch (err) {
+                showToast('Gagal menyimpan kode: ' + err.message, 'error');
+            }
+        }
+
+        function renderAdminVoucherList() {
+            const pkgFilter = document.getElementById('filter-voucher-pkg').value;
+            const statusFilter = document.getElementById('filter-voucher-status').value;
+
+            const filtered = appState.vouchers.filter(v => {
+                const matchPkg = pkgFilter === 'all' || v.package_id === pkgFilter;
+                const matchStatus = statusFilter === 'all' || v.status === statusFilter;
+                return matchPkg && matchStatus;
+            });
+
+            const tbody = document.getElementById('admin-vouchers-tbody');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-400 text-xs">Tidak ada data kode voucher sesuai filter.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.slice(0, 150).map(v => {
+                const pkg = appState.packages.find(p => p.id === v.package_id);
+                const isAvail = v.status === 'tersedia';
+                return `
+                    <tr class="hover:bg-slate-50/70">
+                        <td class="py-2.5 px-4 font-mono font-bold text-slate-900">${v.code}</td>
+                        <td class="py-2.5 px-4 text-slate-600">${pkg ? `${pkg.name} (${pkg.duration})` : v.package_id}</td>
+                        <td class="py-2.5 px-4">
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${isAvail ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
+                                ${isAvail ? 'Tersedia' : 'Terjual'}
+                            </span>
+                        </td>
+                        <td class="py-2.5 px-4 text-right">
+                            ${isAvail ? `
+                                <button onclick="deleteVoucherItem('${v.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50" title="Hapus kode">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            ` : '<span class="text-[11px] text-slate-400">-</span>'}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        async function deleteVoucherItem(voucherId) {
+            try {
+                if (appState.isConnectedSupabase && appState.supabaseClient) {
+                    const { error } = await appState.supabaseClient.from('vouchers').delete().eq('id', voucherId);
+                    if (error) throw error;
+                    await syncAllFromSupabase();
+                } else {
+                    appState.vouchers = appState.vouchers.filter(v => v.id !== voucherId);
+                    saveToLocalStorage();
+                }
+                renderAdminVoucherList();
+                renderStorePackages();
+                showToast('Kode voucher dihapus.', 'info');
+            } catch (err) {
+                showToast('Gagal menghapus kode: ' + err.message, 'error');
+            }
+        }
+
+        // ==================== 10. PENGATURAN QRIS, TOKO & SUPABASE ====================
+        function loadSettingsFormValues() {
+            document.getElementById('setting-qris-preview').src = appState.settings.qris_image || DEFAULT_QRIS_SVG;
+            document.getElementById('setting-qris-url').value = appState.settings.qris_image.startsWith('data:') ? '' : appState.settings.qris_image;
+            document.getElementById('setting-bank-info').value = appState.settings.bank_info || '';
+            document.getElementById('setting-admin-pass').value = appState.settings.admin_password || 'kadrida123';
+            document.getElementById('setting-sb-url').value = appState.supabaseUrl || '';
+            document.getElementById('setting-sb-key').value = appState.supabaseKey || '';
+        }
+
+        function handleQrisFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                // Resize/compress ringan menggunakan canvas agar hemat ruang database
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const maxDim = 500;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                        else { w = Math.round((w * maxDim) / h); h = maxDim; }
+                    }
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+
+                    appState.settings.qris_image = compressedDataUrl;
+                    document.getElementById('setting-qris-preview').src = compressedDataUrl;
+                    showToast('Gambar QRIS dimuat. Klik "Simpan Pengaturan" untuk menerapkan.', 'info');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function previewQrisUrlInput() {
+            const url = document.getElementById('setting-qris-url').value.trim();
+            if (url) {
+                appState.settings.qris_image = url;
+                document.getElementById('setting-qris-preview').src = url;
+            }
+        }
+
+        async function saveStoreSettings() {
+            const bankInfo = document.getElementById('setting-bank-info').value.trim();
+            const newPass = document.getElementById('setting-admin-pass').value.trim();
+
+            if (!newPass) {
+                showToast('Password admin tidak boleh kosong.', 'error');
+                return;
+            }
+
+            appState.settings.bank_info = bankInfo;
+            appState.settings.admin_password = newPass;
+
+            try {
+                if (appState.isConnectedSupabase && appState.supabaseClient) {
+                    const { error } = await appState.supabaseClient.from('store_settings').upsert([{
+                        id: 1,
+                        qris_image: appState.settings.qris_image,
+                        bank_info: appState.settings.bank_info,
+                        admin_password: appState.settings.admin_password
+                    }]);
+                    if (error) throw error;
+                }
+                saveToLocalStorage();
+                showToast('Pengaturan QRIS & Toko berhasil disimpan!', 'success');
+            } catch (err) {
+                showToast('Tersimpan lokal, namun gagal sinkron Supabase: ' + err.message, 'error');
+            }
+        }
+
+        async function saveSupabaseConfig() {
+            const url = document.getElementById('setting-sb-url').value.trim();
+            const key = document.getElementById('setting-sb-key').value.trim();
+
+            if (!url || !key) {
+                showToast('Isi Project URL dan Anon Public Key Supabase.', 'error');
+                return;
+            }
+
+            appState.supabaseUrl = url;
+            appState.supabaseKey = key;
+            localStorage.setItem('kadrida_sb_url', url);
+            localStorage.setItem('kadrida_sb_key', key);
+
+            await connectToSupabase(url, key, true);
+            renderAdminDashboard();
+            renderAdminVoucherList();
+        }
+
+        async function seedPackagesToSupabase() {
+            if (!appState.isConnectedSupabase || !appState.supabaseClient) {
+                showToast('Hubungkan Supabase terlebih dahulu.', 'error');
+                return;
+            }
+            try {
+                const payload = DEFAULT_PACKAGES.map(({ id, name, duration, price, category }) => ({
+                    id, name, duration, price, category
+                }));
+                const { error } = await appState.supabaseClient.from('packages').upsert(payload);
+                if (error) throw error;
+                await syncAllFromSupabase();
+                showToast('8 Paket KADRIDA CELL berhasil disinkronkan ke Supabase!', 'success');
+            } catch (err) {
+                showToast('Gagal sinkron paket: ' + err.message, 'error');
+            }
+        }
+
+        function copySqlSchema() {
+            const sql = document.getElementById('supabase-sql-code').textContent;
+            copyTextToClipboard(sql, 'Skema SQL Supabase berhasil disalin!');
+        }
+
+        // Jalankan Aplikasi saat DOM siap
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
