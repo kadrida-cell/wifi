@@ -111,7 +111,7 @@
                         Internet Cepat & Stabil Tanpa Ribet
                     </h2>
                     <p class="text-sm sm:text-base text-blue-100 leading-relaxed">
-                        Pilih paket WiFi sesuai kebutuhanmu, bayar mudah via <strong>QRIS / Transfer</strong>, dan kode voucher langsung muncul otomatis di layar!
+                        Pilih paket WiFi sesuai kebutuhanmu, bayar mudah via <strong>QRIS / Transfer / Tunai</strong>, dan kode voucher terbit setelah persetujuan admin!
                     </p>
                     <div class="pt-2 flex flex-wrap gap-2">
                         <a href="#daftar-paket" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-blue-700 font-bold text-sm shadow hover:bg-blue-50 transition">
@@ -160,15 +160,15 @@
                 <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-start gap-3">
                     <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 font-bold">2</div>
                     <div>
-                        <h4 class="font-bold text-sm text-slate-900">Bayar via QRIS / Transfer</h4>
-                        <p class="text-xs text-slate-500 mt-1">Scan kode QRIS (Dana, OVO, GoPay, ShopeePay, Mobile Banking) sesuai nominal.</p>
+                        <h4 class="font-bold text-sm text-slate-900">Bayar via QRIS / Transfer / Tunai</h4>
+                        <p class="text-xs text-slate-500 mt-1">Lakukan pembayaran sesuai metode pilihan lalu konfirmasi ke admin.</p>
                     </div>
                 </div>
                 <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-start gap-3">
                     <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 font-bold">3</div>
                     <div>
-                        <h4 class="font-bold text-sm text-slate-900">Kode Voucher Muncul Otomatis</h4>
-                        <p class="text-xs text-slate-500 mt-1">Klik konfirmasi bayar dan kode voucher langsung tampil untuk login WiFi.</p>
+                        <h4 class="font-bold text-sm text-slate-900">Kode Voucher Muncul Setelah ACC</h4>
+                        <p class="text-xs text-slate-500 mt-1">Setelah disetujui admin, kode voucher langsung tampil untuk login WiFi.</p>
                     </div>
                 </div>
             </section>
@@ -183,9 +183,12 @@
                         <span class="px-2.5 py-0.5 rounded-lg bg-blue-100 text-blue-700 text-xs font-bold">PANEL ADMIN</span>
                         <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">KADRIDA CELL</h2>
                     </div>
-                    <p class="text-xs text-slate-500 mt-1">Kelola stok voucher kertas reseller, laporan penjualan, dan pengaturan QRIS.</p>
+                    <p class="text-xs text-slate-500 mt-1">Kelola stok voucher kertas reseller, persetujuan pesanan, dan pengaturan QRIS.</p>
                 </div>
                 <div class="flex items-center gap-2">
+                    <button onclick="refreshAdminData()" class="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold inline-flex items-center gap-1.5">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i> Muat Ulang
+                    </button>
                     <button onclick="switchMainView('store')" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5">
                         <i data-lucide="store" class="w-4 h-4"></i> Lihat Toko
                     </button>
@@ -198,7 +201,7 @@
             <!-- Admin Navigation Tabs -->
             <div class="flex items-center gap-2 overflow-x-auto pb-1">
                 <button onclick="switchAdminTab('dashboard')" data-tab="dashboard" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-sm inline-flex items-center gap-2 shrink-0">
-                    <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Ringkasan & Laporan
+                    <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Ringkasan & Persetujuan
                 </button>
                 <button onclick="switchAdminTab('vouchers')" data-tab="vouchers" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 inline-flex items-center gap-2 shrink-0">
                     <i data-lucide="ticket" class="w-4 h-4"></i> Stok & Input Massal
@@ -218,7 +221,7 @@
                             <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="wallet" class="w-4 h-4"></i></div>
                         </div>
                         <p id="stat-revenue" class="text-lg sm:text-2xl font-extrabold text-slate-900">Rp0</p>
-                        <p class="text-[11px] text-emerald-600 font-medium mt-1">Transaksi sukses</p>
+                        <p class="text-[11px] text-emerald-600 font-medium mt-1">Transaksi disetujui</p>
                     </div>
                     <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
                         <div class="flex items-center justify-between text-slate-500 mb-2">
@@ -238,11 +241,45 @@
                     </div>
                     <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
                         <div class="flex items-center justify-between text-slate-500 mb-2">
-                            <span class="text-xs font-semibold">Paket Stok Menipis</span>
-                            <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="alert-triangle" class="w-4 h-4"></i></div>
+                            <span class="text-xs font-semibold">Menunggu Persetujuan</span>
+                            <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="clock" class="w-4 h-4"></i></div>
                         </div>
-                        <p id="stat-low-stock" class="text-lg sm:text-2xl font-extrabold text-slate-900">0</p>
-                        <p class="text-[11px] text-amber-600 font-medium mt-1">Stok < 5 kode</p>
+                        <p id="stat-pending-orders" class="text-lg sm:text-2xl font-extrabold text-slate-900">0</p>
+                        <p class="text-[11px] text-amber-600 font-medium mt-1">Perlu ACC / Tolak</p>
+                    </div>
+                </div>
+
+                <!-- Riwayat Transaksi & Persetujuan Pesanan -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-slate-900 text-base">Daftar Pesanan & Persetujuan Admin</h3>
+                            <p class="text-xs text-slate-500">Klik <strong>Setujui</strong> untuk menerbitkan kode voucher atau <strong>Tolak</strong> untuk membatalkan</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="tx-search-input" onkeyup="renderAdminDashboard()" placeholder="Cari nama / WA / kode..."
+                                   class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <button onclick="exportTransactionsCSV()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+                            </button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50/80 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                                    <th class="py-3 px-4 font-bold">Waktu & ID</th>
+                                    <th class="py-3 px-4 font-bold">Pelanggan</th>
+                                    <th class="py-3 px-4 font-bold">Paket & Metode</th>
+                                    <th class="py-3 px-4 font-bold">Kode Voucher</th>
+                                    <th class="py-3 px-4 font-bold text-right">Nominal</th>
+                                    <th class="py-3 px-4 font-bold text-center">Status / Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-transactions-body" class="divide-y divide-slate-100 text-xs sm:text-sm">
+                                <!-- Di-render JS -->
+                            </tbody>
+                        </table>
                     </div>
                 </div>
 
@@ -270,40 +307,6 @@
                                 </tr>
                             </thead>
                             <tbody id="admin-package-summary-body" class="divide-y divide-slate-100 text-sm">
-                                <!-- Di-render JS -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- Riwayat Transaksi -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                            <h3 class="font-bold text-slate-900 text-base">Riwayat Transaksi Pelanggan</h3>
-                            <p class="text-xs text-slate-500">Daftar pembelian voucher dan kode yang telah terkirim</p>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <input type="text" id="tx-search-input" onkeyup="renderAdminDashboard()" placeholder="Cari nama / WA / kode..."
-                                   class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
-                            <button onclick="exportTransactionsCSV()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0">
-                                <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
-                            </button>
-                        </div>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-slate-50/80 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
-                                    <th class="py-3 px-4 font-bold">Waktu & ID</th>
-                                    <th class="py-3 px-4 font-bold">Pelanggan</th>
-                                    <th class="py-3 px-4 font-bold">Paket</th>
-                                    <th class="py-3 px-4 font-bold">Kode Voucher</th>
-                                    <th class="py-3 px-4 font-bold">Metode</th>
-                                    <th class="py-3 px-4 font-bold text-right">Nominal</th>
-                                </tr>
-                            </thead>
-                            <tbody id="admin-transactions-body" class="divide-y divide-slate-100 text-xs sm:text-sm">
                                 <!-- Di-render JS -->
                             </tbody>
                         </table>
@@ -517,7 +520,7 @@ CREATE TABLE IF NOT EXISTS transactions (
   amount INTEGER NOT NULL,
   payment_method TEXT NOT NULL,
   voucher_code TEXT NOT NULL,
-  status TEXT DEFAULT 'berhasil',
+  status TEXT DEFAULT 'menunggu_persetujuan',
   created_at TIMESTAMPTZ DEFAULT now()
 );
 
@@ -528,7 +531,6 @@ CREATE TABLE IF NOT EXISTS store_settings (
   admin_password TEXT DEFAULT 'kadrida123'
 );
 
--- Nonaktifkan RLS atau buat policy publik agar aplikasi web bisa akses langsung
 ALTER TABLE packages DISABLE ROW LEVEL SECURITY;
 ALTER TABLE vouchers DISABLE ROW LEVEL SECURITY;
 ALTER TABLE transactions DISABLE ROW LEVEL SECURITY;
@@ -602,21 +604,29 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
 
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1.5">Pilih Metode Pembayaran</label>
-                        <div class="grid grid-cols-2 gap-2.5">
+                        <div class="grid grid-cols-3 gap-2">
                             <label class="cursor-pointer">
-                                <input type="radio" name="payment_method" value="QRIS" checked class="peer sr-only">
-                                <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-blue-600 peer-checked:bg-blue-50/50 transition text-center">
+                                <input type="radio" name="payment_method" value="QRIS Instan" checked class="peer sr-only">
+                                <div class="p-2.5 rounded-xl border-2 border-slate-200 peer-checked:border-blue-600 peer-checked:bg-blue-50/50 transition text-center h-full flex flex-col justify-center">
                                     <i data-lucide="qr-code" class="w-5 h-5 mx-auto text-blue-600 mb-1"></i>
-                                    <p class="text-xs font-bold text-slate-900">QRIS Instan</p>
-                                    <p class="text-[10px] text-slate-500">Semua E-Wallet & Bank</p>
+                                    <p class="text-[11px] font-bold text-slate-900">QRIS Instan</p>
+                                    <p class="text-[9px] text-slate-500">ACC Admin</p>
                                 </div>
                             </label>
                             <label class="cursor-pointer">
-                                <input type="radio" name="payment_method" value="Transfer" class="peer sr-only">
-                                <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-blue-600 peer-checked:bg-blue-50/50 transition text-center">
+                                <input type="radio" name="payment_method" value="Transfer / E-Wallet" class="peer sr-only">
+                                <div class="p-2.5 rounded-xl border-2 border-slate-200 peer-checked:border-blue-600 peer-checked:bg-blue-50/50 transition text-center h-full flex flex-col justify-center">
                                     <i data-lucide="landmark" class="w-5 h-5 mx-auto text-indigo-600 mb-1"></i>
-                                    <p class="text-xs font-bold text-slate-900">Transfer / E-Wallet</p>
-                                    <p class="text-[10px] text-slate-500">DANA / Rekening</p>
+                                    <p class="text-[11px] font-bold text-slate-900">Transfer / E-Wallet</p>
+                                    <p class="text-[9px] text-slate-500">ACC Admin</p>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="payment_method" value="Tunai" class="peer sr-only">
+                                <div class="p-2.5 rounded-xl border-2 border-slate-200 peer-checked:border-blue-600 peer-checked:bg-blue-50/50 transition text-center h-full flex flex-col justify-center">
+                                    <i data-lucide="banknote" class="w-5 h-5 mx-auto text-emerald-600 mb-1"></i>
+                                    <p class="text-[11px] font-bold text-slate-900">Tunai</p>
+                                    <p class="text-[9px] text-slate-500">ACC Admin</p>
                                 </div>
                             </label>
                         </div>
@@ -627,7 +637,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                     </button>
                 </div>
 
-                <!-- STEP 2: TAMPILAN QRIS / TRANSFER & KONFIRMASI -->
+                <!-- STEP 2: TAMPILAN QRIS / TRANSFER / TUNAI & KONFIRMASI -->
                 <div id="checkout-step-2" class="hidden space-y-4">
                     <!-- QRIS Box -->
                     <div id="payment-qris-box" class="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-center space-y-2">
@@ -646,10 +656,21 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                         </div>
                     </div>
 
+                    <!-- Tunai Info Box -->
+                    <div id="payment-cash-box" class="hidden bg-slate-50 p-4 rounded-2xl border border-slate-200 text-center space-y-2">
+                        <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+                            <i data-lucide="banknote" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-xs font-bold text-slate-800">Pembayaran Tunai (Cash)</p>
+                        <p class="text-[11px] text-slate-600 leading-relaxed">
+                            Serahkan uang tunai sebesar <strong id="co-cash-amount" class="text-slate-900">Rp1.000</strong> langsung ke kasir / admin <strong>KADRIDA CELL</strong>, lalu klik tombol konfirmasi di bawah agar admin segera menyetujui pesanan Anda.
+                        </p>
+                    </div>
+
                     <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-2.5">
                         <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
                         <p class="text-[11px] text-amber-800 leading-relaxed">
-                            Setelah melakukan pembayaran sebesar <strong id="co-confirm-amount">Rp1.000</strong>, klik tombol di bawah untuk menerima kode voucher secara otomatis.
+                            Pesanan sebesar <strong id="co-confirm-amount">Rp1.000</strong> memerlukan <strong>persetujuan admin</strong>. Kode voucher akan muncul otomatis setelah admin menyetujui pembayaran Anda.
                         </p>
                     </div>
 
@@ -657,19 +678,50 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                         <button onclick="backToStep1()" class="px-4 py-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs">
                             Kembali
                         </button>
-                        <button id="btn-confirm-payment" onclick="processOrderAndDeliverVoucher()" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
-                            <i data-lucide="check-circle-2" class="w-4 h-4"></i> Saya Sudah Bayar
+                        <button id="btn-confirm-payment" onclick="submitOrderForApproval()" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+                            <i data-lucide="send" class="w-4 h-4"></i> Konfirmasi & Minta ACC
                         </button>
                     </div>
                 </div>
 
-                <!-- STEP 3: VOUCHER BERHASIL DIKIRIM OTOMATIS -->
+                <!-- STEP 2.5: MENUNGGU PERSETUJUAN ADMIN -->
+                <div id="checkout-step-pending" class="hidden space-y-4 text-center">
+                    <div class="w-14 h-14 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto">
+                        <i data-lucide="clock" class="w-8 h-8"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-extrabold text-lg text-slate-900">Menunggu Persetujuan Admin</h4>
+                        <p class="text-xs text-slate-500 mt-1">Pesanan Anda sudah masuk ke sistem. Kode voucher akan tampil otomatis di layar ini segera setelah admin menyetujui.</p>
+                    </div>
+
+                    <div class="text-left p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5 text-slate-600">
+                        <div class="flex justify-between"><span>ID Transaksi:</span> <strong id="pending-tx-id" class="font-mono text-slate-900">-</strong></div>
+                        <div class="flex justify-between"><span>Paket:</span> <strong id="pending-pkg-name" class="text-slate-900">-</strong></div>
+                        <div class="flex justify-between"><span>Metode:</span> <strong id="pending-method" class="text-slate-900">-</strong></div>
+                        <div class="flex justify-between"><span>Status:</span> <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">Menunggu ACC Admin</span></div>
+                    </div>
+
+                    <div class="space-y-2 pt-1">
+                        <a id="btn-notify-admin-wa" href="#" target="_blank" rel="noopener noreferrer"
+                           class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow transition flex items-center justify-center gap-2">
+                            <i data-lucide="message-circle" class="w-4 h-4"></i> Konfirmasi ke WA Admin Sekarang
+                        </a>
+                        <button onclick="checkPendingOrderStatusNow()" class="w-full py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs transition flex items-center justify-center gap-1.5">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Cek Status Persetujuan
+                        </button>
+                        <button onclick="closeCheckoutModal()" class="w-full py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 font-semibold text-xs">
+                            Tutup (Cek Nanti di Riwayat)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- STEP 3: VOUCHER BERHASIL DISETUJUI ADMIN -->
                 <div id="checkout-step-3" class="hidden space-y-4 text-center">
                     <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
                         <i data-lucide="check-circle" class="w-8 h-8"></i>
                     </div>
                     <div>
-                        <h4 class="font-extrabold text-lg text-slate-900">Pembayaran Berhasil!</h4>
+                        <h4 class="font-extrabold text-lg text-slate-900">Pesanan Disetujui!</h4>
                         <p class="text-xs text-slate-500">Gunakan kode di bawah ini pada halaman login WiFi KADRIDA CELL</p>
                     </div>
 
@@ -716,7 +768,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 </button>
             </div>
             <div class="p-5 space-y-4">
-                <p class="text-xs text-slate-500">Masukkan Nomor WhatsApp yang Anda gunakan saat membeli voucher untuk melihat kembali kode voucher Anda.</p>
+                <p class="text-xs text-slate-500">Masukkan Nomor WhatsApp yang Anda gunakan saat membeli voucher untuk melihat status pesanan & kode voucher Anda.</p>
                 <div class="flex gap-2">
                     <input type="tel" id="lookup-wa-input" placeholder="Contoh: 081234567890"
                            class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -781,7 +833,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             { id: 'pkg-8', name: 'Paket Family', duration: '1 Bulan', price: 135000, category: 'bulanan', badge: 'Multi Perangkat' }
         ];
 
-        // SVG QRIS Placeholder Bawaan (Bisa langsung diganti gambar QRIS asli di Admin)
+        // SVG QRIS Placeholder Bawaan
         const DEFAULT_QRIS_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(`
             <svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
                 <rect width="240" height="240" fill="#ffffff"/>
@@ -833,7 +885,8 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             isAdminLoggedIn: sessionStorage.getItem('kadrida_admin_auth') === 'true',
             currentFilter: 'all',
             selectedPackage: null,
-            lastTransaction: null
+            lastTransaction: null,
+            pendingPollTimer: null
         };
 
         // ==================== 2. INISIALISASI DATABASE (SUPABASE / LOKAL) ====================
@@ -853,7 +906,6 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             updateAdminNavUI();
         }
 
-        // Seed data awal di LocalStorage agar aplikasi langsung bisa diuji coba
         function loadLocalDemoSeedIfEmpty() {
             if (!localStorage.getItem('kadrida_vouchers')) {
                 const sampleVouchers = [];
@@ -897,7 +949,6 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         async function connectToSupabase(url, key, showNotif = true) {
             try {
                 const client = window.supabase.createClient(url, key);
-                // Tes query ringan ke tabel packages
                 const { data: pkgData, error: pkgError } = await client.from('packages').select('*');
                 if (pkgError) throw pkgError;
 
@@ -905,7 +956,6 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 appState.isConnectedSupabase = true;
                 updateDbBadge(true);
 
-                // Jika tabel packages masih kosong di Supabase, otomatis isi 8 paket default
                 if (!pkgData || pkgData.length === 0) {
                     await client.from('packages').upsert(DEFAULT_PACKAGES.map(({ id, name, duration, price, category }) => ({ id, name, duration, price, category })));
                 }
@@ -1068,7 +1118,14 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             lucide.createIcons();
         }
 
-        // ==================== 5. ALUR PEMBELIAN & PENGIRIMAN VOUCHER OTOMATIS ====================
+        // ==================== 5. ALUR PEMBELIAN & PERSETUJUAN ADMIN ====================
+        function stopPendingPolling() {
+            if (appState.pendingPollTimer) {
+                clearInterval(appState.pendingPollTimer);
+                appState.pendingPollTimer = null;
+            }
+        }
+
         function openCheckoutModal(packageId) {
             const pkg = appState.packages.find(p => p.id === packageId);
             if (!pkg) return;
@@ -1079,17 +1136,20 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 return;
             }
 
+            stopPendingPolling();
             appState.selectedPackage = pkg;
             document.getElementById('co-pkg-name').textContent = pkg.name;
             document.getElementById('co-pkg-duration').textContent = `Durasi Aktif: ${pkg.duration}`;
             document.getElementById('co-pkg-price').textContent = formatRupiah(pkg.price);
             document.getElementById('co-confirm-amount').textContent = formatRupiah(pkg.price);
+            document.getElementById('co-cash-amount').textContent = formatRupiah(pkg.price);
 
             // Reset ke Step 1
             document.getElementById('checkout-step-badge').textContent = 'Langkah 1 dari 2';
             document.getElementById('checkout-modal-title').textContent = 'Detail Pembelian Voucher';
             document.getElementById('checkout-step-1').classList.remove('hidden');
             document.getElementById('checkout-step-2').classList.add('hidden');
+            document.getElementById('checkout-step-pending').classList.add('hidden');
             document.getElementById('checkout-step-3').classList.add('hidden');
 
             document.getElementById('modal-checkout').classList.remove('hidden');
@@ -1097,6 +1157,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         }
 
         function closeCheckoutModal() {
+            stopPendingPolling();
             document.getElementById('modal-checkout').classList.add('hidden');
         }
 
@@ -1119,15 +1180,20 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             document.getElementById('checkout-step-1').classList.add('hidden');
             document.getElementById('checkout-step-2').classList.remove('hidden');
 
-            if (method === 'QRIS') {
+            document.getElementById('payment-qris-box').classList.add('hidden');
+            document.getElementById('payment-transfer-box').classList.add('hidden');
+            document.getElementById('payment-cash-box').classList.add('hidden');
+
+            if (method === 'QRIS Instan') {
                 document.getElementById('payment-qris-box').classList.remove('hidden');
-                document.getElementById('payment-transfer-box').classList.add('hidden');
                 document.getElementById('checkout-qris-img').src = appState.settings.qris_image || DEFAULT_QRIS_SVG;
-            } else {
-                document.getElementById('payment-qris-box').classList.add('hidden');
+            } else if (method === 'Transfer / E-Wallet') {
                 document.getElementById('payment-transfer-box').classList.remove('hidden');
                 document.getElementById('checkout-bank-details').textContent = appState.settings.bank_info;
+            } else {
+                document.getElementById('payment-cash-box').classList.remove('hidden');
             }
+            lucide.createIcons();
         }
 
         function backToStep1() {
@@ -1137,10 +1203,10 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             document.getElementById('checkout-step-1').classList.remove('hidden');
         }
 
-        async function processOrderAndDeliverVoucher() {
+        async function submitOrderForApproval() {
             const btn = document.getElementById('btn-confirm-payment');
             btn.disabled = true;
-            btn.innerHTML = 'Memproses Voucher...';
+            btn.innerHTML = 'Mengirim Pesanan...';
 
             try {
                 const pkg = appState.selectedPackage;
@@ -1148,41 +1214,16 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 const customerWa = document.getElementById('co-customer-wa').value.trim();
                 const paymentMethod = document.querySelector('input[name="payment_method"]:checked').value;
 
-                let assignedVoucher = null;
-
-                // 1. Ambil 1 kode voucher 'tersedia' dari Supabase atau Lokal
+                // Pastikan stok masih tersedia sebelum membuat pesanan
                 if (appState.isConnectedSupabase && appState.supabaseClient) {
-                    const sb = appState.supabaseClient;
-                    const { data: availList, error: fetchErr } = await sb
-                        .from('vouchers')
-                        .select('*')
-                        .eq('package_id', pkg.id)
-                        .eq('status', 'tersedia')
-                        .limit(1);
-
-                    if (fetchErr) throw fetchErr;
-                    if (!availList || availList.length === 0) {
-                        throw new Error('Stok voucher baru saja habis.');
-                    }
-
-                    assignedVoucher = availList[0];
-
-                    // Tandai terjual di Supabase
-                    const { error: updErr } = await sb
-                        .from('vouchers')
-                        .update({ status: 'terjual', sold_at: new Date().toISOString() })
-                        .eq('id', assignedVoucher.id);
-                    if (updErr) throw updErr;
-                } else {
-                    assignedVoucher = appState.vouchers.find(v => v.package_id === pkg.id && v.status === 'tersedia');
-                    if (!assignedVoucher) {
-                        throw new Error('Stok voucher untuk paket ini habis.');
-                    }
-                    assignedVoucher.status = 'terjual';
-                    assignedVoucher.sold_at = new Date().toISOString();
+                    await syncAllFromSupabase();
+                }
+                const currentStock = getAvailableStockCount(pkg.id);
+                if (currentStock <= 0) {
+                    throw new Error('Maaf, stok voucher untuk paket ini baru saja habis.');
                 }
 
-                // 2. Catat Transaksi
+                // Catat transaksi dengan status menunggu_persetujuan (kode voucher belum diberikan)
                 const txId = 'KDR-' + Date.now().toString().slice(-6);
                 const newTx = {
                     id: txId,
@@ -1192,13 +1233,14 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                     package_name: `${pkg.name} (${pkg.duration})`,
                     amount: pkg.price,
                     payment_method: paymentMethod,
-                    voucher_code: assignedVoucher.code,
-                    status: 'berhasil',
+                    voucher_code: '-',
+                    status: 'menunggu_persetujuan',
                     created_at: new Date().toISOString()
                 };
 
                 if (appState.isConnectedSupabase && appState.supabaseClient) {
-                    await appState.supabaseClient.from('transactions').insert([newTx]);
+                    const { error } = await appState.supabaseClient.from('transactions').insert([newTx]);
+                    if (error) throw error;
                     await syncAllFromSupabase();
                 } else {
                     appState.transactions.unshift(newTx);
@@ -1207,44 +1249,106 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
 
                 appState.lastTransaction = newTx;
 
-                // 3. Tampilkan Langkah 3 (Voucher Berhasil Diterima)
-                document.getElementById('checkout-step-badge').textContent = 'Transaksi Selesai';
-                document.getElementById('checkout-modal-title').textContent = 'Voucher Siap Digunakan';
+                // Tampilkan layar Menunggu Persetujuan Admin
+                document.getElementById('checkout-step-badge').textContent = 'Menunggu ACC Admin';
+                document.getElementById('checkout-modal-title').textContent = 'Pesanan Terkirim';
                 document.getElementById('checkout-step-2').classList.add('hidden');
-                document.getElementById('checkout-step-3').classList.remove('hidden');
+                document.getElementById('checkout-step-pending').classList.remove('hidden');
 
-                document.getElementById('delivered-voucher-code').textContent = assignedVoucher.code;
-                document.getElementById('receipt-tx-id').textContent = txId;
-                document.getElementById('receipt-pkg-name').textContent = `${pkg.name} (${pkg.duration})`;
-                document.getElementById('receipt-cust-name').textContent = customerName;
+                document.getElementById('pending-tx-id').textContent = txId;
+                document.getElementById('pending-pkg-name').textContent = `${pkg.name} (${pkg.duration})`;
+                document.getElementById('pending-method').textContent = paymentMethod;
 
-                // Format link WhatsApp agar pelanggan bisa menyimpan struk kode voucher ke WA sendiri
-                const waText = encodeURIComponent(
-                    `*STRUK VOUCHER WIFI KADRIDA CELL*\n` +
-                    `Kami siap melayani.\n\n` +
-                    `ID Transaksi: ${txId}\n` +
+                // Tombol konfirmasi langsung ke WhatsApp Admin
+                const adminWaText = encodeURIComponent(
+                    `Halo Admin KADRIDA CELL, mohon ACC pesanan voucher WiFi saya:\n\n` +
+                    `ID Pesanan: *${txId}*\n` +
                     `Nama: ${customerName}\n` +
+                    `No WA: ${customerWa}\n` +
                     `Paket: ${pkg.name} (${pkg.duration})\n` +
-                    `Harga: ${formatRupiah(pkg.price)}\n` +
-                    `Metode: ${paymentMethod}\n` +
-                    `-------------------------\n` +
-                    `*KODE VOUCHER: ${assignedVoucher.code}*\n` +
-                    `-------------------------\n` +
-                    `Terima kasih telah berlangganan! Bantuan Admin: 087841962805`
+                    `Nominal: ${formatRupiah(pkg.price)}\n` +
+                    `Metode: ${paymentMethod}\n\n` +
+                    `Terima kasih.`
                 );
-                let cleanWa = customerWa.replace(/\D/g, '');
-                if (cleanWa.startsWith('0')) cleanWa = '62' + cleanWa.slice(1);
-                document.getElementById('btn-send-wa-receipt').href = `https://wa.me/${cleanWa}?text=${waText}`;
+                document.getElementById('btn-notify-admin-wa').href = `https://wa.me/6287841962805?text=${adminWaText}`;
 
-                renderStorePackages();
-                showToast('Voucher berhasil diterbitkan!', 'success');
+                // Jalankan pengecekan otomatis setiap 4 detik jika admin sudah menyetujui
+                startPendingOrderPolling(txId);
+                showToast('Pesanan dikirim! Menunggu persetujuan admin.', 'info');
             } catch (err) {
-                showToast(err.message || 'Terjadi kesalahan saat memproses voucher.', 'error');
+                showToast(err.message || 'Terjadi kesalahan saat mengirim pesanan.', 'error');
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = '<i data-lucide="check-circle-2" class="w-4 h-4"></i> Saya Sudah Bayar';
+                btn.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i> Konfirmasi & Minta ACC';
                 lucide.createIcons();
             }
+        }
+
+        function startPendingOrderPolling(txId) {
+            stopPendingPolling();
+            appState.pendingPollTimer = setInterval(() => {
+                checkPendingOrderStatusNow(true, txId);
+            }, 4000);
+        }
+
+        async function checkPendingOrderStatusNow(isAuto = false, targetTxId = null) {
+            const txId = targetTxId || (appState.lastTransaction && appState.lastTransaction.id);
+            if (!txId) return;
+
+            if (appState.isConnectedSupabase && appState.supabaseClient) {
+                await syncAllFromSupabase();
+            } else {
+                loadFromLocalStorage();
+            }
+
+            const tx = appState.transactions.find(t => t.id === txId);
+            if (!tx) return;
+
+            if (tx.status === 'berhasil' && tx.voucher_code && tx.voucher_code !== '-') {
+                stopPendingPolling();
+                showApprovedVoucherScreen(tx);
+                showToast('Pesanan telah disetujui admin!', 'success');
+            } else if (tx.status === 'ditolak') {
+                stopPendingPolling();
+                closeCheckoutModal();
+                showToast('Maaf, pesanan Anda ditolak oleh admin. Silakan hubungi admin.', 'error');
+            } else if (!isAuto) {
+                showToast('Pesanan masih menunggu persetujuan admin.', 'info');
+            }
+        }
+
+        function showApprovedVoucherScreen(tx) {
+            document.getElementById('checkout-step-badge').textContent = 'Transaksi Disetujui';
+            document.getElementById('checkout-modal-title').textContent = 'Voucher Siap Digunakan';
+            document.getElementById('checkout-step-1').classList.add('hidden');
+            document.getElementById('checkout-step-2').classList.add('hidden');
+            document.getElementById('checkout-step-pending').classList.add('hidden');
+            document.getElementById('checkout-step-3').classList.remove('hidden');
+
+            document.getElementById('delivered-voucher-code').textContent = tx.voucher_code;
+            document.getElementById('receipt-tx-id').textContent = tx.id;
+            document.getElementById('receipt-pkg-name').textContent = tx.package_name;
+            document.getElementById('receipt-cust-name').textContent = tx.customer_name;
+
+            const waText = encodeURIComponent(
+                `*STRUK VOUCHER WIFI KADRIDA CELL*\n` +
+                `Kami siap melayani.\n\n` +
+                `ID Transaksi: ${tx.id}\n` +
+                `Nama: ${tx.customer_name}\n` +
+                `Paket: ${tx.package_name}\n` +
+                `Harga: ${formatRupiah(tx.amount)}\n` +
+                `Metode: ${tx.payment_method}\n` +
+                `-------------------------\n` +
+                `*KODE VOUCHER: ${tx.voucher_code}*\n` +
+                `-------------------------\n` +
+                `Terima kasih telah berlangganan! Bantuan Admin: 087841962805`
+            );
+            let cleanWa = (tx.customer_wa || '').replace(/\D/g, '');
+            if (cleanWa.startsWith('0')) cleanWa = '62' + cleanWa.slice(1);
+            document.getElementById('btn-send-wa-receipt').href = `https://wa.me/${cleanWa}?text=${waText}`;
+
+            renderStorePackages();
+            lucide.createIcons();
         }
 
         function copyDeliveredVoucher() {
@@ -1262,12 +1366,16 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             document.getElementById('modal-lookup').classList.add('hidden');
         }
 
-        function searchCustomerVouchers() {
+        async function searchCustomerVouchers() {
             const query = document.getElementById('lookup-wa-input').value.trim().replace(/\D/g, '');
             const container = document.getElementById('lookup-results');
             if (!query) {
                 showToast('Masukkan nomor WhatsApp terlebih dahulu.', 'error');
                 return;
+            }
+
+            if (appState.isConnectedSupabase && appState.supabaseClient) {
+                await syncAllFromSupabase();
             }
 
             const matches = appState.transactions.filter(tx => {
@@ -1283,7 +1391,32 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 return;
             }
 
-            container.innerHTML = matches.map(tx => `
+            container.innerHTML = matches.map(tx => {
+                if (tx.status === 'menunggu_persetujuan') {
+                    return `
+                    <div class="p-3.5 rounded-2xl border border-amber-200 bg-amber-50/70 flex items-center justify-between gap-2">
+                        <div>
+                            <span class="text-[10px] font-mono text-slate-500">${tx.id} • ${formatDateTime(tx.created_at)}</span>
+                            <p class="font-bold text-slate-900 text-xs">${tx.package_name} (${tx.payment_method})</p>
+                            <span class="inline-block mt-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">
+                                Menunggu Persetujuan Admin
+                            </span>
+                        </div>
+                    </div>`;
+                }
+                if (tx.status === 'ditolak') {
+                    return `
+                    <div class="p-3.5 rounded-2xl border border-rose-200 bg-rose-50/70 flex items-center justify-between gap-2">
+                        <div>
+                            <span class="text-[10px] font-mono text-slate-500">${tx.id} • ${formatDateTime(tx.created_at)}</span>
+                            <p class="font-bold text-slate-900 text-xs">${tx.package_name} (${tx.payment_method})</p>
+                            <span class="inline-block mt-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold text-[10px]">
+                                Ditolak Admin
+                            </span>
+                        </div>
+                    </div>`;
+                }
+                return `
                 <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2">
                     <div>
                         <span class="text-[10px] font-mono text-slate-400">${tx.id} • ${formatDateTime(tx.created_at)}</span>
@@ -1294,8 +1427,8 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                             class="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-blue-50 text-blue-700 text-xs font-bold shadow-sm">
                         Salin
                     </button>
-                </div>
-            `).join('');
+                </div>`;
+            }).join('');
         }
 
         // ==================== 7. NAVIGASI & LOGIN ADMIN ====================
@@ -1341,12 +1474,22 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             label.textContent = appState.isAdminLoggedIn ? 'Dashboard' : 'Admin';
         }
 
+        async function refreshAdminData() {
+            if (appState.isConnectedSupabase && appState.supabaseClient) {
+                await syncAllFromSupabase();
+            } else {
+                loadFromLocalStorage();
+            }
+            renderAdminDashboard();
+            renderAdminVoucherList();
+            showToast('Data terbaru dimuat.', 'info');
+        }
+
         function switchMainView(viewName) {
             if (viewName === 'admin') {
                 document.getElementById('view-store').classList.add('hidden');
                 document.getElementById('view-admin').classList.remove('hidden');
-                renderAdminDashboard();
-                renderAdminVoucherList();
+                refreshAdminData();
                 loadSettingsFormValues();
             } else {
                 document.getElementById('view-admin').classList.add('hidden');
@@ -1377,21 +1520,102 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             lucide.createIcons();
         }
 
-        // ==================== 8. DASHBOARD ADMIN & LAPORAN PENJUALAN ====================
+        // ==================== 8. DASHBOARD ADMIN, PERSETUJUAN & LAPORAN ====================
+        async function approveTransaction(txId) {
+            const tx = appState.transactions.find(t => t.id === txId);
+            if (!tx || tx.status !== 'menunggu_persetujuan') return;
+
+            try {
+                let assignedVoucher = null;
+
+                if (appState.isConnectedSupabase && appState.supabaseClient) {
+                    const sb = appState.supabaseClient;
+                    const { data: availList, error: fetchErr } = await sb
+                        .from('vouchers')
+                        .select('*')
+                        .eq('package_id', tx.package_id)
+                        .eq('status', 'tersedia')
+                        .limit(1);
+
+                    if (fetchErr) throw fetchErr;
+                    if (!availList || availList.length === 0) {
+                        throw new Error('Stok kode voucher untuk paket ini kosong! Silakan tambah stok terlebih dahulu.');
+                    }
+
+                    assignedVoucher = availList[0];
+
+                    const { error: updVchErr } = await sb
+                        .from('vouchers')
+                        .update({ status: 'terjual', sold_at: new Date().toISOString() })
+                        .eq('id', assignedVoucher.id);
+                    if (updVchErr) throw updVchErr;
+
+                    const { error: updTxErr } = await sb
+                        .from('transactions')
+                        .update({ status: 'berhasil', voucher_code: assignedVoucher.code })
+                        .eq('id', tx.id);
+                    if (updTxErr) throw updTxErr;
+
+                    await syncAllFromSupabase();
+                } else {
+                    assignedVoucher = appState.vouchers.find(v => v.package_id === tx.package_id && v.status === 'tersedia');
+                    if (!assignedVoucher) {
+                        throw new Error('Stok kode voucher untuk paket ini kosong! Silakan tambah stok terlebih dahulu.');
+                    }
+                    assignedVoucher.status = 'terjual';
+                    assignedVoucher.sold_at = new Date().toISOString();
+                    tx.status = 'berhasil';
+                    tx.voucher_code = assignedVoucher.code;
+                    saveToLocalStorage();
+                }
+
+                renderAdminDashboard();
+                renderAdminVoucherList();
+                renderStorePackages();
+                showToast(`Pesanan ${tx.id} disetujui! Kode ${assignedVoucher.code} diterbitkan.`, 'success');
+            } catch (err) {
+                showToast(err.message || 'Gagal menyetujui pesanan.', 'error');
+            }
+        }
+
+        async function rejectTransaction(txId) {
+            const tx = appState.transactions.find(t => t.id === txId);
+            if (!tx || tx.status !== 'menunggu_persetujuan') return;
+
+            try {
+                if (appState.isConnectedSupabase && appState.supabaseClient) {
+                    const { error } = await appState.supabaseClient
+                        .from('transactions')
+                        .update({ status: 'ditolak', voucher_code: '-' })
+                        .eq('id', tx.id);
+                    if (error) throw error;
+                    await syncAllFromSupabase();
+                } else {
+                    tx.status = 'ditolak';
+                    tx.voucher_code = '-';
+                    saveToLocalStorage();
+                }
+
+                renderAdminDashboard();
+                showToast(`Pesanan ${tx.id} telah ditolak.`, 'info');
+            } catch (err) {
+                showToast(err.message || 'Gagal menolak pesanan.', 'error');
+            }
+        }
+
         function renderAdminDashboard() {
-            const totalRevenue = appState.transactions.reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
-            const totalSold = appState.transactions.length;
+            const approvedTx = appState.transactions.filter(tx => tx.status === 'berhasil');
+            const pendingCount = appState.transactions.filter(tx => tx.status === 'menunggu_persetujuan').length;
+            const totalRevenue = approvedTx.reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+            const totalSold = approvedTx.length;
             const totalAvail = appState.vouchers.filter(v => v.status === 'tersedia').length;
 
-            let lowStockCount = 0;
             const summaryRows = appState.packages.map(pkg => {
                 const avail = appState.vouchers.filter(v => v.package_id === pkg.id && v.status === 'tersedia').length;
                 const soldVouchers = appState.vouchers.filter(v => v.package_id === pkg.id && v.status === 'terjual').length;
-                const pkgRevenue = appState.transactions
+                const pkgRevenue = approvedTx
                     .filter(t => t.package_id === pkg.id)
                     .reduce((s, t) => s + Number(t.amount || 0), 0);
-
-                if (avail < 5) lowStockCount++;
 
                 return `
                     <tr class="hover:bg-slate-50/70">
@@ -1412,10 +1636,10 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             document.getElementById('stat-revenue').textContent = formatRupiah(totalRevenue);
             document.getElementById('stat-sold').textContent = totalSold;
             document.getElementById('stat-available').textContent = totalAvail;
-            document.getElementById('stat-low-stock').textContent = lowStockCount;
+            document.getElementById('stat-pending-orders').textContent = pendingCount;
             document.getElementById('admin-package-summary-body').innerHTML = summaryRows;
 
-            // Render Tabel Riwayat Transaksi
+            // Render Tabel Riwayat Transaksi & Tombol ACC / Tolak
             const searchQuery = (document.getElementById('tx-search-input')?.value || '').toLowerCase();
             const filteredTx = appState.transactions.filter(tx =>
                 (tx.customer_name || '').toLowerCase().includes(searchQuery) ||
@@ -1428,8 +1652,30 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             if (filteredTx.length === 0) {
                 txBody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-xs">Belum ada riwayat transaksi.</td></tr>`;
             } else {
-                txBody.innerHTML = filteredTx.map(tx => `
-                    <tr class="hover:bg-slate-50/70">
+                txBody.innerHTML = filteredTx.map(tx => {
+                    const isPending = tx.status === 'menunggu_persetujuan';
+                    const isRejected = tx.status === 'ditolak';
+
+                    let actionCell = '';
+                    if (isPending) {
+                        actionCell = `
+                            <div class="flex items-center justify-center gap-1.5">
+                                <button onclick="approveTransaction('${tx.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-sm transition">
+                                    Setujui
+                                </button>
+                                <button onclick="rejectTransaction('${tx.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold shadow-sm transition">
+                                    Tolak
+                                </button>
+                            </div>
+                        `;
+                    } else if (isRejected) {
+                        actionCell = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">Ditolak</span>`;
+                    } else {
+                        actionCell = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">Disetujui</span>`;
+                    }
+
+                    return `
+                    <tr class="${isPending ? 'bg-amber-50/50' : 'hover:bg-slate-50/70'}">
                         <td class="py-3 px-4">
                             <span class="font-mono font-bold text-slate-800 block">${tx.id}</span>
                             <span class="text-[11px] text-slate-400">${formatDateTime(tx.created_at)}</span>
@@ -1438,14 +1684,20 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                             <span class="font-bold text-slate-900 block">${tx.customer_name}</span>
                             <span class="text-[11px] text-slate-500">${tx.customer_wa}</span>
                         </td>
-                        <td class="py-3 px-4 text-slate-700 font-medium">${tx.package_name}</td>
                         <td class="py-3 px-4">
-                            <span class="font-mono font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-100">${tx.voucher_code}</span>
+                            <span class="text-slate-800 font-medium block">${tx.package_name}</span>
+                            <span class="text-[11px] font-semibold text-blue-600">${tx.payment_method}</span>
                         </td>
-                        <td class="py-3 px-4 text-slate-600">${tx.payment_method}</td>
-                        <td class="py-3 px-4 text-right font-bold text-emerald-700">${formatRupiah(tx.amount)}</td>
+                        <td class="py-3 px-4">
+                            ${tx.voucher_code && tx.voucher_code !== '-'
+                                ? `<span class="font-mono font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-100">${tx.voucher_code}</span>`
+                                : `<span class="text-[11px] text-slate-400 italic">${isRejected ? 'Dibatalkan' : 'Menunggu ACC'}</span>`}
+                        </td>
+                        <td class="py-3 px-4 text-right font-bold text-slate-900">${formatRupiah(tx.amount)}</td>
+                        <td class="py-3 px-4 text-center">${actionCell}</td>
                     </tr>
-                `).join('');
+                    `;
+                }).join('');
             }
         }
 
@@ -1454,10 +1706,10 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 showToast('Belum ada data transaksi untuk diekspor.', 'error');
                 return;
             }
-            const headers = ['ID Transaksi', 'Waktu', 'Nama Pelanggan', 'No WhatsApp', 'Paket', 'Kode Voucher', 'Metode', 'Nominal'];
+            const headers = ['ID Transaksi', 'Waktu', 'Nama Pelanggan', 'No WhatsApp', 'Paket', 'Kode Voucher', 'Metode', 'Nominal', 'Status'];
             const rows = appState.transactions.map(t => [
                 t.id, formatDateTime(t.created_at), `"${t.customer_name}"`, `"${t.customer_wa}"`,
-                `"${t.package_name}"`, t.voucher_code, t.payment_method, t.amount
+                `"${t.package_name}"`, t.voucher_code, t.payment_method, t.amount, t.status
             ]);
             const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -1487,7 +1739,6 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 .split(/[\n,;]+/)
                 .map(s => s.trim())
                 .filter(s => s.length > 0);
-            // Hapus duplikat internal
             return [...new Set(items)];
         }
 
@@ -1507,7 +1758,6 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 return;
             }
 
-            // Filter kode yang sudah ada agar tidak duplikat
             const existingSet = new Set(appState.vouchers.map(v => v.code.toLowerCase()));
             const uniqueNewCodes = codes.filter(c => !existingSet.has(c.toLowerCase()));
 
@@ -1624,7 +1874,6 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
 
             const reader = new FileReader();
             reader.onload = function(e) {
-                // Resize/compress ringan menggunakan canvas agar hemat ruang database
                 const img = new Image();
                 img.onload = function() {
                     const canvas = document.createElement('canvas');
