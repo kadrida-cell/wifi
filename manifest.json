@@ -1,5 +1,5 @@
 {
-  "name": "Kadrida Cell WiFi",
+  "name": "Kadrida Cell Voucher WiFi",
   "short_name": "Kadrida Cell",
   "description": "Layanan Pembelian Voucher WiFi Kadrida Cell",
   "start_url": "/wifi/",
