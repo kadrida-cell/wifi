@@ -16,7 +16,7 @@
     <!-- jsQR & QRCode Generator untuk Konversi QRIS Statis ke Nominal Otomatis -->
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <!-- SheetJS untuk ekspor Excel .xlsx -->
+    <!-- SheetJS (XLSX) untuk Export Tabel Excel -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script>
         tailwind.config = {
@@ -58,43 +58,82 @@
         .animate-pulse-border {
             animation: pulse-border 2s infinite;
         }
+        /* Stabilkan layout header saat halaman refresh / sebelum Tailwind selesai render */
+        html, body {
+            overflow-x: hidden;
+            max-width: 100%;
+        }
+        .brand-title-fluid {
+            font-size: clamp(0.82rem, 3.4vw, 1.15rem);
+            line-height: 1.1;
+        }
+        .admin-title-fluid {
+            font-size: clamp(0.88rem, 3.6vw, 1.2rem);
+            line-height: 1.15;
+        }
+        #header-custom-logo[src=""] {
+            display: none !important;
+        }
     </style>
+    <script>
+        // Terapkan logo & favicon tersimpan secepat mungkin sebelum render pertama agar tidak bentrok dengan ikon bawaan
+        (function preloadBrandAssets() {
+            try {
+                const raw = localStorage.getItem('kadrida_settings');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && parsed.favicon_logo) {
+                        const fav = document.getElementById('app-favicon');
+                        if (fav) {
+                            fav.removeAttribute('type');
+                            fav.href = parsed.favicon_logo;
+                        }
+                    }
+                    if (parsed && parsed.store_logo) {
+                        document.documentElement.dataset.hasCustomLogo = 'true';
+                    }
+                }
+            } catch (e) {}
+        })();
+    </script>
 </head>
-<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col overflow-x-hidden">
 
     <!-- Toast Notification Container (Layer Paling Depan) -->
     <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-[9999] flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- Header / Navbar -->
-    <header class="glass-header sticky top-0 z-40 border-b border-slate-200/80 shadow-sm">
-        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2 min-w-0">
+    <header class="glass-header sticky top-0 z-40 border-b border-slate-200/80 shadow-sm w-full overflow-hidden">
+        <div class="max-w-5xl mx-auto px-3 sm:px-4 py-3 flex items-center justify-between gap-2 w-full">
             <!-- Brand Logo & Slogan -->
             <div onclick="switchMainView('store')" class="flex items-center gap-2 sm:gap-3 cursor-pointer group min-w-0 flex-1">
-                <div id="header-logo-wrapper" class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-md shadow-blue-600/20 group-hover:scale-105 transition-transform overflow-hidden shrink-0">
-                    <i id="header-default-icon" data-lucide="wifi" class="w-6 h-6"></i>
-                    <img id="header-custom-logo" src="" alt="Logo KADRIDA CELL" class="hidden w-full h-full object-contain p-1">
+                <div id="header-logo-wrapper" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-md shadow-blue-600/20 group-hover:scale-105 transition-transform overflow-hidden shrink-0">
+                    <span id="header-default-icon" class="w-full h-full flex items-center justify-center">
+                        <i data-lucide="wifi" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+                    </span>
+                    <img id="header-custom-logo" src="" alt="Logo KADRIDA CELL" class="hidden w-full h-full object-cover">
                 </div>
                 <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                        <h1 class="font-extrabold text-sm sm:text-base md:text-lg tracking-tight text-slate-900 leading-none whitespace-nowrap">KADRIDA CELL</h1>
-                        <span id="db-status-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+                    <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                        <h1 class="brand-title-fluid font-extrabold tracking-tight text-slate-900 truncate">KADRIDA CELL</h1>
+                        <span id="db-status-badge" class="text-[9px] sm:text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 shrink-0 whitespace-nowrap">
                             menghubungkan...
                         </span>
                     </div>
-                    <p class="text-xs text-slate-500 font-medium mt-0.5">Kami siap melayani.</p>
+                    <p class="text-[11px] sm:text-xs text-slate-500 font-medium mt-0.5 truncate">Kami siap melayani.</p>
                 </div>
             </div>
 
             <!-- Action Buttons -->
-            <div class="flex items-center gap-2 shrink-0">
-                <a id="header-wa-support" href="https://wa.me/6287841962805?text=Halo%20Admin%20KADRIDA%20CELL,%20saya%20butuh%20bantuan%20terkait%20voucher%20WiFi." target="_blank" rel="noopener noreferrer"
-                   class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-semibold transition-colors">
-                    <i data-lucide="message-circle" class="w-4 h-4 text-emerald-600"></i>
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <a id="header-wa-admin-btn" href="https://wa.me/6287841962805?text=Halo%20Admin%20KADRIDA%20CELL,%20saya%20butuh%20bantuan%20terkait%20voucher%20WiFi." target="_blank" rel="noopener noreferrer"
+                   class="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-semibold transition-colors shrink-0">
+                    <i data-lucide="message-circle" class="w-4 h-4 text-emerald-600 shrink-0"></i>
                     <span class="hidden sm:inline">WA Admin</span>
                 </a>
                 <button id="btn-nav-admin" onclick="handleAdminNavClick()"
-                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">
-                    <i data-lucide="shield-check" class="w-4 h-4 text-blue-400"></i>
+                        class="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors shrink-0 whitespace-nowrap">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-blue-400 shrink-0"></i>
                     <span id="nav-admin-label">Admin</span>
                 </button>
             </div>
@@ -185,14 +224,14 @@
         <div id="view-admin" class="hidden space-y-6">
             <!-- Top Bar Admin -->
             <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                    <div class="flex items-center gap-2">
-                        <span class="px-2.5 py-0.5 rounded-lg bg-blue-100 text-blue-700 text-xs font-bold">Admin</span>
-                        <h2 class="text-base sm:text-lg font-extrabold text-slate-900">KADRIDA CELL</h2>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="px-2.5 py-0.5 rounded-lg bg-blue-100 text-blue-700 text-xs font-bold shrink-0">Admin</span>
+                        <h2 class="admin-title-fluid font-extrabold text-slate-900 truncate">KADRIDA CELL</h2>
                     </div>
                     <p class="text-xs text-slate-500 mt-1">Kelola stok voucher kertas reseller, persetujuan pesanan, dan pengaturan QRIS.</p>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 shrink-0">
                     <button onclick="switchMainView('store')" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5">
                         <i data-lucide="store" class="w-4 h-4"></i> Lihat Toko
                     </button>
@@ -264,7 +303,7 @@
                             <input type="text" id="tx-search-input" onkeyup="renderAdminDashboard()" placeholder="Cari nama / WA / kode..."
                                    class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
                             <button onclick="exportTransactionsExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0">
-                                <i data-lucide="download" class="w-3.5 h-3.5"></i> Excel
+                                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Excel
                             </button>
                         </div>
                     </div>
@@ -425,7 +464,7 @@ KDR-2J-8844"
                                 <div class="space-y-1.5">
                                     <label class="block text-xs font-bold text-slate-700">Logo Utama Toko</label>
                                     <div class="flex items-center gap-2">
-                                        <img id="setting-store-logo-preview" src="" alt="Logo Toko" class="w-10 h-10 rounded-lg object-cover bg-white border border-slate-200 hidden">
+                                        <img id="setting-store-logo-preview" src="" alt="Logo Toko" class="w-10 h-10 rounded-lg object-cover bg-white border border-slate-200 hidden shrink-0">
                                         <input type="file" id="store-logo-input" accept="image/*" onchange="handleBrandImageUpload(event, 'store_logo')"
                                                class="w-full text-[11px] text-slate-600 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
                                     </div>
@@ -434,7 +473,7 @@ KDR-2J-8844"
                                 <div class="space-y-1.5">
                                     <label class="block text-xs font-bold text-slate-700">Logo Favicon (Tab Browser)</label>
                                     <div class="flex items-center gap-2">
-                                        <img id="setting-favicon-preview" src="" alt="Favicon" class="w-10 h-10 rounded-lg object-contain bg-white p-1 border border-slate-200 hidden">
+                                        <img id="setting-favicon-preview" src="" alt="Favicon" class="w-10 h-10 rounded-lg object-contain bg-white p-1 border border-slate-200 hidden shrink-0">
                                         <input type="file" id="favicon-logo-input" accept="image/*" onchange="handleBrandImageUpload(event, 'favicon_logo')"
                                                class="w-full text-[11px] text-slate-600 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
                                     </div>
@@ -447,16 +486,14 @@ KDR-2J-8844"
                                 <input type="file" id="qris-file-input" accept="image/*" onchange="handleQrisFileUpload(event)"
                                        class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 border border-slate-200 rounded-xl p-1.5">
                                 <p class="text-[11px] text-slate-500 mt-1">
-                                    * Saat gambar QRIS diupload, sistem otomatis membaca kode QRIS Anda agar nominal transaksi otomatis muncul saat discan pembeli.
+                                    * Saat gambar QRIS statis diupload, sistem otomatis membaca kode QRIS Anda agar nominal transaksi otomatis terisi saat discan pembeli.
                                 </p>
                             </div>
 
                             <div>
-                                <label class="block text-xs font-bold text-slate-700 mb-1">Atau Masukkan URL Gambar QRIS</label>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Atau Masukkan URL Gambar QRIS Statis</label>
                                 <input type="text" id="setting-qris-url" placeholder="https://..." oninput="previewQrisUrlInput()"
                                        class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
-                                <button type="button" onclick="resetQrisSettings()" class="mt-2 text-[11px] font-semibold text-rose-600 hover:underline">Reset QRIS (kosongkan gambar & data QRIS)</button>
-                                <p class="text-[10px] text-slate-500 mt-1">Setelah reset, QRIS tidak ditampilkan sampai gambar diunggah atau URL gambar diisi, lalu klik Simpan Pengaturan.</p>
                             </div>
 
                             <div>
@@ -469,15 +506,11 @@ KDR-2J-8844"
                                           class="w-full px-3 py-2 rounded-xl border border-slate-300 text-[11px] font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
                             </div>
 
-                            <!-- Preview QRIS -->
+                            <!-- Preview QRIS Statis -->
                             <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col items-center justify-center">
                                 <span class="text-[11px] font-semibold text-slate-500 mb-2">Preview QRIS Statis Tersimpan:</span>
-                                <img id="setting-qris-preview" src="" alt="Preview QRIS Kadrida Cell" class="hidden w-44 h-44 object-contain rounded-xl bg-white p-2 border border-slate-200 shadow-sm">
-                                <div id="setting-qris-generated-preview" class="hidden w-44 h-44 rounded-xl bg-white p-2 border border-slate-200 shadow-sm flex items-center justify-center"></div>
-                                <div id="setting-qris-empty-msg" class="hidden w-44 h-44 rounded-xl bg-white border border-dashed border-slate-300 flex flex-col items-center justify-center p-3 text-center">
-                                    <i data-lucide="qr-code" class="w-8 h-8 text-slate-300 mb-1"></i>
-                                    <span class="text-[11px] text-slate-400">Belum ada QRIS tersimpan. Upload gambar atau isi data string QRIS.</span>
-                                </div>
+                                <img id="setting-qris-preview" src="" alt="Preview QRIS Statis Kadrida Cell" class="w-44 h-44 object-contain rounded-xl bg-white p-2 border border-slate-200 shadow-sm hidden">
+                                <p id="setting-qris-empty-note" class="text-[11px] text-slate-400 italic py-6">Belum ada gambar QRIS statis yang diupload.</p>
                             </div>
 
                             <div>
@@ -662,10 +695,10 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                         <label class="block text-xs font-bold text-slate-700 mb-1.5">Pilih Metode Pembayaran</label>
                         <div class="grid grid-cols-3 gap-2">
                             <label class="cursor-pointer">
-                                <input type="radio" name="payment_method" value="QRIS Instan" checked class="peer sr-only">
+                                <input type="radio" name="payment_method" value="QRIS Statis" checked class="peer sr-only">
                                 <div class="p-2.5 rounded-xl border-2 border-slate-200 peer-checked:border-blue-600 peer-checked:bg-blue-50/50 transition text-center h-full flex flex-col justify-center">
                                     <i data-lucide="qr-code" class="w-5 h-5 mx-auto text-blue-600 mb-1"></i>
-                                    <p class="text-[11px] font-bold text-slate-900">QRIS Instan</p>
+                                    <p class="text-[11px] font-bold text-slate-900">QRIS Statis</p>
                                     <p class="text-[9px] text-slate-500">ACC Admin</p>
                                 </div>
                             </label>
@@ -693,18 +726,18 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                     </button>
                 </div>
 
-                <!-- STEP 2: TAMPILAN QRIS / TRANSFER / TUNAI & KONFIRMASI -->
+                <!-- STEP 2: TAMPILAN QRIS STATIS / TRANSFER / TUNAI & KONFIRMASI -->
                 <div id="checkout-step-2" class="hidden space-y-4">
-                    <!-- QRIS Box -->
+                    <!-- QRIS Statis Box -->
                     <div id="payment-qris-box" class="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-center space-y-2">
-                        <p class="text-xs font-bold text-slate-700">Scan QRIS KADRIDA CELL di bawah ini:</p>
+                        <p class="text-xs font-bold text-slate-700">Scan QRIS Statis KADRIDA CELL di bawah ini:</p>
                         <div class="bg-white p-2.5 rounded-2xl inline-block border border-slate-200 shadow-sm">
-                            <img id="checkout-qris-img" src="" alt="QRIS Kadrida Cell" class="w-52 h-52 object-contain mx-auto hidden">
-                            <div id="checkout-qris-empty" class="hidden w-52 min-h-40 flex items-center justify-center text-xs text-slate-500 px-4">QRIS belum tersedia. Silakan pilih Transfer atau hubungi Admin.</div>
+                            <img id="checkout-qris-img" src="" alt="QRIS Statis Kadrida Cell" class="w-52 h-52 object-contain mx-auto hidden">
                             <div id="checkout-dynamic-qris" class="hidden w-52 h-52 flex items-center justify-center mx-auto"></div>
+                            <p id="checkout-qris-missing" class="hidden text-xs text-rose-600 font-semibold p-4">QRIS Statis belum diatur oleh Admin.</p>
                         </div>
                         <p id="checkout-qris-nominal-badge" class="hidden text-xs font-extrabold text-blue-700 bg-blue-50 border border-blue-200 rounded-lg py-1 px-2.5 inline-block">
-                            Nominal Otomatis: Rp0
+                            QRIS Statis Otomatis: Rp0
                         </p>
                         <p class="text-[11px] text-slate-500">Mendukung DANA, OVO, GoPay, ShopeePay, LinkAja, & Mobile Banking</p>
                     </div>
@@ -895,48 +928,13 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             { id: 'pkg-8', name: 'Paket Family', duration: '1 Bulan', price: 135000, category: 'bulanan', badge: 'Multi Perangkat' }
         ];
 
-        // SVG QRIS Placeholder Bawaan
-        const DEFAULT_QRIS_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(`
-            <svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
-                <rect width="240" height="240" fill="#ffffff"/>
-                <rect x="12" y="12" width="216" height="216" rx="12" fill="none" stroke="#1e293b" stroke-width="3"/>
-                <text x="120" y="34" font-family="sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#0f172a">QRIS KADRIDA CELL</text>
-                <g fill="#0f172a">
-                    <rect x="36" y="48" width="44" height="44" rx="4"/>
-                    <rect x="43" y="55" width="30" height="30" fill="#fff"/>
-                    <rect x="50" y="62" width="16" height="16"/>
-                    <rect x="160" y="48" width="44" height="44" rx="4"/>
-                    <rect x="167" y="55" width="30" height="30" fill="#fff"/>
-                    <rect x="174" y="62" width="16" height="16"/>
-                    <rect x="36" y="156" width="44" height="44" rx="4"/>
-                    <rect x="43" y="163" width="30" height="30" fill="#fff"/>
-                    <rect x="50" y="170" width="16" height="16"/>
-                    <rect x="96" y="52" width="12" height="12"/>
-                    <rect x="116" y="52" width="24" height="12"/>
-                    <rect x="96" y="76" width="36" height="12"/>
-                    <rect x="44" y="106" width="24" height="12"/>
-                    <rect x="80" y="106" width="16" height="28"/>
-                    <rect x="108" y="102" width="28" height="28" rx="4" fill="#2563eb"/>
-                    <rect x="148" y="106" width="20" height="12"/>
-                    <rect x="180" y="106" width="20" height="28"/>
-                    <rect x="44" y="132" width="24" height="12"/>
-                    <rect x="100" y="144" width="16" height="20"/>
-                    <rect x="128" y="144" width="32" height="12"/>
-                    <rect x="172" y="148" width="28" height="16"/>
-                    <rect x="96" y="176" width="44" height="16"/>
-                    <rect x="152" y="176" width="48" height="16"/>
-                </g>
-                <text x="120" y="218" font-family="sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#64748b">Upload QRIS Asli di Menu Admin</text>
-            </svg>
-        `);
-
-        // State Global Aplikasi
+        // State Global Aplikasi (Tanpa QRIS bawaan/terdahulu, hanya memakai QRIS Statis yang diupload)
         let appState = {
             packages: [...DEFAULT_PACKAGES],
             vouchers: [],
             transactions: [],
             settings: {
-                qris_image: '',
+                qris_image: "",
                 qris_payload: "",
                 bank_info: "DANA / GoPay / OVO: 087841962805 (a.n. KADRIDA CELL)\nTransfer Bank: Hubungi Admin 087841962805",
                 admin_password: "kadrida123",
@@ -947,13 +945,12 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             supabaseKey: localStorage.getItem('kadrida_sb_key') || DEFAULT_SUPABASE_KEY,
             supabaseClient: null,
             isConnectedSupabase: false,
-            isAdminLoggedIn: false,
+            isAdminLoggedIn: sessionStorage.getItem('kadrida_admin_auth') === 'true',
             currentFilter: 'all',
             selectedPackage: null,
             lastTransaction: null,
             pendingPollTimer: null,
             adminRefreshTimer: null,
-            storeRefreshTimer: null,
             knownPendingTxIds: null
         };
 
@@ -978,14 +975,12 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             const raw = staticPayload.trim();
             if (!raw.startsWith('000201')) return null;
 
-            // Hapus CRC lama (tag 6304XXXX) di bagian akhir jika ada
             let body = raw;
             const crcIdx = body.lastIndexOf('6304');
             if (crcIdx !== -1 && crcIdx >= body.length - 8) {
                 body = body.slice(0, crcIdx);
             }
 
-            // Parse tag TLV EMVCo tingkat atas
             let idx = 0;
             const tags = [];
             while (idx + 4 <= body.length) {
@@ -999,7 +994,6 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
 
             if (tags.length === 0) return null;
 
-            // Ubah tag 01 (Point of Initiation Method) dari 11 (Statis) ke 12 (Dinamis)
             let hasTag01 = false;
             const filteredTags = tags.filter(t => t.tag !== '54' && t.tag !== '63').map(t => {
                 if (t.tag === '01') {
@@ -1013,7 +1007,6 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 filteredTags.splice(1, 0, { tag: '01', val: '12' });
             }
 
-            // Tambahkan tag 54 (Transaction Amount) sebelum tag 58 (Country Code)
             const amountStr = String(Math.round(Number(amount || 0)));
             const tag54 = { tag: '54', val: amountStr };
             const idx58 = filteredTags.findIndex(t => t.tag === '58');
@@ -1053,38 +1046,34 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         function renderCheckoutQrisCode(amount) {
             const imgEl = document.getElementById('checkout-qris-img');
             const dynBox = document.getElementById('checkout-dynamic-qris');
-            const emptyBox = document.getElementById('checkout-qris-empty');
+            const missingEl = document.getElementById('checkout-qris-missing');
             const nominalBadge = document.getElementById('checkout-qris-nominal-badge');
-            const dynamicPayload = buildDynamicQrisPayload(appState.settings.qris_payload, amount);
-            const hasValidImg = appState.settings.qris_image && appState.settings.qris_image.trim() !== '' && appState.settings.qris_image !== 'EMPTY';
 
-            dynBox.classList.add('hidden');
-            dynBox.innerHTML = '';
+            const dynamicPayload = buildDynamicQrisPayload(appState.settings.qris_payload, amount);
+
             imgEl.classList.add('hidden');
-            emptyBox.classList.add('hidden');
+            dynBox.classList.add('hidden');
+            missingEl.classList.add('hidden');
             nominalBadge.classList.add('hidden');
 
             if (dynamicPayload && typeof QRCode !== 'undefined') {
                 dynBox.classList.remove('hidden');
+                dynBox.innerHTML = '';
                 new QRCode(dynBox, {
-                    text: dynamicPayload, width: 204, height: 204,
-                    colorDark: '#0f172a', colorLight: '#ffffff',
+                    text: dynamicPayload,
+                    width: 204,
+                    height: 204,
+                    colorDark: '#0f172a',
+                    colorLight: '#ffffff',
                     correctLevel: QRCode.CorrectLevel.M
                 });
-                nominalBadge.textContent = `QRIS Otomatis Nominal: ${formatRupiah(amount)}`;
+                nominalBadge.textContent = `QRIS Statis Otomatis: ${formatRupiah(amount)}`;
                 nominalBadge.classList.remove('hidden');
-            } else if (hasValidImg) {
-                imgEl.src = appState.settings.qris_image;
+            } else if (appState.settings.qris_image) {
                 imgEl.classList.remove('hidden');
-            } else if (appState.settings.qris_payload && typeof QRCode !== 'undefined') {
-                dynBox.classList.remove('hidden');
-                new QRCode(dynBox, {
-                    text: appState.settings.qris_payload.trim(), width: 204, height: 204,
-                    colorDark: '#0f172a', colorLight: '#ffffff',
-                    correctLevel: QRCode.CorrectLevel.M
-                });
+                imgEl.src = appState.settings.qris_image;
             } else {
-                emptyBox.classList.remove('hidden');
+                missingEl.classList.remove('hidden');
             }
         }
 
@@ -1117,7 +1106,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             return `${datePart} ${timePart}`;
         }
 
-        // ==================== BRANDING (LOGO UTAMA & FAVICON) ====================
+        // ==================== BRANDING (LOGO UTAMA & FAVICON ANTI-BENTROK) ====================
         function applyBrandAssets() {
             const customLogoImg = document.getElementById('header-custom-logo');
             const defaultIcon = document.getElementById('header-default-icon');
@@ -1125,52 +1114,45 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             const storeLogo = (appState.settings.store_logo || '').trim();
             const faviconLogo = (appState.settings.favicon_logo || '').trim();
 
-            // Logo unggahan menjadi satu-satunya sumber tampilan logo toko; ikon bawaan hanya fallback.
-            if (customLogoImg && storeLogo) {
-                customLogoImg.onload = () => {
-                    customLogoImg.classList.remove('hidden');
-                    if (defaultIcon) defaultIcon.classList.add('hidden');
-                };
-                customLogoImg.onerror = () => {
-                    customLogoImg.removeAttribute('src');
-                    customLogoImg.classList.add('hidden');
-                    if (defaultIcon) defaultIcon.classList.remove('hidden');
-                };
-                if (customLogoImg.src !== storeLogo) customLogoImg.src = storeLogo;
-                if (customLogoImg.complete && customLogoImg.naturalWidth > 0) {
-                    customLogoImg.classList.remove('hidden');
-                    if (defaultIcon) defaultIcon.classList.add('hidden');
-                }
+            if (storeLogo) {
+                customLogoImg.src = storeLogo;
+                customLogoImg.classList.remove('hidden');
+                if (defaultIcon) defaultIcon.classList.add('hidden');
             } else {
-                if (customLogoImg) {
-                    customLogoImg.onload = null;
-                    customLogoImg.onerror = null;
-                    customLogoImg.removeAttribute('src');
-                    customLogoImg.classList.add('hidden');
-                }
+                customLogoImg.removeAttribute('src');
+                customLogoImg.classList.add('hidden');
                 if (defaultIcon) defaultIcon.classList.remove('hidden');
             }
 
-            // Favicon yang diunggah menggantikan favicon tertanam, termasuk setelah refresh.
             if (faviconLink) {
-                const faviconMime = faviconLogo.match(/^data:(image\/[a-zA-Z0-9.+-]+);/);
-                faviconLink.type = faviconMime ? faviconMime[1] : 'image/x-icon';
-                faviconLink.href = faviconLogo || DEFAULT_FAVICON_DATA_URI;
+                const targetFav = faviconLogo || DEFAULT_FAVICON_DATA_URI;
+                if (targetFav.startsWith('data:image/png')) {
+                    faviconLink.type = 'image/png';
+                } else if (targetFav.startsWith('data:image/jpeg')) {
+                    faviconLink.type = 'image/jpeg';
+                } else if (targetFav.startsWith('data:image/svg+xml')) {
+                    faviconLink.type = 'image/svg+xml';
+                } else {
+                    faviconLink.removeAttribute('type');
+                }
+                faviconLink.href = targetFav;
             }
         }
 
         // ==================== 2. INISIALISASI DATABASE (SUPABASE / LOKAL) ====================
         async function initApp() {
-            restoreAdminSession();
-            installAdminActivityTracking();
-            lucide.createIcons();
-            updateDbStatusBadge('connecting');
             loadLocalDemoSeedIfEmpty();
+            loadFromLocalStorage();
+            // Terapkan logo & favicon tersimpan sebelum lucide.createIcons() agar tidak bentrok dengan ikon bawaan
+            applyBrandAssets();
+            lucide.createIcons();
+            applyBrandAssets();
+
+            updateDbStatusBadge('connecting');
 
             if (appState.supabaseUrl && appState.supabaseKey) {
                 await connectToSupabase(appState.supabaseUrl, appState.supabaseKey, false);
             } else {
-                loadFromLocalStorage();
                 updateDbStatusBadge('local');
             }
 
@@ -1178,7 +1160,6 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             renderStorePackages();
             populateAdminPackageSelects();
             updateAdminNavUI();
-            startStoreAutoRefresh();
         }
 
         function loadLocalDemoSeedIfEmpty() {
@@ -1270,15 +1251,14 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             if (vchRes.data) appState.vouchers = vchRes.data;
             if (txRes.data) appState.transactions = txRes.data;
             if (setRes.data) {
-                const rawQrisImg = (setRes.data.qris_image || '').trim();
-                const cleanQrisImg = (rawQrisImg && rawQrisImg !== 'EMPTY') ? rawQrisImg : '';
+                // Pertahankan logo/favicon lokal jika kolom Supabase kosong (null) agar tidak tertimpa/bentrok saat refresh
                 appState.settings = {
-                    qris_image: cleanQrisImg,
-                    qris_payload: (setRes.data.qris_payload && setRes.data.qris_payload !== 'EMPTY') ? setRes.data.qris_payload : (appState.settings.qris_payload || ''),
+                    qris_image: (setRes.data.qris_image !== null && setRes.data.qris_image !== undefined) ? setRes.data.qris_image : appState.settings.qris_image,
+                    qris_payload: (setRes.data.qris_payload !== null && setRes.data.qris_payload !== undefined) ? setRes.data.qris_payload : (appState.settings.qris_payload || ''),
                     bank_info: setRes.data.bank_info || appState.settings.bank_info,
                     admin_password: setRes.data.admin_password || 'kadrida123',
-                    store_logo: (setRes.data.store_logo && setRes.data.store_logo !== 'EMPTY') ? setRes.data.store_logo : '',
-                    favicon_logo: (setRes.data.favicon_logo && setRes.data.favicon_logo !== 'EMPTY') ? setRes.data.favicon_logo : ''
+                    store_logo: (setRes.data.store_logo !== null && setRes.data.store_logo !== undefined) ? setRes.data.store_logo : (appState.settings.store_logo || ''),
+                    favicon_logo: (setRes.data.favicon_logo !== null && setRes.data.favicon_logo !== undefined) ? setRes.data.favicon_logo : (appState.settings.favicon_logo || '')
                 };
                 saveToLocalStorage();
                 applyBrandAssets();
@@ -1290,13 +1270,13 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             if (!badge) return;
             if (state === 'online') {
                 badge.textContent = 'online';
-                badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
+                badge.className = 'text-[9px] sm:text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0 whitespace-nowrap';
             } else if (state === 'connecting') {
                 badge.textContent = 'menghubungkan...';
-                badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200';
+                badge.className = 'text-[9px] sm:text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200 shrink-0 whitespace-nowrap';
             } else {
                 badge.textContent = 'mode lokal';
-                badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200';
+                badge.className = 'text-[9px] sm:text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 shrink-0 whitespace-nowrap';
             }
         }
 
@@ -1399,6 +1379,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             }).join('');
 
             lucide.createIcons();
+            applyBrandAssets();
         }
 
         // ==================== 5. ALUR PEMBELIAN & PERSETUJUAN ADMIN ====================
@@ -1427,7 +1408,6 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             document.getElementById('co-confirm-amount').textContent = formatRupiah(pkg.price);
             document.getElementById('co-cash-amount').textContent = formatRupiah(pkg.price);
 
-            // Reset ke Step 1
             document.getElementById('checkout-step-badge').textContent = 'Langkah 1 dari 2';
             document.getElementById('checkout-modal-title').textContent = 'Detail Pembelian Voucher';
             document.getElementById('checkout-step-1').classList.remove('hidden');
@@ -1437,6 +1417,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
 
             document.getElementById('modal-checkout').classList.remove('hidden');
             lucide.createIcons();
+            applyBrandAssets();
         }
 
         function closeCheckoutModal() {
@@ -1467,7 +1448,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             document.getElementById('payment-transfer-box').classList.add('hidden');
             document.getElementById('payment-cash-box').classList.add('hidden');
 
-            if (method === 'QRIS Instan') {
+            if (method === 'QRIS Statis') {
                 document.getElementById('payment-qris-box').classList.remove('hidden');
                 renderCheckoutQrisCode(appState.selectedPackage.price);
             } else if (method === 'Transfer / E-Wallet') {
@@ -1477,6 +1458,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 document.getElementById('payment-cash-box').classList.remove('hidden');
             }
             lucide.createIcons();
+            applyBrandAssets();
         }
 
         function backToStep1() {
@@ -1505,7 +1487,6 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                     throw new Error('Maaf, stok voucher untuk paket ini baru saja habis.');
                 }
 
-                // Catat transaksi dengan waktu UTC+08:00
                 const txId = 'KDR-' + Date.now().toString().slice(-6);
                 const nowUtc8 = getNowUtc8ISO();
                 const newTx = {
@@ -1532,7 +1513,6 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
 
                 appState.lastTransaction = newTx;
 
-                // Tampilkan layar Menunggu Persetujuan Admin
                 document.getElementById('checkout-step-badge').textContent = 'Menunggu ACC Admin';
                 document.getElementById('checkout-modal-title').textContent = 'Pesanan Terkirim';
                 document.getElementById('checkout-step-2').classList.add('hidden');
@@ -1556,14 +1536,17 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 const adminWaUrl = `https://wa.me/6287841962805?text=${adminWaText}`;
                 document.getElementById('btn-notify-admin-wa').href = adminWaUrl;
 
+                window.open(adminWaUrl, '_blank', 'noopener,noreferrer');
+
                 startPendingOrderPolling(txId);
-                showToast('Pesanan berhasil dikirim! Menunggu persetujuan admin.', 'info');
+                showToast('Pesanan dikirim ke WhatsApp Admin! Menunggu persetujuan.', 'info');
             } catch (err) {
                 showToast(err.message || 'Terjadi kesalahan saat mengirim pesanan.', 'error');
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i> Konfirmasi & Minta ACC';
                 lucide.createIcons();
+                applyBrandAssets();
             }
         }
 
@@ -1633,6 +1616,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
 
             renderStorePackages();
             lucide.createIcons();
+            applyBrandAssets();
         }
 
         function copyDeliveredVoucher() {
@@ -1715,40 +1699,14 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             }).join('');
         }
 
-        // ==================== AUTO-REFRESH TOKO ====================
-        function startStoreAutoRefresh() {
-            stopStoreAutoRefresh();
-            appState.storeRefreshTimer = setInterval(async () => {
-                const storeView = document.getElementById('view-store');
-                if (!storeView || storeView.classList.contains('hidden') || appState.isAdminLoggedIn && !document.getElementById('view-admin').classList.contains('hidden')) return;
-                try {
-                    if (appState.isConnectedSupabase && appState.supabaseClient) {
-                        await syncAllFromSupabase();
-                    } else {
-                        loadFromLocalStorage();
-                    }
-                    renderStorePackages();
-                } catch (err) {
-                    console.warn('Auto-refresh toko:', err);
-                }
-            }, 500);
-        }
-
-        function stopStoreAutoRefresh() {
-            if (appState.storeRefreshTimer) {
-                clearInterval(appState.storeRefreshTimer);
-                appState.storeRefreshTimer = null;
-            }
-        }
-
-        // ==================== 7. NAVIGASI, AUTO-REFRESH  & LOGIN ADMIN ====================
+        // ==================== 7. NAVIGASI, AUTO-REFRESH 3 DETIK & LOGIN ADMIN ====================
         function startAdminAutoRefresh() {
             stopAdminAutoRefresh();
             appState.adminRefreshTimer = setInterval(() => {
                 if (appState.isAdminLoggedIn && !document.getElementById('view-admin').classList.contains('hidden')) {
                     refreshAdminData(true);
                 }
-            }, 1000);
+            }, 3000);
         }
 
         function stopAdminAutoRefresh() {
@@ -1770,101 +1728,31 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             document.getElementById('modal-admin-login').classList.add('hidden');
         }
 
-        // ==================== SESSION TOKEN ADMIN (10 MENIT TANPA AKTIVITAS) ====================
-        const ADMIN_SESSION_KEY = 'kadrida_admin_session_v1';
-        const ADMIN_IDLE_LIMIT_MS = 10 * 60 * 1000;
-        let adminIdleTimeout = null;
-
-        function readAdminSession() {
-            try { return JSON.parse(sessionStorage.getItem(ADMIN_SESSION_KEY) || 'null'); }
-            catch (_) { return null; }
-        }
-
-        function createAdminSession() {
-            const session = {
-                token: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-                createdAt: Date.now(),
-                lastActivity: Date.now()
-            };
-            sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(session));
-            appState.isAdminLoggedIn = true;
-            scheduleAdminIdleLogout();
-        }
-
-        function restoreAdminSession() {
-            const session = readAdminSession();
-            if (!session || !session.token || !session.lastActivity || Date.now() - session.lastActivity >= ADMIN_IDLE_LIMIT_MS) {
-                sessionStorage.removeItem(ADMIN_SESSION_KEY);
-                appState.isAdminLoggedIn = false;
-                return;
-            }
-            appState.isAdminLoggedIn = true;
-            scheduleAdminIdleLogout();
-        }
-
-        function scheduleAdminIdleLogout() {
-            clearTimeout(adminIdleTimeout);
-            const session = readAdminSession();
-            if (!appState.isAdminLoggedIn || !session) return;
-            const remaining = ADMIN_IDLE_LIMIT_MS - (Date.now() - session.lastActivity);
-            if (remaining <= 0) {
-                logoutAdmin(true);
-                return;
-            }
-            adminIdleTimeout = setTimeout(() => logoutAdmin(true), remaining);
-        }
-
-        function recordAdminActivity() {
-            if (!appState.isAdminLoggedIn) return;
-            const session = readAdminSession();
-            if (!session || Date.now() - session.lastActivity >= ADMIN_IDLE_LIMIT_MS) {
-                logoutAdmin(true);
-                return;
-            }
-            session.lastActivity = Date.now();
-            sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(session));
-            scheduleAdminIdleLogout();
-        }
-
-        function installAdminActivityTracking() {
-            // Refresh otomatis, polling, dan perpindahan tab tidak memperpanjang sesi.
-            ['pointerdown', 'keydown', 'touchstart', 'click'].forEach(eventName => {
-                document.addEventListener(eventName, recordAdminActivity, { passive: true });
-            });
-        }
-
         function handleAdminLogin(e) {
             e.preventDefault();
             const user = document.getElementById('admin-username').value.trim();
             const pass = document.getElementById('admin-password').value;
 
             if (user === 'admin' && pass === appState.settings.admin_password) {
-                createAdminSession();
+                appState.isAdminLoggedIn = true;
+                sessionStorage.setItem('kadrida_admin_auth', 'true');
                 closeAdminLoginModal();
                 updateAdminNavUI();
                 switchMainView('admin');
-                showToast('Selamat datang, Admin KADRIDA CELL! Sesi berakhir setelah 10 menit tanpa aktivitas.', 'success');
+                showToast('Selamat datang, Admin KADRIDA CELL!', 'success');
             } else {
                 showToast('Username atau Password salah!', 'error');
             }
         }
 
-        function logoutAdmin(isTimeout = false) {
-            clearTimeout(adminIdleTimeout);
-            adminIdleTimeout = null;
+        function logoutAdmin() {
             stopAdminAutoRefresh();
             appState.isAdminLoggedIn = false;
             appState.knownPendingTxIds = null;
-            sessionStorage.removeItem(ADMIN_SESSION_KEY);
             sessionStorage.removeItem('kadrida_admin_auth');
             updateAdminNavUI();
-            if (!document.getElementById('view-store').classList.contains('hidden')) {
-                // Sudah berada di toko; tidak perlu mengganti tampilan.
-            } else {
-                switchMainView('store');
-            }
-            if (isTimeout) showToast('Sesi admin berakhir karena 10 menit tidak ada aktivitas. Silakan login kembali.', 'warning');
-            else showToast('Berhasil keluar dari panel admin.', 'info');
+            switchMainView('store');
+            showToast('Berhasil keluar dari panel admin.', 'info');
         }
 
         function updateAdminNavUI() {
@@ -1879,7 +1767,6 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 loadFromLocalStorage();
             }
 
-            // Cek apakah ada pesanan baru masuk (notifikasi visual tanpa nada dering)
             const currentPending = appState.transactions.filter(t => t.status === 'menunggu_persetujuan');
             const currentPendingIds = new Set(currentPending.map(t => t.id));
 
@@ -1900,16 +1787,11 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         }
 
         function switchMainView(viewName) {
-            if (viewName === 'admin' && !appState.isAdminLoggedIn) {
-                document.getElementById('modal-admin-login').classList.remove('hidden');
-                return;
-            }
-            const waSupportButton = document.getElementById('header-wa-support');
-            if (waSupportButton) waSupportButton.classList.toggle('hidden', viewName === 'admin');
+            const waAdminBtn = document.getElementById('header-wa-admin-btn');
             if (viewName === 'admin') {
-                stopStoreAutoRefresh();
                 document.getElementById('view-store').classList.add('hidden');
                 document.getElementById('view-admin').classList.remove('hidden');
+                if (waAdminBtn) waAdminBtn.classList.add('hidden');
                 refreshAdminData(true);
                 loadSettingsFormValues();
                 startAdminAutoRefresh();
@@ -1917,10 +1799,11 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 stopAdminAutoRefresh();
                 document.getElementById('view-admin').classList.add('hidden');
                 document.getElementById('view-store').classList.remove('hidden');
+                if (waAdminBtn) waAdminBtn.classList.remove('hidden');
                 renderStorePackages();
-                startStoreAutoRefresh();
             }
             lucide.createIcons();
+            applyBrandAssets();
         }
 
         function switchAdminTab(tabName) {
@@ -1942,6 +1825,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             if (tabName === 'vouchers') renderAdminVoucherList();
             if (tabName === 'settings') loadSettingsFormValues();
             lucide.createIcons();
+            applyBrandAssets();
         }
 
         // ==================== 8. DASHBOARD ADMIN, PERSETUJUAN & LAPORAN ====================
@@ -2064,7 +1948,6 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             document.getElementById('stat-pending-orders').textContent = pendingCount;
             document.getElementById('admin-package-summary-body').innerHTML = summaryRows;
 
-            // Render Tabel Riwayat Transaksi & Tombol ACC / Tolak
             const searchQuery = (document.getElementById('tx-search-input')?.value || '').toLowerCase();
             const filteredTx = appState.transactions.filter(tx =>
                 (tx.customer_name || '').toLowerCase().includes(searchQuery) ||
@@ -2131,26 +2014,97 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 showToast('Belum ada data transaksi untuk diekspor.', 'error');
                 return;
             }
-            if (typeof XLSX === 'undefined') {
-                showToast('Library Excel belum termuat. Periksa koneksi internet lalu coba lagi.', 'error');
-                return;
-            }
 
-            const headers = ['ID Transaksi', 'Waktu (UTC+08:00)', 'Nama Pelanggan', 'No WhatsApp', 'Paket', 'Kode Voucher', 'Metode', 'Nominal (Rp)', 'Status'];
-            const rows = appState.transactions.map(t => [
-                t.id, formatDateTime(t.created_at), t.customer_name || '', t.customer_wa || '',
-                t.package_name || '', t.voucher_code || '', t.payment_method || '', Number(t.amount || 0), t.status || ''
-            ]);
-            const worksheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-            worksheet['!cols'] = [
-                { wch: 22 }, { wch: 22 }, { wch: 22 }, { wch: 18 }, { wch: 24 },
-                { wch: 20 }, { wch: 22 }, { wch: 16 }, { wch: 24 }
-            ];
-            worksheet['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length, c: headers.length - 1 } }) };
-            const workbook = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(workbook, worksheet, 'Transaksi');
-            XLSX.writeFile(workbook, `Laporan_KadridaCell_${getNowUtc8ISO().slice(0, 10)}.xlsx`);
-            showToast('Laporan Excel berhasil diunduh!', 'success');
+            const statusMap = {
+                berhasil: 'Disetujui',
+                menunggu_persetujuan: 'Menunggu ACC',
+                ditolak: 'Ditolak'
+            };
+
+            const fileName = `Laporan_KadridaCell_${getNowUtc8ISO().slice(0, 10)}.xlsx`;
+
+            if (typeof XLSX !== 'undefined') {
+                const tableData = appState.transactions.map((t, index) => ({
+                    'No': index + 1,
+                    'ID Transaksi': t.id || '-',
+                    'Waktu (UTC+08:00)': formatDateTime(t.created_at),
+                    'Nama Pelanggan': t.customer_name || '-',
+                    'No WhatsApp': t.customer_wa || '-',
+                    'Paket': t.package_name || '-',
+                    'Kode Voucher': t.voucher_code || '-',
+                    'Metode Pembayaran': t.payment_method || '-',
+                    'Nominal (Rp)': Number(t.amount || 0),
+                    'Status': statusMap[t.status] || t.status || '-'
+                }));
+
+                const ws = XLSX.utils.json_to_sheet(tableData);
+                ws['!cols'] = [
+                    { wch: 5 },
+                    { wch: 15 },
+                    { wch: 20 },
+                    { wch: 22 },
+                    { wch: 16 },
+                    { wch: 22 },
+                    { wch: 16 },
+                    { wch: 18 },
+                    { wch: 15 },
+                    { wch: 16 }
+                ];
+                ws['!autofilter'] = { ref: `A1:J${tableData.length + 1}` };
+
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'Laporan Transaksi');
+                XLSX.writeFile(wb, fileName);
+                showToast('Laporan Excel (.xlsx) berhasil diunduh!', 'success');
+            } else {
+                // Fallback Excel HTML Table (.xls) jika CDN offline
+                const rowsHtml = appState.transactions.map((t, index) => `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>${t.id || '-'}</td>
+                        <td>${formatDateTime(t.created_at)}</td>
+                        <td>${t.customer_name || '-'}</td>
+                        <td>'${t.customer_wa || '-'}</td>
+                        <td>${t.package_name || '-'}</td>
+                        <td>${t.voucher_code || '-'}</td>
+                        <td>${t.payment_method || '-'}</td>
+                        <td>${Number(t.amount || 0)}</td>
+                        <td>${statusMap[t.status] || t.status || '-'}</td>
+                    </tr>
+                `).join('');
+
+                const excelTableHtml = `
+                    <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+                    <head><meta charset="UTF-8"></head>
+                    <body>
+                        <table border="1" cellspacing="0" cellpadding="6">
+                            <thead>
+                                <tr style="background-color:#1e293b;color:#ffffff;font-weight:bold;">
+                                    <th>No</th>
+                                    <th>ID Transaksi</th>
+                                    <th>Waktu (UTC+08:00)</th>
+                                    <th>Nama Pelanggan</th>
+                                    <th>No WhatsApp</th>
+                                    <th>Paket</th>
+                                    <th>Kode Voucher</th>
+                                    <th>Metode Pembayaran</th>
+                                    <th>Nominal (Rp)</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rowsHtml}</tbody>
+                        </table>
+                    </body>
+                    </html>
+                `;
+                const blob = new Blob([excelTableHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `Laporan_KadridaCell_${getNowUtc8ISO().slice(0, 10)}.xls`;
+                link.click();
+                showToast('Laporan Tabel Excel berhasil diunduh!', 'success');
+            }
         }
 
         // ==================== 9. INPUT KODE VOUCHER MASSAL (RESELLER KERTAS) ====================
@@ -2278,6 +2232,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 `;
             }).join('');
             lucide.createIcons();
+            applyBrandAssets();
         }
 
         async function deleteVoucherItem(voucherId) {
@@ -2299,39 +2254,6 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         }
 
         // ==================== 10. PENGATURAN LOGO, QRIS, TOKO & SUPABASE ====================
-        function renderAdminQrisPreview() {
-            const imgPrev = document.getElementById('setting-qris-preview');
-            const genPrev = document.getElementById('setting-qris-generated-preview');
-            const emptyMsg = document.getElementById('setting-qris-empty-msg');
-            if (!imgPrev || !genPrev || !emptyMsg) return;
-
-            const rawImg = (appState.settings.qris_image || '').trim();
-            const hasValidImg = rawImg !== '' && rawImg !== 'EMPTY';
-            const payload = (appState.settings.qris_payload || '').trim();
-
-            imgPrev.classList.add('hidden');
-            genPrev.classList.add('hidden');
-            genPrev.innerHTML = '';
-            emptyMsg.classList.add('hidden');
-
-            if (hasValidImg) {
-                imgPrev.src = rawImg;
-                imgPrev.classList.remove('hidden');
-            } else if (payload && typeof QRCode !== 'undefined') {
-                genPrev.classList.remove('hidden');
-                new QRCode(genPrev, {
-                    text: payload,
-                    width: 156,
-                    height: 156,
-                    colorDark: '#0f172a',
-                    colorLight: '#ffffff',
-                    correctLevel: QRCode.CorrectLevel.M
-                });
-            } else {
-                emptyMsg.classList.remove('hidden');
-            }
-        }
-
         function updateQrisPayloadBadge() {
             const payload = document.getElementById('setting-qris-payload').value.trim();
             appState.settings.qris_payload = payload;
@@ -2348,18 +2270,29 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 badge.textContent = 'Belum terdeteksi';
                 badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600';
             }
-            renderAdminQrisPreview();
+        }
+
+        function updateQrisSettingsPreview() {
+            const prevImg = document.getElementById('setting-qris-preview');
+            const emptyNote = document.getElementById('setting-qris-empty-note');
+            if (!prevImg || !emptyNote) return;
+
+            if (appState.settings.qris_image) {
+                prevImg.src = appState.settings.qris_image;
+                prevImg.classList.remove('hidden');
+                emptyNote.classList.add('hidden');
+            } else {
+                prevImg.removeAttribute('src');
+                prevImg.classList.add('hidden');
+                emptyNote.classList.remove('hidden');
+            }
         }
 
         function loadSettingsFormValues() {
-            const rawImg = (appState.settings.qris_image || '').trim();
-            const cleanImg = (rawImg && rawImg !== 'EMPTY') ? rawImg : '';
-            appState.settings.qris_image = cleanImg;
-
-            document.getElementById('setting-qris-url').value = cleanImg.startsWith('data:') ? '' : cleanImg;
+            updateQrisSettingsPreview();
+            document.getElementById('setting-qris-url').value = (appState.settings.qris_image && !appState.settings.qris_image.startsWith('data:')) ? appState.settings.qris_image : '';
             document.getElementById('setting-qris-payload').value = appState.settings.qris_payload || '';
             updateQrisPayloadBadge();
-            renderAdminQrisPreview();
             document.getElementById('setting-bank-info').value = appState.settings.bank_info || '';
             document.getElementById('setting-admin-pass').value = appState.settings.admin_password || 'kadrida123';
             document.getElementById('setting-sb-url').value = appState.supabaseUrl || '';
@@ -2370,6 +2303,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 storeLogoPrev.src = appState.settings.store_logo;
                 storeLogoPrev.classList.remove('hidden');
             } else {
+                storeLogoPrev.removeAttribute('src');
                 storeLogoPrev.classList.add('hidden');
             }
 
@@ -2378,6 +2312,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 faviconPrev.src = appState.settings.favicon_logo;
                 faviconPrev.classList.remove('hidden');
             } else {
+                faviconPrev.removeAttribute('src');
                 faviconPrev.classList.add('hidden');
             }
         }
@@ -2405,9 +2340,10 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                     const dataUrl = canvas.toDataURL('image/png');
 
                     appState.settings[targetField] = dataUrl;
+                    saveToLocalStorage();
                     applyBrandAssets();
                     loadSettingsFormValues();
-                    showToast('Logo berhasil dimuat. Klik "Simpan Pengaturan" untuk menyimpan permanen.', 'info');
+                    showToast('Logo berhasil diubah! Klik "Simpan Pengaturan" untuk sinkron ke server.', 'success');
                 };
                 img.src = e.target.result;
             };
@@ -2416,6 +2352,14 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
 
         function resetBrandImage(targetField) {
             appState.settings[targetField] = '';
+            if (targetField === 'store_logo') {
+                const inp = document.getElementById('store-logo-input');
+                if (inp) inp.value = '';
+            } else if (targetField === 'favicon_logo') {
+                const inp = document.getElementById('favicon-logo-input');
+                if (inp) inp.value = '';
+            }
+            saveToLocalStorage();
             applyBrandAssets();
             loadSettingsFormValues();
             showToast('Logo dikembalikan ke bawaan. Klik "Simpan Pengaturan" untuk menyimpan.', 'info');
@@ -2429,7 +2373,6 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             reader.onload = function(e) {
                 const img = new Image();
                 img.onload = function() {
-                    // Ekstrak payload EMVCo QRIS dari gambar asli sebelum dikompresi
                     const decodedPayload = decodeQrFromImageElement(img);
                     if (decodedPayload && decodedPayload.startsWith('000201')) {
                         appState.settings.qris_payload = decodedPayload;
@@ -2452,12 +2395,12 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                     const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
 
                     appState.settings.qris_image = compressedDataUrl;
-                    renderAdminQrisPreview();
+                    updateQrisSettingsPreview();
 
                     if (decodedPayload && decodedPayload.startsWith('000201')) {
-                        showToast('Gambar & kode QRIS otomatis nominal terdeteksi! Klik "Simpan Pengaturan".', 'success');
+                        showToast('Gambar & kode QRIS statis otomatis nominal terdeteksi! Klik "Simpan Pengaturan".', 'success');
                     } else {
-                        showToast('Gambar QRIS dimuat. Klik "Simpan Pengaturan" untuk menerapkan.', 'info');
+                        showToast('Gambar QRIS statis dimuat. Klik "Simpan Pengaturan" untuk menerapkan.', 'info');
                     }
                 };
                 img.src = e.target.result;
@@ -2467,9 +2410,9 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
 
         function previewQrisUrlInput() {
             const url = document.getElementById('setting-qris-url').value.trim();
+            appState.settings.qris_image = url;
+            updateQrisSettingsPreview();
             if (url) {
-                appState.settings.qris_image = url;
-                document.getElementById('setting-qris-preview').classList.remove('hidden');
                 const prevImg = document.getElementById('setting-qris-preview');
                 prevImg.crossOrigin = 'anonymous';
                 prevImg.onload = function() {
@@ -2480,41 +2423,6 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                         updateQrisPayloadBadge();
                     }
                 };
-                prevImg.src = url;
-            }
-        }
-
-        function resetQrisSettings() {
-            appState.settings.qris_image = '';
-            appState.settings.qris_payload = '';
-            const fileInput = document.getElementById('qris-file-input');
-            if (fileInput) fileInput.value = '';
-            document.getElementById('setting-qris-url').value = '';
-            document.getElementById('setting-qris-payload').value = '';
-            updateQrisPayloadBadge();
-            renderAdminQrisPreview();
-            showToast('QRIS dikosongkan. Upload gambar atau masukkan URL, lalu Simpan Pengaturan.', 'info');
-        }
-
-        function generateQrDataUrlFromText(text) {
-            try {
-                const tempDiv = document.createElement('div');
-                tempDiv.style.display = 'none';
-                document.body.appendChild(tempDiv);
-                new QRCode(tempDiv, {
-                    text: text,
-                    width: 320,
-                    height: 320,
-                    colorDark: '#0f172a',
-                    colorLight: '#ffffff',
-                    correctLevel: QRCode.CorrectLevel.M
-                });
-                const canvas = tempDiv.querySelector('canvas');
-                const dataUrl = canvas ? canvas.toDataURL('image/png') : '';
-                document.body.removeChild(tempDiv);
-                return dataUrl;
-            } catch (_) {
-                return '';
             }
         }
 
@@ -2532,15 +2440,8 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             appState.settings.admin_password = newPass;
             appState.settings.qris_payload = qrisPayload;
 
-            // Jika qris_image kosong ('EMPTY') tetapi qris_payload terisi, buat gambar QR otomatis agar qris_image terisi & preview selalu muncul
-            if ((!appState.settings.qris_image || appState.settings.qris_image === 'EMPTY') && qrisPayload) {
-                const generatedImg = generateQrDataUrlFromText(qrisPayload);
-                if (generatedImg) {
-                    appState.settings.qris_image = generatedImg;
-                }
-            }
-
-            renderAdminQrisPreview();
+            saveToLocalStorage();
+            applyBrandAssets();
 
             try {
                 if (appState.isConnectedSupabase && appState.supabaseClient) {
@@ -2555,9 +2456,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                     }]);
                     if (error) throw error;
                 }
-                saveToLocalStorage();
-                applyBrandAssets();
-                showToast('Pengaturan Toko, Logo & QRIS berhasil disimpan!', 'success');
+                showToast('Pengaturan Toko, Logo & QRIS Statis berhasil disimpan!', 'success');
             } catch (err) {
                 showToast('Tersimpan lokal, namun gagal sinkron Supabase: ' + err.message, 'error');
             }
