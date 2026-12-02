@@ -472,6 +472,9 @@ KDR-2J-8844"
                             <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col items-center justify-center">
                                 <span class="text-[11px] font-semibold text-slate-500 mb-2">Preview QRIS Statis Tersimpan:</span>
                                 <img id="setting-qris-preview" src="" alt="Preview QRIS Kadrida Cell" class="hidden w-44 h-44 object-contain rounded-xl bg-white p-2 border border-slate-200 shadow-sm">
+                                <div id="setting-qris-generated-preview"
+                                     class="hidden w-44 h-44 bg-white p-2 rounded-xl border border-slate-200 flex items-center justify-center">
+                                </div>
                                 <div id="setting-qris-empty" class="w-44 h-44 rounded-xl bg-white border border-dashed border-slate-300 flex flex-col items-center justify-center p-3 text-center">
                                     <i data-lucide="qr-code" class="w-8 h-8 text-slate-300 mb-1"></i>
                                     <span class="text-[11px] text-slate-400">Belum ada QRIS statis. Silakan upload gambar QRIS Anda.</span>
@@ -2314,9 +2317,66 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600';
             }
         }
+function renderSettingQrisPreview() {
+    const image = document.getElementById('setting-qris-preview');
+    const generated = document.getElementById('setting-qris-generated-preview');
+    const empty = document.getElementById('setting-qris-empty');
 
+    const qrisImage = appState.settings.qris_image || '';
+    const payload = appState.settings.qris_payload || '';
+
+    image.classList.add('hidden');
+    generated.classList.add('hidden');
+    generated.innerHTML = '';
+    empty.classList.add('hidden');
+
+    if (qrisImage) {
+        image.onload = function () {
+            image.classList.remove('hidden');
+            empty.classList.add('hidden');
+        };
+
+        image.onerror = function () {
+            image.src = '';
+            image.classList.add('hidden');
+            showGeneratedQris();
+        };
+
+        image.src = qrisImage;
+
+        if (image.complete && image.naturalWidth > 0) {
+            image.classList.remove('hidden');
+            return;
+        }
+
+        return;
+    }
+
+    showGeneratedQris();
+
+    function showGeneratedQris() {
+        if (payload.startsWith('000201') && typeof QRCode !== 'undefined') {
+            generated.innerHTML = '';
+
+            new QRCode(generated, {
+                text: payload,
+                width: 180,
+                height: 180,
+                colorDark: '#000000',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.M
+            });
+
+            generated.classList.remove('hidden');
+            empty.classList.add('hidden');
+        } else {
+            generated.classList.add('hidden');
+            empty.classList.remove('hidden');
+        }
+    }
+}
         function loadSettingsFormValues() {
-            const qrisPreview = document.getElementById('setting-qris-preview');
+            const renderSettingQrisPreview(); = document.getElementById('setting-qris-preview');
             const qrisEmpty = document.getElementById('setting-qris-empty');
             const hasValidQrisImg = appState.settings.qris_image && !appState.settings.qris_image.startsWith('data:image/svg+xml');
 
@@ -2436,7 +2496,19 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                     const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
 
                     appState.settings.qris_image = compressedDataUrl;
-                    loadSettingsFormValues();
+
+// Perbarui preview QRIS secara langsung
+const qrisPreview = document.getElementById('setting-qris-preview');
+
+if (qrisPreview) {
+    qrisPreview.src = compressedDataUrl;
+    qrisPreview.classList.remove('hidden');
+}
+
+const qrisEmpty = document.getElementById('setting-qris-empty');
+if (qrisEmpty) {
+    qrisEmpty.classList.add('hidden');
+}
 
                     if (decodedPayload && decodedPayload.startsWith('000201')) {
                         showToast('QRIS Statis & nominal otomatis terdeteksi! Klik "Simpan Pengaturan".', 'success');
@@ -2450,25 +2522,47 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         }
 
         function previewQrisUrlInput() {
-            const url = document.getElementById('setting-qris-url').value.trim();
-            if (url) {
-                appState.settings.qris_image = url;
-                const prevImg = document.getElementById('setting-qris-preview');
-                const qrisEmpty = document.getElementById('setting-qris-empty');
-                prevImg.crossOrigin = 'anonymous';
-                prevImg.onload = function() {
-                    prevImg.classList.remove('hidden');
-                    if (qrisEmpty) qrisEmpty.classList.add('hidden');
-                    const decoded = decodeQrFromImageElement(prevImg);
-                    if (decoded && decoded.startsWith('000201')) {
-                        appState.settings.qris_payload = decoded;
-                        document.getElementById('setting-qris-payload').value = decoded;
-                        updateQrisPayloadBadge();
-                    }
-                };
-                prevImg.src = url;
-            }
+    const url = document.getElementById('setting-qris-url').value.trim();
+
+    if (!url) return;
+
+    appState.settings.qris_image = url;
+
+    const prevImg = document.getElementById('setting-qris-preview');
+    const qrisEmpty = document.getElementById('setting-qris-empty');
+
+    if (!prevImg) return;
+
+    prevImg.onload = function() {
+        prevImg.classList.remove('hidden');
+
+        if (qrisEmpty) {
+            qrisEmpty.classList.add('hidden');
         }
+
+        const decoded = decodeQrFromImageElement(prevImg);
+
+        if (decoded && decoded.startsWith('000201')) {
+            appState.settings.qris_payload = decoded;
+
+            document.getElementById('setting-qris-payload').value = decoded;
+
+            updateQrisPayloadBadge();
+        }
+    };
+
+    prevImg.onerror = function() {
+        prevImg.classList.add('hidden');
+
+        if (qrisEmpty) {
+            qrisEmpty.classList.remove('hidden');
+        }
+
+        showToast('Gambar QRIS dari URL tidak dapat dimuat.', 'error');
+    };
+
+    prevImg.src = url;
+}
 
         function resetQrisSettings() {
             appState.settings.qris_image = '';
