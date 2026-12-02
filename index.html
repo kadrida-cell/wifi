@@ -1701,7 +1701,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             }).join('');
         }
 
-        // ==================== AUTO-REFRESH TOKO SETIAP 3 DETIK ====================
+        // ==================== AUTO-REFRESH TOKO ====================
         function startStoreAutoRefresh() {
             stopStoreAutoRefresh();
             appState.storeRefreshTimer = setInterval(async () => {
@@ -1717,7 +1717,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 } catch (err) {
                     console.warn('Auto-refresh toko:', err);
                 }
-            }, 3000);
+            }, 500);
         }
 
         function stopStoreAutoRefresh() {
@@ -1727,14 +1727,14 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             }
         }
 
-        // ==================== 7. NAVIGASI, AUTO-REFRESH 3 DETIK & LOGIN ADMIN ====================
+        // ==================== 7. NAVIGASI, AUTO-REFRESH  & LOGIN ADMIN ====================
         function startAdminAutoRefresh() {
             stopAdminAutoRefresh();
             appState.adminRefreshTimer = setInterval(() => {
                 if (appState.isAdminLoggedIn && !document.getElementById('view-admin').classList.contains('hidden')) {
                     refreshAdminData(true);
                 }
-            }, 3000);
+            }, 500);
         }
 
         function stopAdminAutoRefresh() {
