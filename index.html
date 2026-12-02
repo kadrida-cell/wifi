@@ -8,7 +8,7 @@
     <!-- Konfigurasi PWA (Agar Web Bisa Diinstal) -->
     <link rel="manifest" href="/wifi/manifest.json">
     <meta name="theme-color" content="#2563eb">
-    <link rel="apple-touch-icon" href="/wifi/icon-192.png">
+    <link id="app-apple-icon" rel="apple-touch-icon" href="/wifi/icon-192.png">
 
     <link id="app-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M8 14a12 12 0 0 1 16 0M11.5 17.5a7 7 0 0 1 9 0M16 21h.01' stroke='white' stroke-width='2.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
     <!-- Tailwind CSS -->
@@ -1086,13 +1086,13 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             return `${datePart} ${timePart}`;
         }
 
-        // ==================== BRANDING (LOGO UTAMA & FAVICON) ====================
+       // ==================== BRANDING (LOGO UTAMA & FAVICON) ====================
         function applyBrandAssets() {
             const customLogoImg = document.getElementById('header-custom-logo');
             const defaultIcon = document.getElementById('header-default-icon');
             const logoWrapper = document.getElementById('header-logo-wrapper');
 
-            if (appState.settings.store_logo) {
+            if (appState.settings.store_logo && appState.settings.store_logo.trim() !== '') {
                 customLogoImg.src = appState.settings.store_logo;
                 customLogoImg.classList.remove('hidden');
                 if (defaultIcon) defaultIcon.classList.add('hidden');
@@ -1101,7 +1101,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                     logoWrapper.classList.add('bg-white', 'border', 'border-slate-200');
                 }
             } else {
-                customLogoImg.src = '';
+                customLogoImg.removeAttribute('src');
                 customLogoImg.classList.add('hidden');
                 if (defaultIcon) defaultIcon.classList.remove('hidden');
                 if (logoWrapper) {
@@ -1110,18 +1110,23 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 }
             }
 
-            // Paksa perbarui favicon di browser (hapus link lama & pasang ulang)
-            const newFaviconHref = appState.settings.favicon_logo || DEFAULT_FAVICON_DATA_URI;
-            const oldFavicon = document.getElementById('app-favicon');
-            if (oldFavicon) oldFavicon.remove();
+            // Perbarui Favicon & Apple Touch Icon secara paksa
+            const newFaviconHref = (appState.settings.favicon_logo && appState.settings.favicon_logo.trim() !== '')
+                ? appState.settings.favicon_logo
+                : DEFAULT_FAVICON_DATA_URI;
+
+            document.querySelectorAll("link[rel*='icon']").forEach(el => {
+                if (el.id !== 'app-apple-icon') el.remove();
+            });
 
             const newLink = document.createElement('link');
             newLink.id = 'app-favicon';
             newLink.rel = 'icon';
+            newLink.type = newFaviconHref.startsWith('data:image/png') ? 'image/png' : 'image/svg+xml';
             newLink.href = newFaviconHref;
             document.head.appendChild(newLink);
 
-            const appleIcon = document.querySelector('link[rel="apple-touch-icon"]');
+            const appleIcon = document.getElementById('app-apple-icon');
             if (appleIcon && appState.settings.favicon_logo) {
                 appleIcon.href = appState.settings.favicon_logo;
             }
@@ -2291,7 +2296,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             const reader = new FileReader();
             reader.onload = function(e) {
                 const img = new Image();
-                img.onload = function() {
+                img.onload = async function() {
                     const canvas = document.createElement('canvas');
                     const maxDim = targetField === 'favicon_logo' ? 128 : 256;
                     let w = img.width;
@@ -2307,22 +2312,60 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                     const dataUrl = canvas.toDataURL('image/png');
 
                     appState.settings[targetField] = dataUrl;
+                    saveToLocalStorage();
                     applyBrandAssets();
                     loadSettingsFormValues();
-                    showToast('Logo berhasil dimuat. Klik "Simpan Pengaturan" untuk menyimpan permanen.', 'info');
+
+                    // Langsung simpan ke Supabase agar tidak tertimpa auto-refresh 3 detik
+                    if (appState.isConnectedSupabase && appState.supabaseClient) {
+                        try {
+                            const { error } = await appState.supabaseClient.from('store_settings').upsert([{
+                                id: 1,
+                                qris_image: appState.settings.qris_image || null,
+                                qris_payload: appState.settings.qris_payload || null,
+                                bank_info: appState.settings.bank_info,
+                                admin_password: appState.settings.admin_password,
+                                store_logo: appState.settings.store_logo || null,
+                                favicon_logo: appState.settings.favicon_logo || null
+                            }]);
+                            if (error) throw error;
+                            showToast('Logo berhasil diupload & langsung tersimpan!', 'success');
+                        } catch (err) {
+                            showToast('Logo berubah di perangkat ini, tapi gagal simpan ke Supabase: ' + err.message, 'error');
+                        }
+                    } else {
+                        showToast('Logo berhasil diupload & diterapkan!', 'success');
+                    }
                 };
                 img.src = e.target.result;
             };
             reader.readAsDataURL(file);
         }
 
-        function resetBrandImage(targetField) {
+        async function resetBrandImage(targetField) {
             appState.settings[targetField] = '';
+            saveToLocalStorage();
             applyBrandAssets();
             loadSettingsFormValues();
-            showToast('Logo dikembalikan ke bawaan. Klik "Simpan Pengaturan" untuk menyimpan.', 'info');
-        }
 
+            if (appState.isConnectedSupabase && appState.supabaseClient) {
+                try {
+                    const { error } = await appState.supabaseClient.from('store_settings').upsert([{
+                        id: 1,
+                        qris_image: appState.settings.qris_image || null,
+                        qris_payload: appState.settings.qris_payload || null,
+                        bank_info: appState.settings.bank_info,
+                        admin_password: appState.settings.admin_password,
+                        store_logo: appState.settings.store_logo || null,
+                        favicon_logo: appState.settings.favicon_logo || null
+                    }]);
+                    if (error) throw error;
+                } catch (err) {
+                    console.error(err);
+                }
+            }
+            showToast('Logo dikembalikan ke bawaan.', 'info');
+        }
         function handleQrisFileUpload(event) {
             const file = event.target.files[0];
             if (!file) return;
