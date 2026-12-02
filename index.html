@@ -1769,24 +1769,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             }
         }
 
-        function switchMainView(viewName) {
-            const waAdminBtn = document.getElementById('header-wa-admin-btn');
-            if (viewName === 'admin') {
-                document.getElementById('view-store').classList.add('hidden');
-                document.getElementById('view-admin').classList.remove('hidden');
-                if (waAdminBtn) waAdminBtn.classList.add('hidden');
-                refreshAdminData(true);
-                loadSettingsFormValues();
-                startAdminAutoRefresh();
-            } else {
-                stopAdminAutoRefresh();
-                document.getElementById('view-admin').classList.add('hidden');
-                document.getElementById('view-store').classList.remove('hidden');
-                if (waAdminBtn) waAdminBtn.classList.remove('hidden');
-                renderStorePackages();
-            }
-            lucide.createIcons();
-        }
+        function switchMainView(viewName)
 
         function switchAdminTab(tabName) {
             ['dashboard', 'vouchers', 'settings'].forEach(t => {
