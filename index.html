@@ -698,8 +698,13 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                     <div id="payment-qris-box" class="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-center space-y-2">
                         <p class="text-xs font-bold text-slate-700">Scan QRIS KADRIDA CELL di bawah ini:</p>
                         <div class="bg-white p-2.5 rounded-2xl inline-block border border-slate-200 shadow-sm">
-                            <img id="checkout-qris-img" src="" alt="QRIS Kadrida Cell" class="w-52 h-52 object-contain mx-auto">
+                            <img id="checkout-qris-img" src="" alt="QRIS Kadrida Cell" class="hidden w-52 h-52 object-contain mx-auto">
                             <div id="checkout-dynamic-qris" class="hidden w-52 h-52 flex items-center justify-center mx-auto"></div>
+                            <div id="checkout-qris-unavailable" class="hidden w-52 h-52 flex flex-col items-center justify-center p-3 text-center">
+                                <i data-lucide="alert-circle" class="w-8 h-8 text-amber-500 mb-1.5"></i>
+                                <p class="text-xs font-bold text-slate-700">QRIS Belum Tersedia</p>
+                                <p class="text-[11px] text-slate-500 mt-1">Admin belum mengunggah QRIS statis. Silakan pilih Transfer atau Tunai.</p>
+                            </div>
                         </div>
                         <p id="checkout-qris-nominal-badge" class="hidden text-xs font-extrabold text-blue-700 bg-blue-50 border border-blue-200 rounded-lg py-1 px-2.5 inline-block">
                             Nominal Otomatis: Rp0
