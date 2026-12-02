@@ -1770,9 +1770,11 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         }
 
         function switchMainView(viewName) {
+            const waAdminBtn = document.getElementById('header-wa-admin-btn');
             if (viewName === 'admin') {
                 document.getElementById('view-store').classList.add('hidden');
                 document.getElementById('view-admin').classList.remove('hidden');
+                if (waAdminBtn) waAdminBtn.classList.add('hidden');
                 refreshAdminData(true);
                 loadSettingsFormValues();
                 startAdminAutoRefresh();
@@ -1780,6 +1782,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 stopAdminAutoRefresh();
                 document.getElementById('view-admin').classList.add('hidden');
                 document.getElementById('view-store').classList.remove('hidden');
+                if (waAdminBtn) waAdminBtn.classList.remove('hidden');
                 renderStorePackages();
             }
             lucide.createIcons();
@@ -1988,26 +1991,77 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             }
         }
 
-        function exportTransactionsCSV() {
+        function exportTransactionsExcel() {
             if (appState.transactions.length === 0) {
                 showToast('Belum ada data transaksi untuk diekspor.', 'error');
                 return;
             }
-            const headers = ['ID Transaksi', 'Waktu (UTC+08:00)', 'Nama Pelanggan', 'No WhatsApp', 'Paket', 'Kode Voucher', 'Metode', 'Nominal', 'Status'];
-            const rows = appState.transactions.map(t => [
-                t.id, formatDateTime(t.created_at), `"${t.customer_name}"`, `"${t.customer_wa}"`,
-                `"${t.package_name}"`, t.voucher_code, t.payment_method, t.amount, t.status
-            ]);
-            const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+
+            const rowsHtml = appState.transactions.map((t, index) => {
+                const statusLabel = t.status === 'berhasil'
+                    ? 'Disetujui'
+                    : t.status === 'ditolak'
+                        ? 'Ditolak'
+                        : 'Menunggu Persetujuan';
+                return `
+                    <tr>
+                        <td style="border:1px solid #000; padding:6px; text-align:center;">${index + 1}</td>
+                        <td style="border:1px solid #000; padding:6px;">${t.id}</td>
+                        <td style="border:1px solid #000; padding:6px;">${formatDateTime(t.created_at)}</td>
+                        <td style="border:1px solid #000; padding:6px;">${t.customer_name}</td>
+                        <td style="border:1px solid #000; padding:6px; mso-number-format:'\\@';">${t.customer_wa}</td>
+                        <td style="border:1px solid #000; padding:6px;">${t.package_name}</td>
+                        <td style="border:1px solid #000; padding:6px; font-weight:bold;">${t.voucher_code}</td>
+                        <td style="border:1px solid #000; padding:6px;">${t.payment_method}</td>
+                        <td style="border:1px solid #000; padding:6px; text-align:right;">${Number(t.amount || 0)}</td>
+                        <td style="border:1px solid #000; padding:6px;">${statusLabel}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const excelHtml = `
+                <html xmlns:o="urn:schemas-microsoft-com:office:office"
+                      xmlns:x="urn:schemas-microsoft-com:office:excel"
+                      xmlns="http://www.w3.org/TR/REC-html40">
+                <head><meta charset="UTF-8"></head>
+                <body>
+                    <table style="border-collapse:collapse; font-family:Arial, sans-serif; font-size:12px;">
+                        <thead>
+                            <tr>
+                                <th colspan="10" style="font-size:15px; font-weight:bold; padding:8px; text-align:left;">
+                                    LAPORAN TRANSAKSI VOUCHER WIFI - KADRIDA CELL
+                                </th>
+                            </tr>
+                            <tr style="background-color:#2563eb; color:#ffffff; font-weight:bold;">
+                                <th style="border:1px solid #000; padding:8px;">No</th>
+                                <th style="border:1px solid #000; padding:8px;">ID Transaksi</th>
+                                <th style="border:1px solid #000; padding:8px;">Waktu (UTC+08:00)</th>
+                                <th style="border:1px solid #000; padding:8px;">Nama Pelanggan</th>
+                                <th style="border:1px solid #000; padding:8px;">No WhatsApp</th>
+                                <th style="border:1px solid #000; padding:8px;">Paket</th>
+                                <th style="border:1px solid #000; padding:8px;">Kode Voucher</th>
+                                <th style="border:1px solid #000; padding:8px;">Metode Pembayaran</th>
+                                <th style="border:1px solid #000; padding:8px;">Nominal (Rp)</th>
+                                <th style="border:1px solid #000; padding:8px;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rowsHtml}
+                        </tbody>
+                    </table>
+                </body>
+                </html>
+            `;
+
+            const blob = new Blob(['\ufeff', excelHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            link.download = `Laporan_KadridaCell_${getNowUtc8ISO().slice(0, 10)}.csv`;
+            link.download = `Laporan_KadridaCell_${getNowUtc8ISO().slice(0, 10)}.xls`;
             link.click();
-            showToast('Laporan CSV berhasil diunduh!', 'success');
+            URL.revokeObjectURL(url);
+            showToast('Laporan Excel berhasil diunduh!', 'success');
         }
-
         // ==================== 9. INPUT KODE VOUCHER MASSAL (RESELLER KERTAS) ====================
         function populateAdminPackageSelects() {
             const bulkSelect = document.getElementById('bulk-package-select');
