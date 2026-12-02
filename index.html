@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KADRIDA CELL | Voucher WiFi </title>
+    <title>KADRIDA CELL - Voucher WiFi Hotspot | Kami siap melayani.</title>
     <link id="app-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M8 14a12 12 0 0 1 16 0M11.5 17.5a7 7 0 0 1 9 0M16 21h.01' stroke='white' stroke-width='2.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -65,41 +65,40 @@
 
     <!-- Header / Navbar -->
     <header class="glass-header sticky top-0 z-40 border-b border-slate-200/80 shadow-sm">
-        <div class="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
             <!-- Brand Logo & Slogan -->
-            <div onclick="switchMainView('store')" class="flex items-center gap-2 sm:gap-3 cursor-pointer group min-w-0 flex-1">
-                <div id="header-logo-wrapper" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-md shadow-blue-600/20 group-hover:scale-105 transition-transform overflow-hidden shrink-0">
-                    <span id="header-default-icon" class="flex items-center justify-center w-full h-full">
-                        <i data-lucide="wifi" class="w-5 h-5 sm:w-6 sm:h-6"></i>
-                    </span>
+            <div onclick="switchMainView('store')" class="flex items-center gap-3 cursor-pointer group">
+                <div id="header-logo-wrapper" class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-md shadow-blue-600/20 group-hover:scale-105 transition-transform overflow-hidden shrink-0">
+                    <i id="header-default-icon" data-lucide="wifi" class="w-6 h-6"></i>
                     <img id="header-custom-logo" src="" alt="Logo KADRIDA CELL" class="hidden w-full h-full object-cover">
                 </div>
-                <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                        <h1 class="font-extrabold text-[13px] xs:text-sm sm:text-lg md:text-xl tracking-tight text-slate-900 leading-tight truncate">KADRIDA CELL</h1>
-                        <span id="db-status-badge" class="text-[9px] sm:text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 shrink-0 whitespace-nowrap">
-                            online...
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-extrabold text-lg sm:text-xl tracking-tight text-slate-900 leading-none">KADRIDA CELL</h1>
+                        <span id="db-status-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+                            menghubungkan...
                         </span>
                     </div>
-                    <p class="text-[11px] sm:text-xs text-slate-500 font-medium mt-0.5 truncate">Kami siap melayani.</p>
+                    <p class="text-xs text-slate-500 font-medium mt-0.5">Kami siap melayani.</p>
                 </div>
             </div>
 
             <!-- Action Buttons -->
-            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <a id="header-wa-admin-btn" href="https://wa.me/6287841962805?text=Halo%20Admin%20KADRIDA%20CELL,%20saya%20butuh%20bantuan%20terkait%20voucher%20WiFi." target="_blank" rel="noopener noreferrer"
-                   class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-semibold transition-colors shrink-0">
+            <div class="flex items-center gap-2">
+                <a href="https://wa.me/6287841962805?text=Halo%20Admin%20KADRIDA%20CELL,%20saya%20butuh%20bantuan%20terkait%20voucher%20WiFi." target="_blank" rel="noopener noreferrer"
+                   class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-semibold transition-colors">
                     <i data-lucide="message-circle" class="w-4 h-4 text-emerald-600"></i>
                     <span class="hidden sm:inline">WA Admin</span>
                 </a>
                 <button id="btn-nav-admin" onclick="handleAdminNavClick()"
-                        class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all shrink-0">
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">
                     <i data-lucide="shield-check" class="w-4 h-4 text-blue-400"></i>
                     <span id="nav-admin-label">Admin</span>
                 </button>
             </div>
         </div>
     </header>
+
     <!-- MAIN CONTENT AREA -->
     <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
 
@@ -182,16 +181,23 @@
 
         <!-- ==================== VIEW 2: ADMIN DASHBOARD ==================== -->
         <div id="view-admin" class="hidden space-y-6">
-           <!-- Top Bar Admin -->
+            <!-- Top Bar Admin -->
             <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div class="min-w-0">
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <span class="px-2.5 py-0.5 rounded-lg bg-blue-100 text-blue-700 text-xs font-bold shrink-0">Admin</span>
-                        <h2 class="text-sm sm:text-base md:text-lg font-extrabold text-slate-900 tracking-tight truncate">KADRIDA CELL</h2>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-lg bg-blue-100 text-blue-700 text-xs font-bold">PANEL ADMIN</span>
+                        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">KADRIDA CELL</h2>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                            Auto-Refresh 3d
+                        </span>
                     </div>
                     <p class="text-xs text-slate-500 mt-1">Kelola stok voucher kertas reseller, persetujuan pesanan, dan pengaturan QRIS.</p>
                 </div>
-                <div class="flex items-center gap-2 shrink-0">
+                <div class="flex items-center gap-2">
+                    <button onclick="refreshAdminData()" class="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold inline-flex items-center gap-1.5">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i> Muat Ulang
+                    </button>
                     <button onclick="switchMainView('store')" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5">
                         <i data-lucide="store" class="w-4 h-4"></i> Lihat Toko
                     </button>
@@ -262,8 +268,8 @@
                         <div class="flex items-center gap-2">
                             <input type="text" id="tx-search-input" onkeyup="renderAdminDashboard()" placeholder="Cari nama / WA / kode..."
                                    class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
-                            <button onclick="exportTransactionsExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0">
-                                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Export Excel
+                            <button onclick="exportTransactionsCSV()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
                             </button>
                         </div>
                     </div>
@@ -469,14 +475,7 @@ KDR-2J-8844"
                             <!-- Preview QRIS -->
                             <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col items-center justify-center">
                                 <span class="text-[11px] font-semibold text-slate-500 mb-2">Preview QRIS Statis Tersimpan:</span>
-                                <img id="setting-qris-preview" src="" alt="Preview QRIS Kadrida Cell" class="hidden w-44 h-44 object-contain rounded-xl bg-white p-2 border border-slate-200 shadow-sm">
-                                <div id="setting-qris-empty" class="w-44 h-44 rounded-xl bg-white border border-dashed border-slate-300 flex flex-col items-center justify-center p-3 text-center">
-                                    <i data-lucide="qr-code" class="w-8 h-8 text-slate-300 mb-1"></i>
-                                    <span class="text-[11px] text-slate-400">Belum ada QRIS statis. Silakan upload gambar QRIS Anda.</span>
-                                </div>
-                                <button type="button" onclick="clearSavedQris()" class="mt-2 text-[11px] text-rose-600 hover:underline font-semibold">
-                                    Hapus QRIS Tersimpan
-                                </button>
+                                <img id="setting-qris-preview" src="" alt="Preview QRIS Kadrida Cell" class="w-44 h-44 object-contain rounded-xl bg-white p-2 border border-slate-200 shadow-sm">
                             </div>
 
                             <div>
@@ -698,13 +697,8 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                     <div id="payment-qris-box" class="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-center space-y-2">
                         <p class="text-xs font-bold text-slate-700">Scan QRIS KADRIDA CELL di bawah ini:</p>
                         <div class="bg-white p-2.5 rounded-2xl inline-block border border-slate-200 shadow-sm">
-                            <img id="checkout-qris-img" src="" alt="QRIS Kadrida Cell" class="hidden w-52 h-52 object-contain mx-auto">
+                            <img id="checkout-qris-img" src="" alt="QRIS Kadrida Cell" class="w-52 h-52 object-contain mx-auto">
                             <div id="checkout-dynamic-qris" class="hidden w-52 h-52 flex items-center justify-center mx-auto"></div>
-                            <div id="checkout-qris-unavailable" class="hidden w-52 h-52 flex flex-col items-center justify-center p-3 text-center">
-                                <i data-lucide="alert-circle" class="w-8 h-8 text-amber-500 mb-1.5"></i>
-                                <p class="text-xs font-bold text-slate-700">QRIS Belum Tersedia</p>
-                                <p class="text-[11px] text-slate-500 mt-1">Admin belum mengunggah QRIS statis. Silakan pilih Transfer atau Tunai.</p>
-                            </div>
                         </div>
                         <p id="checkout-qris-nominal-badge" class="hidden text-xs font-extrabold text-blue-700 bg-blue-50 border border-blue-200 rounded-lg py-1 px-2.5 inline-block">
                             Nominal Otomatis: Rp0
@@ -897,13 +891,49 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             { id: 'pkg-7', name: 'Paket 7', duration: '1 Bulan', price: 65000, category: 'bulanan', badge: 'Best Value' },
             { id: 'pkg-8', name: 'Paket Family', duration: '1 Bulan', price: 135000, category: 'bulanan', badge: 'Multi Perangkat' }
         ];
-       // State Global Aplikasi
+
+        // SVG QRIS Placeholder Bawaan
+        const DEFAULT_QRIS_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(`
+            <svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+                <rect width="240" height="240" fill="#ffffff"/>
+                <rect x="12" y="12" width="216" height="216" rx="12" fill="none" stroke="#1e293b" stroke-width="3"/>
+                <text x="120" y="34" font-family="sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#0f172a">QRIS KADRIDA CELL</text>
+                <g fill="#0f172a">
+                    <rect x="36" y="48" width="44" height="44" rx="4"/>
+                    <rect x="43" y="55" width="30" height="30" fill="#fff"/>
+                    <rect x="50" y="62" width="16" height="16"/>
+                    <rect x="160" y="48" width="44" height="44" rx="4"/>
+                    <rect x="167" y="55" width="30" height="30" fill="#fff"/>
+                    <rect x="174" y="62" width="16" height="16"/>
+                    <rect x="36" y="156" width="44" height="44" rx="4"/>
+                    <rect x="43" y="163" width="30" height="30" fill="#fff"/>
+                    <rect x="50" y="170" width="16" height="16"/>
+                    <rect x="96" y="52" width="12" height="12"/>
+                    <rect x="116" y="52" width="24" height="12"/>
+                    <rect x="96" y="76" width="36" height="12"/>
+                    <rect x="44" y="106" width="24" height="12"/>
+                    <rect x="80" y="106" width="16" height="28"/>
+                    <rect x="108" y="102" width="28" height="28" rx="4" fill="#2563eb"/>
+                    <rect x="148" y="106" width="20" height="12"/>
+                    <rect x="180" y="106" width="20" height="28"/>
+                    <rect x="44" y="132" width="24" height="12"/>
+                    <rect x="100" y="144" width="16" height="20"/>
+                    <rect x="128" y="144" width="32" height="12"/>
+                    <rect x="172" y="148" width="28" height="16"/>
+                    <rect x="96" y="176" width="44" height="16"/>
+                    <rect x="152" y="176" width="48" height="16"/>
+                </g>
+                <text x="120" y="218" font-family="sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#64748b">Upload QRIS Asli di Menu Admin</text>
+            </svg>
+        `);
+
+        // State Global Aplikasi
         let appState = {
             packages: [...DEFAULT_PACKAGES],
             vouchers: [],
             transactions: [],
             settings: {
-                qris_image: "",
+                qris_image: DEFAULT_QRIS_SVG,
                 qris_payload: "",
                 bank_info: "DANA / GoPay / OVO: 087841962805 (a.n. KADRIDA CELL)\nTransfer Bank: Hubungi Admin 087841962805",
                 admin_password: "kadrida123",
@@ -1019,17 +1049,12 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         function renderCheckoutQrisCode(amount) {
             const imgEl = document.getElementById('checkout-qris-img');
             const dynBox = document.getElementById('checkout-dynamic-qris');
-            const unavailBox = document.getElementById('checkout-qris-unavailable');
             const nominalBadge = document.getElementById('checkout-qris-nominal-badge');
 
             const dynamicPayload = buildDynamicQrisPayload(appState.settings.qris_payload, amount);
 
-            imgEl.classList.add('hidden');
-            dynBox.classList.add('hidden');
-            unavailBox.classList.add('hidden');
-            nominalBadge.classList.add('hidden');
-
             if (dynamicPayload && typeof QRCode !== 'undefined') {
+                imgEl.classList.add('hidden');
                 dynBox.classList.remove('hidden');
                 dynBox.innerHTML = '';
                 new QRCode(dynBox, {
@@ -1042,13 +1067,12 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 });
                 nominalBadge.textContent = `QRIS Otomatis Nominal: ${formatRupiah(amount)}`;
                 nominalBadge.classList.remove('hidden');
-            } else if (appState.settings.qris_image && !appState.settings.qris_image.startsWith('data:image/svg+xml')) {
-                dynBox.innerHTML = '';
-                imgEl.src = appState.settings.qris_image;
-                imgEl.classList.remove('hidden');
             } else {
+                dynBox.classList.add('hidden');
                 dynBox.innerHTML = '';
-                unavailBox.classList.remove('hidden');
+                imgEl.classList.remove('hidden');
+                imgEl.src = appState.settings.qris_image || DEFAULT_QRIS_SVG;
+                nominalBadge.classList.add('hidden');
             }
         }
 
@@ -1081,44 +1105,24 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             return `${datePart} ${timePart}`;
         }
 
-       // ==================== BRANDING (LOGO UTAMA & FAVICON) ====================
+        // ==================== BRANDING (LOGO UTAMA & FAVICON) ====================
         function applyBrandAssets() {
             const customLogoImg = document.getElementById('header-custom-logo');
             const defaultIcon = document.getElementById('header-default-icon');
-            const logoWrapper = document.getElementById('header-logo-wrapper');
+            const faviconLink = document.getElementById('app-favicon');
 
             if (appState.settings.store_logo) {
                 customLogoImg.src = appState.settings.store_logo;
                 customLogoImg.classList.remove('hidden');
                 if (defaultIcon) defaultIcon.classList.add('hidden');
-                if (logoWrapper) {
-                    logoWrapper.classList.remove('bg-gradient-to-br', 'from-blue-600', 'to-indigo-700');
-                    logoWrapper.classList.add('bg-white', 'border', 'border-slate-200');
-                }
             } else {
                 customLogoImg.src = '';
                 customLogoImg.classList.add('hidden');
                 if (defaultIcon) defaultIcon.classList.remove('hidden');
-                if (logoWrapper) {
-                    logoWrapper.classList.add('bg-gradient-to-br', 'from-blue-600', 'to-indigo-700');
-                    logoWrapper.classList.remove('bg-white', 'border', 'border-slate-200');
-                }
             }
 
-            // Paksa perbarui favicon di browser (hapus link lama & pasang ulang)
-            const newFaviconHref = appState.settings.favicon_logo || DEFAULT_FAVICON_DATA_URI;
-            const oldFavicon = document.getElementById('app-favicon');
-            if (oldFavicon) oldFavicon.remove();
-
-            const newLink = document.createElement('link');
-            newLink.id = 'app-favicon';
-            newLink.rel = 'icon';
-            newLink.href = newFaviconHref;
-            document.head.appendChild(newLink);
-
-            const appleIcon = document.querySelector('link[rel="apple-touch-icon"]');
-            if (appleIcon && appState.settings.favicon_logo) {
-                appleIcon.href = appState.settings.favicon_logo;
+            if (faviconLink) {
+                faviconLink.href = appState.settings.favicon_logo || DEFAULT_FAVICON_DATA_URI;
             }
         }
 
@@ -1172,9 +1176,6 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             appState.transactions = JSON.parse(localStorage.getItem('kadrida_transactions') || '[]');
             const savedSettings = JSON.parse(localStorage.getItem('kadrida_settings') || 'null');
             if (savedSettings) {
-                if (savedSettings.qris_image && savedSettings.qris_image.startsWith('data:image/svg+xml')) {
-                    savedSettings.qris_image = '';
-                }
                 appState.settings = { ...appState.settings, ...savedSettings };
             }
         }
@@ -1233,12 +1234,9 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             if (vchRes.data) appState.vouchers = vchRes.data;
             if (txRes.data) appState.transactions = txRes.data;
             if (setRes.data) {
-                const dbQrisImg = (setRes.data.qris_image && !setRes.data.qris_image.startsWith('data:image/svg+xml'))
-                    ? setRes.data.qris_image
-                    : '';
                 appState.settings = {
-                    qris_image: dbQrisImg,
-                    qris_payload: setRes.data.qris_payload || '',
+                    qris_image: setRes.data.qris_image || appState.settings.qris_image,
+                    qris_payload: setRes.data.qris_payload || appState.settings.qris_payload || '',
                     bank_info: setRes.data.bank_info || appState.settings.bank_info,
                     admin_password: setRes.data.admin_password || 'kadrida123',
                     store_logo: setRes.data.store_logo || '',
@@ -1247,6 +1245,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 saveToLocalStorage();
                 applyBrandAssets();
             }
+        }
 
         function updateDbStatusBadge(state) {
             const badge = document.getElementById('db-status-badge');
@@ -1769,7 +1768,21 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             }
         }
 
-        function switchMainView(viewName)
+        function switchMainView(viewName) {
+            if (viewName === 'admin') {
+                document.getElementById('view-store').classList.add('hidden');
+                document.getElementById('view-admin').classList.remove('hidden');
+                refreshAdminData(true);
+                loadSettingsFormValues();
+                startAdminAutoRefresh();
+            } else {
+                stopAdminAutoRefresh();
+                document.getElementById('view-admin').classList.add('hidden');
+                document.getElementById('view-store').classList.remove('hidden');
+                renderStorePackages();
+            }
+            lucide.createIcons();
+        }
 
         function switchAdminTab(tabName) {
             ['dashboard', 'vouchers', 'settings'].forEach(t => {
@@ -1974,77 +1987,26 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             }
         }
 
-        function exportTransactionsExcel() {
+        function exportTransactionsCSV() {
             if (appState.transactions.length === 0) {
                 showToast('Belum ada data transaksi untuk diekspor.', 'error');
                 return;
             }
-
-            const rowsHtml = appState.transactions.map((t, index) => {
-                const statusLabel = t.status === 'berhasil'
-                    ? 'Disetujui'
-                    : t.status === 'ditolak'
-                        ? 'Ditolak'
-                        : 'Menunggu Persetujuan';
-                return `
-                    <tr>
-                        <td style="border:1px solid #000; padding:6px; text-align:center;">${index + 1}</td>
-                        <td style="border:1px solid #000; padding:6px;">${t.id}</td>
-                        <td style="border:1px solid #000; padding:6px;">${formatDateTime(t.created_at)}</td>
-                        <td style="border:1px solid #000; padding:6px;">${t.customer_name}</td>
-                        <td style="border:1px solid #000; padding:6px; mso-number-format:'\\@';">${t.customer_wa}</td>
-                        <td style="border:1px solid #000; padding:6px;">${t.package_name}</td>
-                        <td style="border:1px solid #000; padding:6px; font-weight:bold;">${t.voucher_code}</td>
-                        <td style="border:1px solid #000; padding:6px;">${t.payment_method}</td>
-                        <td style="border:1px solid #000; padding:6px; text-align:right;">${Number(t.amount || 0)}</td>
-                        <td style="border:1px solid #000; padding:6px;">${statusLabel}</td>
-                    </tr>
-                `;
-            }).join('');
-
-            const excelHtml = `
-                <html xmlns:o="urn:schemas-microsoft-com:office:office"
-                      xmlns:x="urn:schemas-microsoft-com:office:excel"
-                      xmlns="http://www.w3.org/TR/REC-html40">
-                <head><meta charset="UTF-8"></head>
-                <body>
-                    <table style="border-collapse:collapse; font-family:Arial, sans-serif; font-size:12px;">
-                        <thead>
-                            <tr>
-                                <th colspan="10" style="font-size:15px; font-weight:bold; padding:8px; text-align:left;">
-                                    LAPORAN TRANSAKSI VOUCHER WIFI - KADRIDA CELL
-                                </th>
-                            </tr>
-                            <tr style="background-color:#2563eb; color:#ffffff; font-weight:bold;">
-                                <th style="border:1px solid #000; padding:8px;">No</th>
-                                <th style="border:1px solid #000; padding:8px;">ID Transaksi</th>
-                                <th style="border:1px solid #000; padding:8px;">Waktu (UTC+08:00)</th>
-                                <th style="border:1px solid #000; padding:8px;">Nama Pelanggan</th>
-                                <th style="border:1px solid #000; padding:8px;">No WhatsApp</th>
-                                <th style="border:1px solid #000; padding:8px;">Paket</th>
-                                <th style="border:1px solid #000; padding:8px;">Kode Voucher</th>
-                                <th style="border:1px solid #000; padding:8px;">Metode Pembayaran</th>
-                                <th style="border:1px solid #000; padding:8px;">Nominal (Rp)</th>
-                                <th style="border:1px solid #000; padding:8px;">Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${rowsHtml}
-                        </tbody>
-                    </table>
-                </body>
-                </html>
-            `;
-
-            const blob = new Blob(['\ufeff', excelHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+            const headers = ['ID Transaksi', 'Waktu (UTC+08:00)', 'Nama Pelanggan', 'No WhatsApp', 'Paket', 'Kode Voucher', 'Metode', 'Nominal', 'Status'];
+            const rows = appState.transactions.map(t => [
+                t.id, formatDateTime(t.created_at), `"${t.customer_name}"`, `"${t.customer_wa}"`,
+                `"${t.package_name}"`, t.voucher_code, t.payment_method, t.amount, t.status
+            ]);
+            const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            link.download = `Laporan_KadridaCell_${getNowUtc8ISO().slice(0, 10)}.xls`;
+            link.download = `Laporan_KadridaCell_${getNowUtc8ISO().slice(0, 10)}.csv`;
             link.click();
-            URL.revokeObjectURL(url);
-            showToast('Laporan Excel berhasil diunduh!', 'success');
+            showToast('Laporan CSV berhasil diunduh!', 'success');
         }
+
         // ==================== 9. INPUT KODE VOUCHER MASSAL (RESELLER KERTAS) ====================
         function populateAdminPackageSelects() {
             const bulkSelect = document.getElementById('bulk-package-select');
