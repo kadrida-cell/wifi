@@ -942,7 +942,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             supabaseKey: localStorage.getItem('kadrida_sb_key') || DEFAULT_SUPABASE_KEY,
             supabaseClient: null,
             isConnectedSupabase: false,
-            isAdminLoggedIn: sessionStorage.getItem('kadrida_admin_auth') === 'true',
+            isAdminLoggedIn: false,
             currentFilter: 'all',
             selectedPackage: null,
             lastTransaction: null,
@@ -1148,6 +1148,8 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
 
         // ==================== 2. INISIALISASI DATABASE (SUPABASE / LOKAL) ====================
         async function initApp() {
+            restoreAdminSession();
+            installAdminActivityTracking();
             lucide.createIcons();
             updateDbStatusBadge('connecting');
             loadLocalDemoSeedIfEmpty();
@@ -1701,7 +1703,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             }).join('');
         }
 
-        // ==================== AUTO-REFRESH TOKO ====================
+        // ==================== AUTO-REFRESH TOKO SETIAP 3 DETIK ====================
         function startStoreAutoRefresh() {
             stopStoreAutoRefresh();
             appState.storeRefreshTimer = setInterval(async () => {
@@ -1717,7 +1719,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 } catch (err) {
                     console.warn('Auto-refresh toko:', err);
                 }
-            }, 500);
+            }, 3000);
         }
 
         function stopStoreAutoRefresh() {
@@ -1727,14 +1729,14 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             }
         }
 
-        // ==================== 7. NAVIGASI, AUTO-REFRESH  & LOGIN ADMIN ====================
+        // ==================== 7. NAVIGASI, AUTO-REFRESH 3 DETIK & LOGIN ADMIN ====================
         function startAdminAutoRefresh() {
             stopAdminAutoRefresh();
             appState.adminRefreshTimer = setInterval(() => {
                 if (appState.isAdminLoggedIn && !document.getElementById('view-admin').classList.contains('hidden')) {
                     refreshAdminData(true);
                 }
-            }, 500);
+            }, 3000);
         }
 
         function stopAdminAutoRefresh() {
@@ -1756,31 +1758,101 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             document.getElementById('modal-admin-login').classList.add('hidden');
         }
 
+        // ==================== SESSION TOKEN ADMIN (10 MENIT TANPA AKTIVITAS) ====================
+        const ADMIN_SESSION_KEY = 'kadrida_admin_session_v1';
+        const ADMIN_IDLE_LIMIT_MS = 10 * 60 * 1000;
+        let adminIdleTimeout = null;
+
+        function readAdminSession() {
+            try { return JSON.parse(sessionStorage.getItem(ADMIN_SESSION_KEY) || 'null'); }
+            catch (_) { return null; }
+        }
+
+        function createAdminSession() {
+            const session = {
+                token: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+                createdAt: Date.now(),
+                lastActivity: Date.now()
+            };
+            sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(session));
+            appState.isAdminLoggedIn = true;
+            scheduleAdminIdleLogout();
+        }
+
+        function restoreAdminSession() {
+            const session = readAdminSession();
+            if (!session || !session.token || !session.lastActivity || Date.now() - session.lastActivity >= ADMIN_IDLE_LIMIT_MS) {
+                sessionStorage.removeItem(ADMIN_SESSION_KEY);
+                appState.isAdminLoggedIn = false;
+                return;
+            }
+            appState.isAdminLoggedIn = true;
+            scheduleAdminIdleLogout();
+        }
+
+        function scheduleAdminIdleLogout() {
+            clearTimeout(adminIdleTimeout);
+            const session = readAdminSession();
+            if (!appState.isAdminLoggedIn || !session) return;
+            const remaining = ADMIN_IDLE_LIMIT_MS - (Date.now() - session.lastActivity);
+            if (remaining <= 0) {
+                logoutAdmin(true);
+                return;
+            }
+            adminIdleTimeout = setTimeout(() => logoutAdmin(true), remaining);
+        }
+
+        function recordAdminActivity() {
+            if (!appState.isAdminLoggedIn) return;
+            const session = readAdminSession();
+            if (!session || Date.now() - session.lastActivity >= ADMIN_IDLE_LIMIT_MS) {
+                logoutAdmin(true);
+                return;
+            }
+            session.lastActivity = Date.now();
+            sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(session));
+            scheduleAdminIdleLogout();
+        }
+
+        function installAdminActivityTracking() {
+            // Refresh otomatis, polling, dan perpindahan tab tidak memperpanjang sesi.
+            ['pointerdown', 'keydown', 'touchstart', 'click'].forEach(eventName => {
+                document.addEventListener(eventName, recordAdminActivity, { passive: true });
+            });
+        }
+
         function handleAdminLogin(e) {
             e.preventDefault();
             const user = document.getElementById('admin-username').value.trim();
             const pass = document.getElementById('admin-password').value;
 
             if (user === 'admin' && pass === appState.settings.admin_password) {
-                appState.isAdminLoggedIn = true;
-                sessionStorage.setItem('kadrida_admin_auth', 'true');
+                createAdminSession();
                 closeAdminLoginModal();
                 updateAdminNavUI();
                 switchMainView('admin');
-                showToast('Selamat datang, Admin KADRIDA CELL!', 'success');
+                showToast('Selamat datang, Admin KADRIDA CELL! Sesi berakhir setelah 10 menit tanpa aktivitas.', 'success');
             } else {
                 showToast('Username atau Password salah!', 'error');
             }
         }
 
-        function logoutAdmin() {
+        function logoutAdmin(isTimeout = false) {
+            clearTimeout(adminIdleTimeout);
+            adminIdleTimeout = null;
             stopAdminAutoRefresh();
             appState.isAdminLoggedIn = false;
             appState.knownPendingTxIds = null;
+            sessionStorage.removeItem(ADMIN_SESSION_KEY);
             sessionStorage.removeItem('kadrida_admin_auth');
             updateAdminNavUI();
-            switchMainView('store');
-            showToast('Berhasil keluar dari panel admin.', 'info');
+            if (!document.getElementById('view-store').classList.contains('hidden')) {
+                // Sudah berada di toko; tidak perlu mengganti tampilan.
+            } else {
+                switchMainView('store');
+            }
+            if (isTimeout) showToast('Sesi admin berakhir karena 10 menit tidak ada aktivitas. Silakan login kembali.', 'warning');
+            else showToast('Berhasil keluar dari panel admin.', 'info');
         }
 
         function updateAdminNavUI() {
@@ -1816,6 +1888,10 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         }
 
         function switchMainView(viewName) {
+            if (viewName === 'admin' && !appState.isAdminLoggedIn) {
+                document.getElementById('modal-admin-login').classList.remove('hidden');
+                return;
+            }
             const waSupportButton = document.getElementById('header-wa-support');
             if (waSupportButton) waSupportButton.classList.toggle('hidden', viewName === 'admin');
             if (viewName === 'admin') {
