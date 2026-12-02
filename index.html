@@ -228,6 +228,9 @@
                     <div class="flex items-center gap-2 flex-wrap">
                         <span class="px-2.5 py-0.5 rounded-lg bg-blue-100 text-blue-700 text-xs font-bold shrink-0">Admin</span>
                         <h2 class="admin-title-fluid font-extrabold text-slate-900 truncate">KADRIDA CELL</h2>
+                        <span id="admin-session-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
+                            Sesi Aktif
+                        </span>
                     </div>
                     <p class="text-xs text-slate-500 mt-1">Kelola stok voucher kertas reseller, persetujuan pesanan, dan pengaturan QRIS.</p>
                 </div>
@@ -917,6 +920,14 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         const DEFAULT_SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4cmF1eHRsZ3NlemhpdnhlcGxjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNDMzNDAsImV4cCI6MjExMTcxOTM0MH0.nTvw957G5980_6NXDxTxkBo7Ad6fPl_aQx0j_c9wCvM';
         const DEFAULT_FAVICON_DATA_URI = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M8 14a12 12 0 0 1 16 0M11.5 17.5a7 7 0 0 1 9 0M16 21h.01' stroke='white' stroke-width='2.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E";
 
+        // Konfigurasi Session Token Admin (24 Jam, diperpanjang otomatis saat aktivitas)
+        const ADMIN_SESSION_STORAGE_KEY = 'kadrida_admin_session_token';
+        const ADMIN_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+
+        // Interval Auto-Refresh Toko (1 Detik) & Admin (0,5 Detik)
+        const STORE_AUTO_REFRESH_MS = 1000;
+        const ADMIN_AUTO_REFRESH_MS = 500;
+
         const DEFAULT_PACKAGES = [
             { id: 'pkg-1', name: 'Paket 1', duration: '2 Jam', price: 1000, category: 'jam', badge: 'Hemat Kilat' },
             { id: 'pkg-2', name: 'Paket 2', duration: '6 Jam', price: 2000, category: 'jam', badge: 'Populer' },
@@ -924,11 +935,104 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             { id: 'pkg-4', name: 'Paket 4', duration: '1 Hari', price: 5000, category: 'harian', badge: '24 Jam Full' },
             { id: 'pkg-5', name: 'Paket 5', duration: '7 Hari', price: 20000, category: 'harian', badge: 'Mingguan' },
             { id: 'pkg-6', name: 'Paket 6', duration: '15 Hari', price: 35000, category: 'harian', badge: 'Setengah Bulan' },
-            { id: 'pkg-7', name: 'Paket 7', duration: '1 Bulan', price: 65000, category: 'bulanan', badge: 'Best Value' },
+            { id: 'pkg-7', name: 'Paket 7', duration: '1 Bulan', price: 65000, category: 'bulanan', badge: 'Bulanan' },
             { id: 'pkg-8', name: 'Paket Family', duration: '1 Bulan', price: 135000, category: 'bulanan', badge: 'Multi Perangkat' }
         ];
 
-        // State Global Aplikasi (Tanpa QRIS bawaan/terdahulu, hanya memakai QRIS Statis yang diupload)
+        // ==================== SESSION TOKEN HELPER UNTUK ADMIN ====================
+        function generateSecureSessionToken() {
+            const array = new Uint8Array(24);
+            if (window.crypto && window.crypto.getRandomValues) {
+                window.crypto.getRandomValues(array);
+            } else {
+                for (let i = 0; i < array.length; i++) {
+                    array[i] = Math.floor(Math.random() * 256);
+                }
+            }
+            const hex = Array.from(array, b => b.toString(16).padStart(2, '0')).join('');
+            return `kdr_tok_${Date.now().toString(36)}_${hex}`;
+        }
+
+        function computePassSignature(password) {
+            const str = String(password || 'kadrida123') + '::KADRIDA_SESSION_SALT';
+            let hash = 2166136261;
+            for (let i = 0; i < str.length; i++) {
+                hash ^= str.charCodeAt(i);
+                hash += (hash << 1) + (hash << 4) + (hash << 7) + (hash << 8) + (hash << 24);
+            }
+            return (hash >>> 0).toString(16);
+        }
+
+        function createAdminSessionToken(password) {
+            const now = Date.now();
+            const sessionObj = {
+                token: generateSecureSessionToken(),
+                user: 'admin',
+                sig: computePassSignature(password),
+                issued_at: now,
+                expires_at: now + ADMIN_SESSION_TTL_MS
+            };
+            localStorage.setItem(ADMIN_SESSION_STORAGE_KEY, JSON.stringify(sessionObj));
+            return sessionObj;
+        }
+
+        function getValidAdminSession(expectedPassword = null) {
+            try {
+                const raw = localStorage.getItem(ADMIN_SESSION_STORAGE_KEY);
+                if (!raw) return null;
+                const sessionObj = JSON.parse(raw);
+                if (!sessionObj || !sessionObj.token || !sessionObj.expires_at) {
+                    clearAdminSessionToken();
+                    return null;
+                }
+                if (Date.now() > Number(sessionObj.expires_at)) {
+                    clearAdminSessionToken();
+                    return null;
+                }
+                if (expectedPassword && sessionObj.sig && sessionObj.sig !== computePassSignature(expectedPassword)) {
+                    clearAdminSessionToken();
+                    return null;
+                }
+                return sessionObj;
+            } catch (e) {
+                clearAdminSessionToken();
+                return null;
+            }
+        }
+
+        function refreshAdminSessionExpiry() {
+            const sessionObj = getValidAdminSession();
+            if (!sessionObj) return null;
+            sessionObj.expires_at = Date.now() + ADMIN_SESSION_TTL_MS;
+            localStorage.setItem(ADMIN_SESSION_STORAGE_KEY, JSON.stringify(sessionObj));
+            return sessionObj;
+        }
+
+        function clearAdminSessionToken() {
+            localStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
+            sessionStorage.removeItem('kadrida_admin_auth');
+        }
+
+        function ensureAdminAuthenticated() {
+            const sessionObj = getValidAdminSession(appState.settings.admin_password);
+            if (!sessionObj) {
+                if (appState.isAdminLoggedIn) {
+                    stopAdminAutoRefresh();
+                    appState.isAdminLoggedIn = false;
+                    appState.knownPendingTxIds = null;
+                    updateAdminNavUI();
+                    switchMainView('store');
+                    showToast('Sesi token admin telah berakhir. Silakan login kembali.', 'info');
+                }
+                return false;
+            }
+            appState.isAdminLoggedIn = true;
+            appState.adminSessionToken = sessionObj.token;
+            return true;
+        }
+
+        // State Global Aplikasi
+        const initialSession = getValidAdminSession();
         let appState = {
             packages: [...DEFAULT_PACKAGES],
             vouchers: [],
@@ -945,12 +1049,15 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             supabaseKey: localStorage.getItem('kadrida_sb_key') || DEFAULT_SUPABASE_KEY,
             supabaseClient: null,
             isConnectedSupabase: false,
-            isAdminLoggedIn: sessionStorage.getItem('kadrida_admin_auth') === 'true',
+            isAdminLoggedIn: Boolean(initialSession),
+            adminSessionToken: initialSession ? initialSession.token : null,
             currentFilter: 'all',
             selectedPackage: null,
             lastTransaction: null,
             pendingPollTimer: null,
+            storeRefreshTimer: null,
             adminRefreshTimer: null,
+            isStoreSyncing: false,
             knownPendingTxIds: null
         };
 
@@ -1115,7 +1222,9 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             const faviconLogo = (appState.settings.favicon_logo || '').trim();
 
             if (storeLogo) {
-                customLogoImg.src = storeLogo;
+                if (customLogoImg.getAttribute('src') !== storeLogo) {
+                    customLogoImg.src = storeLogo;
+                }
                 customLogoImg.classList.remove('hidden');
                 if (defaultIcon) defaultIcon.classList.add('hidden');
             } else {
@@ -1126,16 +1235,18 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
 
             if (faviconLink) {
                 const targetFav = faviconLogo || DEFAULT_FAVICON_DATA_URI;
-                if (targetFav.startsWith('data:image/png')) {
-                    faviconLink.type = 'image/png';
-                } else if (targetFav.startsWith('data:image/jpeg')) {
-                    faviconLink.type = 'image/jpeg';
-                } else if (targetFav.startsWith('data:image/svg+xml')) {
-                    faviconLink.type = 'image/svg+xml';
-                } else {
-                    faviconLink.removeAttribute('type');
+                if (faviconLink.getAttribute('href') !== targetFav) {
+                    if (targetFav.startsWith('data:image/png')) {
+                        faviconLink.type = 'image/png';
+                    } else if (targetFav.startsWith('data:image/jpeg')) {
+                        faviconLink.type = 'image/jpeg';
+                    } else if (targetFav.startsWith('data:image/svg+xml')) {
+                        faviconLink.type = 'image/svg+xml';
+                    } else {
+                        faviconLink.removeAttribute('type');
+                    }
+                    faviconLink.href = targetFav;
                 }
-                faviconLink.href = targetFav;
             }
         }
 
@@ -1143,6 +1254,9 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         async function initApp() {
             loadLocalDemoSeedIfEmpty();
             loadFromLocalStorage();
+            // Validasi session token admin saat halaman dimuat
+            ensureAdminAuthenticated();
+
             // Terapkan logo & favicon tersimpan sebelum lucide.createIcons() agar tidak bentrok dengan ikon bawaan
             applyBrandAssets();
             lucide.createIcons();
@@ -1156,10 +1270,12 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 updateDbStatusBadge('local');
             }
 
+            ensureAdminAuthenticated();
             applyBrandAssets();
             renderStorePackages();
             populateAdminPackageSelects();
             updateAdminNavUI();
+            startStoreAutoRefresh();
         }
 
         function loadLocalDemoSeedIfEmpty() {
@@ -1251,7 +1367,6 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             if (vchRes.data) appState.vouchers = vchRes.data;
             if (txRes.data) appState.transactions = txRes.data;
             if (setRes.data) {
-                // Pertahankan logo/favicon lokal jika kolom Supabase kosong (null) agar tidak tertimpa/bentrok saat refresh
                 appState.settings = {
                     qris_image: (setRes.data.qris_image !== null && setRes.data.qris_image !== undefined) ? setRes.data.qris_image : appState.settings.qris_image,
                     qris_payload: (setRes.data.qris_payload !== null && setRes.data.qris_payload !== undefined) ? setRes.data.qris_payload : (appState.settings.qris_payload || ''),
@@ -1312,7 +1427,49 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             showToast(successMsg, 'success');
         }
 
-        // ==================== 4. RENDER HALAMAN TOKO (PELANGGAN) ====================
+        // ==================== 4. AUTO-REFRESH & RENDER HALAMAN TOKO (PELANGGAN) ====================
+        function startStoreAutoRefresh() {
+            stopStoreAutoRefresh();
+            appState.storeRefreshTimer = setInterval(() => {
+                const storeView = document.getElementById('view-store');
+                if (storeView && !storeView.classList.contains('hidden')) {
+                    refreshStoreDataSilently();
+                }
+            }, STORE_AUTO_REFRESH_MS);
+        }
+
+        function stopStoreAutoRefresh() {
+            if (appState.storeRefreshTimer) {
+                clearInterval(appState.storeRefreshTimer);
+                appState.storeRefreshTimer = null;
+            }
+        }
+
+        async function refreshStoreDataSilently() {
+            if (appState.isStoreSyncing) return;
+            appState.isStoreSyncing = true;
+            try {
+                if (appState.isConnectedSupabase && appState.supabaseClient) {
+                    await syncAllFromSupabase();
+                } else {
+                    loadFromLocalStorage();
+                }
+
+                renderStorePackages();
+
+                // Jika modal cek riwayat sedang terbuka dan ada nomor WA terisi, segarkan daftar riwayatnya secara otomatis
+                const lookupModal = document.getElementById('modal-lookup');
+                const lookupInput = document.getElementById('lookup-wa-input');
+                if (lookupModal && !lookupModal.classList.contains('hidden') && lookupInput && lookupInput.value.trim()) {
+                    await searchCustomerVouchers(true);
+                }
+            } catch (err) {
+                // Abaikan error jaringan sesaat saat auto-refresh latar belakang
+            } finally {
+                appState.isStoreSyncing = false;
+            }
+        }
+
         function getAvailableStockCount(packageId) {
             return appState.vouchers.filter(v => v.package_id === packageId && v.status === 'tersedia').length;
         }
@@ -1335,7 +1492,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 ? appState.packages
                 : appState.packages.filter(p => p.category === appState.currentFilter);
 
-            grid.innerHTML = filtered.map(pkg => {
+            const nextHtml = filtered.map(pkg => {
                 const stock = getAvailableStockCount(pkg.id);
                 const isOutOfStock = stock <= 0;
                 const isFamily = pkg.name.toLowerCase().includes('family');
@@ -1378,8 +1535,13 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 `;
             }).join('');
 
-            lucide.createIcons();
-            applyBrandAssets();
+            // Hindari re-render DOM bila konten stok & harga identik agar animasi/hover tidak berkedip
+            if (grid.dataset.lastHtml !== nextHtml) {
+                grid.innerHTML = nextHtml;
+                grid.dataset.lastHtml = nextHtml;
+                lucide.createIcons();
+                applyBrandAssets();
+            }
         }
 
         // ==================== 5. ALUR PEMBELIAN & PERSETUJUAN ADMIN ====================
@@ -1634,15 +1796,15 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             document.getElementById('modal-lookup').classList.add('hidden');
         }
 
-        async function searchCustomerVouchers() {
+        async function searchCustomerVouchers(isSilent = false) {
             const query = document.getElementById('lookup-wa-input').value.trim().replace(/\D/g, '');
             const container = document.getElementById('lookup-results');
             if (!query) {
-                showToast('Masukkan nomor WhatsApp terlebih dahulu.', 'error');
+                if (!isSilent) showToast('Masukkan nomor WhatsApp terlebih dahulu.', 'error');
                 return;
             }
 
-            if (appState.isConnectedSupabase && appState.supabaseClient) {
+            if (!isSilent && appState.isConnectedSupabase && appState.supabaseClient) {
                 await syncAllFromSupabase();
             }
 
@@ -1699,14 +1861,14 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             }).join('');
         }
 
-        // ==================== 7. NAVIGASI, AUTO-REFRESH 3 DETIK & LOGIN ADMIN ====================
+        // ==================== 7. NAVIGASI, SESSION TOKEN & AUTO-REFRESH ADMIN ====================
         function startAdminAutoRefresh() {
             stopAdminAutoRefresh();
             appState.adminRefreshTimer = setInterval(() => {
-                if (appState.isAdminLoggedIn && !document.getElementById('view-admin').classList.contains('hidden')) {
+                if (ensureAdminAuthenticated() && !document.getElementById('view-admin').classList.contains('hidden')) {
                     refreshAdminData(true);
                 }
-            }, 3000);
+            }, ADMIN_AUTO_REFRESH_MS);
         }
 
         function stopAdminAutoRefresh() {
@@ -1717,7 +1879,8 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         }
 
         function handleAdminNavClick() {
-            if (appState.isAdminLoggedIn) {
+            if (ensureAdminAuthenticated()) {
+                refreshAdminSessionExpiry();
                 switchMainView('admin');
             } else {
                 document.getElementById('modal-admin-login').classList.remove('hidden');
@@ -1734,12 +1897,13 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             const pass = document.getElementById('admin-password').value;
 
             if (user === 'admin' && pass === appState.settings.admin_password) {
+                const sessionObj = createAdminSessionToken(pass);
                 appState.isAdminLoggedIn = true;
-                sessionStorage.setItem('kadrida_admin_auth', 'true');
+                appState.adminSessionToken = sessionObj.token;
                 closeAdminLoginModal();
                 updateAdminNavUI();
                 switchMainView('admin');
-                showToast('Selamat datang, Admin KADRIDA CELL!', 'success');
+                showToast('Login berhasil! Session token admin aktif.', 'success');
             } else {
                 showToast('Username atau Password salah!', 'error');
             }
@@ -1747,25 +1911,39 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
 
         function logoutAdmin() {
             stopAdminAutoRefresh();
+            clearAdminSessionToken();
             appState.isAdminLoggedIn = false;
+            appState.adminSessionToken = null;
             appState.knownPendingTxIds = null;
-            sessionStorage.removeItem('kadrida_admin_auth');
             updateAdminNavUI();
             switchMainView('store');
-            showToast('Berhasil keluar dari panel admin.', 'info');
+            showToast('Berhasil keluar & session token admin dihapus.', 'info');
         }
 
         function updateAdminNavUI() {
+            const isValid = Boolean(getValidAdminSession());
+            appState.isAdminLoggedIn = isValid;
             const label = document.getElementById('nav-admin-label');
-            label.textContent = appState.isAdminLoggedIn ? 'Dashboard' : 'Admin';
+            if (label) {
+                label.textContent = isValid ? 'Dashboard' : 'Admin';
+            }
+            const tokenBadge = document.getElementById('admin-session-badge');
+            if (tokenBadge && isValid && appState.adminSessionToken) {
+                const shortTok = appState.adminSessionToken.slice(-8).toUpperCase();
+                tokenBadge.textContent = `Token: #${shortTok}`;
+            }
         }
 
         async function refreshAdminData(isSilent = false) {
+            if (!ensureAdminAuthenticated()) return;
+
             if (appState.isConnectedSupabase && appState.supabaseClient) {
                 await syncAllFromSupabase();
             } else {
                 loadFromLocalStorage();
             }
+
+            if (!ensureAdminAuthenticated()) return;
 
             const currentPending = appState.transactions.filter(t => t.status === 'menunggu_persetujuan');
             const currentPendingIds = new Set(currentPending.map(t => t.id));
@@ -1789,6 +1967,13 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         function switchMainView(viewName) {
             const waAdminBtn = document.getElementById('header-wa-admin-btn');
             if (viewName === 'admin') {
+                if (!ensureAdminAuthenticated()) {
+                    document.getElementById('modal-admin-login').classList.remove('hidden');
+                    return;
+                }
+                refreshAdminSessionExpiry();
+                updateAdminNavUI();
+                stopStoreAutoRefresh();
                 document.getElementById('view-store').classList.add('hidden');
                 document.getElementById('view-admin').classList.remove('hidden');
                 if (waAdminBtn) waAdminBtn.classList.add('hidden');
@@ -1801,12 +1986,16 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 document.getElementById('view-store').classList.remove('hidden');
                 if (waAdminBtn) waAdminBtn.classList.remove('hidden');
                 renderStorePackages();
+                startStoreAutoRefresh();
             }
             lucide.createIcons();
             applyBrandAssets();
         }
 
         function switchAdminTab(tabName) {
+            if (!ensureAdminAuthenticated()) return;
+            refreshAdminSessionExpiry();
+
             ['dashboard', 'vouchers', 'settings'].forEach(t => {
                 const el = document.getElementById(`admin-tab-${t}`);
                 if (t === tabName) el.classList.remove('hidden');
@@ -1830,6 +2019,9 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
 
         // ==================== 8. DASHBOARD ADMIN, PERSETUJUAN & LAPORAN ====================
         async function approveTransaction(txId) {
+            if (!ensureAdminAuthenticated()) return;
+            refreshAdminSessionExpiry();
+
             const tx = appState.transactions.find(t => t.id === txId);
             if (!tx || tx.status !== 'menunggu_persetujuan') return;
 
@@ -1888,6 +2080,9 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         }
 
         async function rejectTransaction(txId) {
+            if (!ensureAdminAuthenticated()) return;
+            refreshAdminSessionExpiry();
+
             const tx = appState.transactions.find(t => t.id === txId);
             if (!tx || tx.status !== 'menunggu_persetujuan') return;
 
@@ -2010,6 +2205,9 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         }
 
         function exportTransactionsExcel() {
+            if (!ensureAdminAuthenticated()) return;
+            refreshAdminSessionExpiry();
+
             if (appState.transactions.length === 0) {
                 showToast('Belum ada data transaksi untuk diekspor.', 'error');
                 return;
@@ -2057,7 +2255,6 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 XLSX.writeFile(wb, fileName);
                 showToast('Laporan Excel (.xlsx) berhasil diunduh!', 'success');
             } else {
-                // Fallback Excel HTML Table (.xls) jika CDN offline
                 const rowsHtml = appState.transactions.map((t, index) => `
                     <tr>
                         <td>${index + 1}</td>
@@ -2135,6 +2332,9 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         }
 
         async function handleBulkImportVouchers() {
+            if (!ensureAdminAuthenticated()) return;
+            refreshAdminSessionExpiry();
+
             const pkgId = document.getElementById('bulk-package-select').value;
             const rawText = document.getElementById('bulk-codes-textarea').value;
             const codes = parseBulkCodes(rawText);
@@ -2236,6 +2436,9 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         }
 
         async function deleteVoucherItem(voucherId) {
+            if (!ensureAdminAuthenticated()) return;
+            refreshAdminSessionExpiry();
+
             try {
                 if (appState.isConnectedSupabase && appState.supabaseClient) {
                     const { error } = await appState.supabaseClient.from('vouchers').delete().eq('id', voucherId);
@@ -2318,6 +2521,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         }
 
         function handleBrandImageUpload(event, targetField) {
+            if (!ensureAdminAuthenticated()) return;
             const file = event.target.files[0];
             if (!file) return;
 
@@ -2351,6 +2555,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         }
 
         function resetBrandImage(targetField) {
+            if (!ensureAdminAuthenticated()) return;
             appState.settings[targetField] = '';
             if (targetField === 'store_logo') {
                 const inp = document.getElementById('store-logo-input');
@@ -2366,6 +2571,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         }
 
         function handleQrisFileUpload(event) {
+            if (!ensureAdminAuthenticated()) return;
             const file = event.target.files[0];
             if (!file) return;
 
@@ -2427,6 +2633,8 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         }
 
         async function saveStoreSettings() {
+            if (!ensureAdminAuthenticated()) return;
+
             const bankInfo = document.getElementById('setting-bank-info').value.trim();
             const newPass = document.getElementById('setting-admin-pass').value.trim();
             const qrisPayload = document.getElementById('setting-qris-payload').value.trim();
@@ -2439,6 +2647,11 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             appState.settings.bank_info = bankInfo;
             appState.settings.admin_password = newPass;
             appState.settings.qris_payload = qrisPayload;
+
+            // Perbarui signature session token jika password admin diubah
+            const sessionObj = createAdminSessionToken(newPass);
+            appState.adminSessionToken = sessionObj.token;
+            updateAdminNavUI();
 
             saveToLocalStorage();
             applyBrandAssets();
@@ -2463,6 +2676,9 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         }
 
         async function saveSupabaseConfig() {
+            if (!ensureAdminAuthenticated()) return;
+            refreshAdminSessionExpiry();
+
             const url = document.getElementById('setting-sb-url').value.trim();
             const key = document.getElementById('setting-sb-key').value.trim();
 
@@ -2482,6 +2698,9 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         }
 
         async function seedPackagesToSupabase() {
+            if (!ensureAdminAuthenticated()) return;
+            refreshAdminSessionExpiry();
+
             if (!appState.isConnectedSupabase || !appState.supabaseClient) {
                 showToast('Hubungkan Supabase terlebih dahulu.', 'error');
                 return;
@@ -2503,6 +2722,14 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             const sql = document.getElementById('supabase-sql-code').textContent;
             copyTextToClipboard(sql, 'Skema SQL Supabase berhasil disalin!');
         }
+
+        // Sinkronisasi status logout / login admin antar tab browser secara otomatis
+        window.addEventListener('storage', (e) => {
+            if (e.key === ADMIN_SESSION_STORAGE_KEY) {
+                ensureAdminAuthenticated();
+                updateAdminNavUI();
+            }
+        });
 
         // Jalankan Aplikasi saat DOM siap
         window.addEventListener('DOMContentLoaded', initApp);
