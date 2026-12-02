@@ -455,7 +455,6 @@ KDR-2J-8844"
                                 <label class="block text-xs font-bold text-slate-700 mb-1">Atau Masukkan URL Gambar QRIS</label>
                                 <input type="text" id="setting-qris-url" placeholder="https://..." oninput="previewQrisUrlInput()"
                                        class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
-                                <button type="button" onclick="resetQrisSettings()" class="mt-2 text-[11px] font-semibold text-rose-600 hover:underline">Reset QRIS (kosongkan gambar & data QRIS)</button>
                                 <p class="text-[10px] text-slate-500 mt-1">Setelah reset, QRIS tidak ditampilkan sampai gambar diunggah atau URL gambar diisi, lalu klik Simpan Pengaturan.</p>
                             </div>
 
@@ -472,7 +471,14 @@ KDR-2J-8844"
                             <!-- Preview QRIS -->
                             <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col items-center justify-center">
                                 <span class="text-[11px] font-semibold text-slate-500 mb-2">Preview QRIS Statis Tersimpan:</span>
-                                <img id="setting-qris-preview" src="" alt="Preview QRIS Kadrida Cell" class="w-44 h-44 object-contain rounded-xl bg-white p-2 border border-slate-200 shadow-sm">
+                                <img id="setting-qris-preview" src="" alt="Preview QRIS Kadrida Cell" class="hidden w-44 h-44 object-contain rounded-xl bg-white p-2 border border-slate-200 shadow-sm">
+                                <div id="setting-qris-empty" class="w-44 h-44 rounded-xl bg-white border border-dashed border-slate-300 flex flex-col items-center justify-center p-3 text-center">
+                                    <i data-lucide="qr-code" class="w-8 h-8 text-slate-300 mb-1"></i>
+                                    <span class="text-[11px] text-slate-400">Belum ada QRIS statis. Silakan upload gambar QRIS Anda.</span>
+                                </div>
+                                <button type="button" onclick="clearSavedQris()" class="mt-2 text-[11px] text-rose-600 hover:underline font-semibold">
+                                    Hapus QRIS Tersimpan
+                                </button>
                             </div>
 
                             <div>
@@ -694,9 +700,13 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                     <div id="payment-qris-box" class="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-center space-y-2">
                         <p class="text-xs font-bold text-slate-700">Scan QRIS KADRIDA CELL di bawah ini:</p>
                         <div class="bg-white p-2.5 rounded-2xl inline-block border border-slate-200 shadow-sm">
-                            <img id="checkout-qris-img" src="" alt="QRIS Kadrida Cell" class="w-52 h-52 object-contain mx-auto hidden">
-                            <div id="checkout-qris-empty" class="hidden w-52 min-h-40 flex items-center justify-center text-xs text-slate-500 px-4">QRIS belum tersedia. Silakan pilih Transfer atau hubungi Admin.</div>
+                            <img id="checkout-qris-img" src="" alt="QRIS Kadrida Cell" class="hidden w-52 h-52 object-contain mx-auto">
                             <div id="checkout-dynamic-qris" class="hidden w-52 h-52 flex items-center justify-center mx-auto"></div>
+                            <div id="checkout-qris-unavailable" class="hidden w-52 h-52 flex flex-col items-center justify-center p-3 text-center">
+                                <i data-lucide="alert-circle" class="w-8 h-8 text-amber-500 mb-1.5"></i>
+                                <p class="text-xs font-bold text-slate-700">QRIS Belum Tersedia</p>
+                                <p class="text-[11px] text-slate-500 mt-1">Admin belum mengunggah QRIS statis. Silakan pilih Transfer atau Tunai.</p>
+                            </div>
                         </div>
                         <p id="checkout-qris-nominal-badge" class="hidden text-xs font-extrabold text-blue-700 bg-blue-50 border border-blue-200 rounded-lg py-1 px-2.5 inline-block">
                             Nominal Otomatis: Rp0
@@ -2306,9 +2316,23 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         }
 
         function loadSettingsFormValues() {
-            document.getElementById('setting-qris-preview').src = appState.settings.qris_image || '';
-            document.getElementById('setting-qris-preview').classList.toggle('hidden', !appState.settings.qris_image);
-            document.getElementById('setting-qris-url').value = (appState.settings.qris_image || '').startsWith('data:') ? '' : appState.settings.qris_image;
+            const qrisPreview = document.getElementById('setting-qris-preview');
+            const qrisEmpty = document.getElementById('setting-qris-empty');
+            const hasValidQrisImg = appState.settings.qris_image && !appState.settings.qris_image.startsWith('data:image/svg+xml');
+
+            if (hasValidQrisImg) {
+                qrisPreview.src = appState.settings.qris_image;
+                qrisPreview.classList.remove('hidden');
+                if (qrisEmpty) qrisEmpty.classList.add('hidden');
+            } else {
+                qrisPreview.src = '';
+                qrisPreview.classList.add('hidden');
+                if (qrisEmpty) qrisEmpty.classList.remove('hidden');
+            }
+
+            document.getElementById('setting-qris-url').value = hasValidQrisImg && !appState.settings.qris_image.startsWith('data:')
+                ? appState.settings.qris_image
+                : '';
             document.getElementById('setting-qris-payload').value = appState.settings.qris_payload || '';
             updateQrisPayloadBadge();
             document.getElementById('setting-bank-info').value = appState.settings.bank_info || '';
@@ -2321,6 +2345,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 storeLogoPrev.src = appState.settings.store_logo;
                 storeLogoPrev.classList.remove('hidden');
             } else {
+                storeLogoPrev.src = '';
                 storeLogoPrev.classList.add('hidden');
             }
 
@@ -2329,8 +2354,17 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 faviconPrev.src = appState.settings.favicon_logo;
                 faviconPrev.classList.remove('hidden');
             } else {
+                faviconPrev.src = '';
                 faviconPrev.classList.add('hidden');
             }
+        }
+
+        function clearSavedQris() {
+            appState.settings.qris_image = '';
+            appState.settings.qris_payload = '';
+            document.getElementById('qris-file-input').value = '';
+            loadSettingsFormValues();
+            showToast('QRIS dihapus dari pratinjau. Klik "Simpan Pengaturan" untuk menyimpan permanen.', 'info');
         }
 
         function handleBrandImageUpload(event, targetField) {
@@ -2380,7 +2414,6 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             reader.onload = function(e) {
                 const img = new Image();
                 img.onload = function() {
-                    // Ekstrak payload EMVCo QRIS dari gambar asli sebelum dikompresi
                     const decodedPayload = decodeQrFromImageElement(img);
                     if (decodedPayload && decodedPayload.startsWith('000201')) {
                         appState.settings.qris_payload = decodedPayload;
@@ -2403,13 +2436,12 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                     const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
 
                     appState.settings.qris_image = compressedDataUrl;
-                    document.getElementById('setting-qris-preview').src = compressedDataUrl;
-                    document.getElementById('setting-qris-preview').classList.remove('hidden');
+                    loadSettingsFormValues();
 
                     if (decodedPayload && decodedPayload.startsWith('000201')) {
-                        showToast('Gambar & kode QRIS otomatis nominal terdeteksi! Klik "Simpan Pengaturan".', 'success');
+                        showToast('QRIS Statis & nominal otomatis terdeteksi! Klik "Simpan Pengaturan".', 'success');
                     } else {
-                        showToast('Gambar QRIS dimuat. Klik "Simpan Pengaturan" untuk menerapkan.', 'info');
+                        showToast('Gambar QRIS Statis dimuat. Klik "Simpan Pengaturan" untuk menerapkan.', 'info');
                     }
                 };
                 img.src = e.target.result;
@@ -2421,10 +2453,12 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             const url = document.getElementById('setting-qris-url').value.trim();
             if (url) {
                 appState.settings.qris_image = url;
-                document.getElementById('setting-qris-preview').classList.remove('hidden');
                 const prevImg = document.getElementById('setting-qris-preview');
+                const qrisEmpty = document.getElementById('setting-qris-empty');
                 prevImg.crossOrigin = 'anonymous';
                 prevImg.onload = function() {
+                    prevImg.classList.remove('hidden');
+                    if (qrisEmpty) qrisEmpty.classList.add('hidden');
                     const decoded = decodeQrFromImageElement(prevImg);
                     if (decoded && decoded.startsWith('000201')) {
                         appState.settings.qris_payload = decoded;
