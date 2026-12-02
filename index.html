@@ -71,40 +71,41 @@
 
     <!-- Header / Navbar -->
     <header class="glass-header sticky top-0 z-40 border-b border-slate-200/80 shadow-sm">
-        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+        <div class="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2">
             <!-- Brand Logo & Slogan -->
-                <div onclick="switchMainView('store')" class="flex items-center gap-3 cursor-pointer group">
-                <div id="header-logo-wrapper" class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-md shadow-blue-600/20 group-hover:scale-105 transition-transform overflow-hidden shrink-0">
-                    <i id="header-default-icon" data-lucide="wifi" class="w-6 h-6"></i>
+            <div onclick="switchMainView('store')" class="flex items-center gap-2 sm:gap-3 cursor-pointer group min-w-0 flex-1">
+                <div id="header-logo-wrapper" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-md shadow-blue-600/20 group-hover:scale-105 transition-transform overflow-hidden shrink-0">
+                    <span id="header-default-icon" class="flex items-center justify-center w-full h-full">
+                        <i data-lucide="wifi" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+                    </span>
                     <img id="header-custom-logo" src="" alt="Logo KADRIDA CELL" class="hidden w-full h-full object-cover">
                 </div>
-                <div>
-                    <div class="flex items-center gap-2">
-                        <h1 class="font-extrabold text-lg sm:text-xl tracking-tight text-slate-900 leading-none">KADRIDA CELL</h1>
-                        <span id="db-status-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
-                            menghubungkan...
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <h1 class="font-extrabold text-[13px] xs:text-sm sm:text-lg md:text-xl tracking-tight text-slate-900 leading-tight truncate">KADRIDA CELL</h1>
+                        <span id="db-status-badge" class="text-[9px] sm:text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 shrink-0 whitespace-nowrap">
+                            online...
                         </span>
                     </div>
-                    <p class="text-xs text-slate-500 font-medium mt-0.5">Kami siap melayani.</p>
+                    <p class="text-[11px] sm:text-xs text-slate-500 font-medium mt-0.5 truncate">Kami siap melayani.</p>
                 </div>
             </div>
 
             <!-- Action Buttons -->
-            <div class="flex items-center gap-2">
-                <a href="https://wa.me/6287841962805?text=Halo%20Admin%20KADRIDA%20CELL,%20saya%20butuh%20bantuan%20terkait%20voucher%20WiFi." target="_blank" rel="noopener noreferrer"
-                   class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-semibold transition-colors">
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <a id="header-wa-admin-btn" href="https://wa.me/6287841962805?text=Halo%20Admin%20KADRIDA%20CELL,%20saya%20butuh%20bantuan%20terkait%20voucher%20WiFi." target="_blank" rel="noopener noreferrer"
+                   class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-semibold transition-colors shrink-0">
                     <i data-lucide="message-circle" class="w-4 h-4 text-emerald-600"></i>
                     <span class="hidden sm:inline">WA Admin</span>
                 </a>
                 <button id="btn-nav-admin" onclick="handleAdminNavClick()"
-                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">
+                        class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all shrink-0">
                     <i data-lucide="shield-check" class="w-4 h-4 text-blue-400"></i>
                     <span id="nav-admin-label">Admin</span>
                 </button>
             </div>
         </div>
     </header>
-
     <!-- MAIN CONTENT AREA -->
     <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
 
