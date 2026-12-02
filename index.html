@@ -1081,24 +1081,44 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             return `${datePart} ${timePart}`;
         }
 
-        // ==================== BRANDING (LOGO UTAMA & FAVICON) ====================
+       // ==================== BRANDING (LOGO UTAMA & FAVICON) ====================
         function applyBrandAssets() {
             const customLogoImg = document.getElementById('header-custom-logo');
             const defaultIcon = document.getElementById('header-default-icon');
-            const faviconLink = document.getElementById('app-favicon');
+            const logoWrapper = document.getElementById('header-logo-wrapper');
 
             if (appState.settings.store_logo) {
                 customLogoImg.src = appState.settings.store_logo;
                 customLogoImg.classList.remove('hidden');
                 if (defaultIcon) defaultIcon.classList.add('hidden');
+                if (logoWrapper) {
+                    logoWrapper.classList.remove('bg-gradient-to-br', 'from-blue-600', 'to-indigo-700');
+                    logoWrapper.classList.add('bg-white', 'border', 'border-slate-200');
+                }
             } else {
                 customLogoImg.src = '';
                 customLogoImg.classList.add('hidden');
                 if (defaultIcon) defaultIcon.classList.remove('hidden');
+                if (logoWrapper) {
+                    logoWrapper.classList.add('bg-gradient-to-br', 'from-blue-600', 'to-indigo-700');
+                    logoWrapper.classList.remove('bg-white', 'border', 'border-slate-200');
+                }
             }
 
-            if (faviconLink) {
-                faviconLink.href = appState.settings.favicon_logo || DEFAULT_FAVICON_DATA_URI;
+            // Paksa perbarui favicon di browser (hapus link lama & pasang ulang)
+            const newFaviconHref = appState.settings.favicon_logo || DEFAULT_FAVICON_DATA_URI;
+            const oldFavicon = document.getElementById('app-favicon');
+            if (oldFavicon) oldFavicon.remove();
+
+            const newLink = document.createElement('link');
+            newLink.id = 'app-favicon';
+            newLink.rel = 'icon';
+            newLink.href = newFaviconHref;
+            document.head.appendChild(newLink);
+
+            const appleIcon = document.querySelector('link[rel="apple-touch-icon"]');
+            if (appleIcon && appState.settings.favicon_logo) {
+                appleIcon.href = appState.settings.favicon_logo;
             }
         }
 
@@ -1152,6 +1172,9 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             appState.transactions = JSON.parse(localStorage.getItem('kadrida_transactions') || '[]');
             const savedSettings = JSON.parse(localStorage.getItem('kadrida_settings') || 'null');
             if (savedSettings) {
+                if (savedSettings.qris_image && savedSettings.qris_image.startsWith('data:image/svg+xml')) {
+                    savedSettings.qris_image = '';
+                }
                 appState.settings = { ...appState.settings, ...savedSettings };
             }
         }
@@ -1210,9 +1233,12 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             if (vchRes.data) appState.vouchers = vchRes.data;
             if (txRes.data) appState.transactions = txRes.data;
             if (setRes.data) {
+                const dbQrisImg = (setRes.data.qris_image && !setRes.data.qris_image.startsWith('data:image/svg+xml'))
+                    ? setRes.data.qris_image
+                    : '';
                 appState.settings = {
-                    qris_image: setRes.data.qris_image || appState.settings.qris_image,
-                    qris_payload: setRes.data.qris_payload || appState.settings.qris_payload || '',
+                    qris_image: dbQrisImg,
+                    qris_payload: setRes.data.qris_payload || '',
                     bank_info: setRes.data.bank_info || appState.settings.bank_info,
                     admin_password: setRes.data.admin_password || 'kadrida123',
                     store_logo: setRes.data.store_logo || '',
@@ -1221,7 +1247,6 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 saveToLocalStorage();
                 applyBrandAssets();
             }
-        }
 
         function updateDbStatusBadge(state) {
             const badge = document.getElementById('db-status-badge');
