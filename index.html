@@ -1526,7 +1526,14 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                     `Waktu: ${formatDateTime(nowUtc8)} WITA\n\n` +
                     `Mohon ACC pesanan ini. Terima kasih.`
                 );
-                const adminWaUrl = `https://wa.me/6287841962805?text=${adminWaText}`;
+                const adminWaUrl =const adminWaUrl = `https://wa.me/6287841962805?text=${adminWaText}`;
+                document.getElementById('btn-notify-admin-wa').href = adminWaUrl;
+
+                // Langsung arahkan/buka pesan masuk ke chat WhatsApp Admin (tanpa nada dering)
+                window.open(adminWaUrl, '_blank', 'noopener,noreferrer');
+
+                startPendingOrderPolling(txId);
+                showToast('Pesanan dikirim ke WhatsApp Admin! Menunggu persetujuan.', 'info'); `https://wa.me/6287841962805?text=${adminWaText}`;
                 document.getElementById('btn-notify-admin-wa').href = adminWaUrl;
 
                 startPendingOrderPolling(txId);
