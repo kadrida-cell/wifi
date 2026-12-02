@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>KADRIDA CELL - Voucher WiFi Hotspot | Kami siap melayani.</title>
+    <link id="app-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M8 14a12 12 0 0 1 16 0M11.5 17.5a7 7 0 0 1 9 0M16 21h.01' stroke='white' stroke-width='2.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter & JetBrains Mono -->
@@ -56,22 +57,23 @@
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
 
-    <!-- Toast Notification Container -->
-    <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+    <!-- Toast Notification Container (Layer Paling Depan) -->
+    <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-[9999] flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- Header / Navbar -->
     <header class="glass-header sticky top-0 z-40 border-b border-slate-200/80 shadow-sm">
         <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
             <!-- Brand Logo & Slogan -->
             <div onclick="switchMainView('store')" class="flex items-center gap-3 cursor-pointer group">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-md shadow-blue-600/20 group-hover:scale-105 transition-transform">
-                    <i data-lucide="wifi" class="w-6 h-6"></i>
+                <div id="header-logo-wrapper" class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-md shadow-blue-600/20 group-hover:scale-105 transition-transform overflow-hidden shrink-0">
+                    <i id="header-default-icon" data-lucide="wifi" class="w-6 h-6"></i>
+                    <img id="header-custom-logo" src="" alt="Logo KADRIDA CELL" class="hidden w-full h-full object-cover">
                 </div>
                 <div>
                     <div class="flex items-center gap-2">
                         <h1 class="font-extrabold text-lg sm:text-xl tracking-tight text-slate-900 leading-none">KADRIDA CELL</h1>
                         <span id="db-status-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
-                            Menghubungkan...
+                            menghubungkan...
                         </span>
                     </div>
                     <p class="text-xs text-slate-500 font-medium mt-0.5">Kami siap melayani.</p>
@@ -254,7 +256,7 @@
                     <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
                             <h3 class="font-bold text-slate-900 text-base">Daftar Pesanan & Persetujuan Admin</h3>
-                            <p class="text-xs text-slate-500">Klik <strong>Setujui</strong> untuk menerbitkan kode voucher atau <strong>Tolak</strong> untuk membatalkan</p>
+                            <p class="text-xs text-slate-500">Klik <strong>Setujui</strong> untuk menerbitkan kode voucher atau <strong>Tolak</strong> untuk membatalkan (Waktu UTC+08:00)</p>
                         </div>
                         <div class="flex items-center gap-2">
                             <input type="text" id="tx-search-input" onkeyup="renderAdminDashboard()" placeholder="Cari nama / WA / kode..."
@@ -268,7 +270,7 @@
                         <table class="w-full text-left border-collapse">
                             <thead>
                                 <tr class="bg-slate-50/80 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
-                                    <th class="py-3 px-4 font-bold">Waktu & ID</th>
+                                    <th class="py-3 px-4 font-bold">Waktu (UTC+08:00) & ID</th>
                                     <th class="py-3 px-4 font-bold">Pelanggan</th>
                                     <th class="py-3 px-4 font-bold">Paket & Metode</th>
                                     <th class="py-3 px-4 font-bold">Kode Voucher</th>
@@ -343,11 +345,7 @@
                                     <span id="bulk-line-count" class="text-[11px] font-semibold text-blue-600">0 kode terdeteksi</span>
                                 </div>
                                 <textarea id="bulk-codes-textarea" rows="8" oninput="updateBulkLineCount()"
-                                          placeholder="Contoh:
-KDR-2J-8841
-KDR-2J-8842
-KDR-2J-8843
-KDR-2J-8844"
+                                          placeholder="Contoh:&#10;KDR-2J-8841&#10;KDR-2J-8842&#10;KDR-2J-8843&#10;KDR-2J-8844"
                                           class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
                                 <p class="text-[11px] text-slate-500 mt-1">
                                     * Pisahkan setiap kode dengan baris baru (Enter) atau koma. Kode duplikat otomatis diabaikan.
@@ -365,7 +363,7 @@ KDR-2J-8844"
                         <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div>
                                 <h3 class="font-bold text-slate-900 text-base">Daftar Stok Kode Voucher</h3>
-                                <p class="text-xs text-slate-500">Filter berdasarkan paket atau status penggunaan</p>
+                                <p class="text-xs text-slate-500">Filter berdasarkan paket atau status (Waktu UTC+08:00)</p>
                             </div>
                             <div class="flex flex-wrap items-center gap-2">
                                 <select id="filter-voucher-pkg" onchange="renderAdminVoucherList()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-medium bg-white">
@@ -385,6 +383,7 @@ KDR-2J-8844"
                                     <tr class="text-slate-500 text-[11px] uppercase tracking-wider">
                                         <th class="py-2.5 px-4 font-bold">Kode Voucher</th>
                                         <th class="py-2.5 px-4 font-bold">Paket</th>
+                                        <th class="py-2.5 px-4 font-bold">Waktu (UTC+08:00)</th>
                                         <th class="py-2.5 px-4 font-bold">Status</th>
                                         <th class="py-2.5 px-4 font-bold text-right">Aksi</th>
                                     </tr>
@@ -402,19 +401,41 @@ KDR-2J-8844"
             <div id="admin-tab-settings" class="hidden space-y-6">
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     
-                    <!-- Pengaturan QRIS & Pembayaran -->
+                    <!-- Pengaturan QRIS, Logo & Pembayaran -->
                     <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
                         <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
                             <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
                                 <i data-lucide="qr-code" class="w-5 h-5"></i>
                             </div>
                             <div>
-                                <h3 class="font-bold text-slate-900 text-base">Pengaturan QRIS & Rekening Transfer</h3>
-                                <p class="text-xs text-slate-500">Gambar QRIS ini ditampilkan ke pembeli saat checkout</p>
+                                <h3 class="font-bold text-slate-900 text-base">Pengaturan Logo, QRIS & Rekening</h3>
+                                <p class="text-xs text-slate-500">Kustomisasi logo toko, favicon, QRIS, dan akun admin</p>
                             </div>
                         </div>
 
                         <div class="space-y-3">
+                            <!-- Logo Utama & Favicon -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="space-y-1.5">
+                                    <label class="block text-xs font-bold text-slate-700">Logo Utama Toko</label>
+                                    <div class="flex items-center gap-2">
+                                        <img id="setting-store-logo-preview" src="" alt="Logo Toko" class="w-10 h-10 rounded-lg object-cover bg-white border border-slate-200 hidden">
+                                        <input type="file" id="store-logo-input" accept="image/*" onchange="handleBrandImageUpload(event, 'store_logo')"
+                                               class="w-full text-[11px] text-slate-600 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                                    </div>
+                                    <button type="button" onclick="resetBrandImage('store_logo')" class="text-[10px] text-rose-600 hover:underline">Reset ikon bawaan</button>
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="block text-xs font-bold text-slate-700">Logo Favicon (Tab Browser)</label>
+                                    <div class="flex items-center gap-2">
+                                        <img id="setting-favicon-preview" src="" alt="Favicon" class="w-10 h-10 rounded-lg object-contain bg-white p-1 border border-slate-200 hidden">
+                                        <input type="file" id="favicon-logo-input" accept="image/*" onchange="handleBrandImageUpload(event, 'favicon_logo')"
+                                               class="w-full text-[11px] text-slate-600 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                                    </div>
+                                    <button type="button" onclick="resetBrandImage('favicon_logo')" class="text-[10px] text-rose-600 hover:underline">Reset favicon bawaan</button>
+                                </div>
+                            </div>
+
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1">Upload Gambar QRIS (JPG/PNG)</label>
                                 <input type="file" id="qris-file-input" accept="image/*" onchange="handleQrisFileUpload(event)"
@@ -435,8 +456,7 @@ KDR-2J-8844"
 
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1">Informasi Rekening Transfer / E-Wallet</label>
-                                <textarea id="setting-bank-info" rows="3" placeholder="Contoh: DANA / GoPay: 087841962805 a.n. KADRIDA CELL
-BRI: 1234-01-000123-50-1 a.n. KADRIDA CELL"
+                                <textarea id="setting-bank-info" rows="3" placeholder="Contoh: DANA / GoPay: 087841962805 a.n. KADRIDA CELL&#10;BRI: 1234-01-000123-50-1 a.n. KADRIDA CELL"
                                           class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
                             </div>
 
@@ -447,7 +467,7 @@ BRI: 1234-01-000123-50-1 a.n. KADRIDA CELL"
                             </div>
 
                             <button onclick="saveStoreSettings()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow transition">
-                                Simpan Pengaturan Toko & QRIS
+                                Simpan Pengaturan Toko, Logo & QRIS
                             </button>
                         </div>
                     </div>
@@ -488,12 +508,14 @@ BRI: 1234-01-000123-50-1 a.n. KADRIDA CELL"
                         <!-- SQL Setup Helper -->
                         <div class="pt-2 border-t border-slate-100 space-y-2">
                             <div class="flex items-center justify-between">
-                                <span class="text-xs font-bold text-slate-700">Skema SQL Supabase (Paste di SQL Editor):</span>
+                                <span class="text-xs font-bold text-slate-700">Skema SQL Supabase (Timezone UTC+08:00):</span>
                                 <button onclick="copySqlSchema()" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-semibold hover:bg-slate-800 inline-flex items-center gap-1">
                                     <i data-lucide="copy" class="w-3 h-3"></i> Salin SQL
                                 </button>
                             </div>
-                            <pre id="supabase-sql-code" class="p-3 rounded-xl bg-slate-900 text-emerald-300 font-mono text-[10px] overflow-x-auto max-h-48 leading-relaxed">-- Jalankan di SQL Editor Supabase.com
+                            <pre id="supabase-sql-code" class="p-3 rounded-xl bg-slate-900 text-emerald-300 font-mono text-[10px] overflow-x-auto max-h-48 leading-relaxed">-- Jalankan di SQL Editor Supabase.com (UTC+08:00)
+ALTER DATABASE postgres SET timezone TO 'Asia/Makassar';
+
 CREATE TABLE IF NOT EXISTS packages (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
@@ -507,7 +529,7 @@ CREATE TABLE IF NOT EXISTS vouchers (
   package_id TEXT REFERENCES packages(id) ON DELETE CASCADE,
   code TEXT UNIQUE NOT NULL,
   status TEXT DEFAULT 'tersedia',
-  created_at TIMESTAMPTZ DEFAULT now(),
+  created_at TIMESTAMPTZ DEFAULT (now() AT TIME ZONE 'Asia/Makassar'),
   sold_at TIMESTAMPTZ
 );
 
@@ -521,15 +543,20 @@ CREATE TABLE IF NOT EXISTS transactions (
   payment_method TEXT NOT NULL,
   voucher_code TEXT NOT NULL,
   status TEXT DEFAULT 'menunggu_persetujuan',
-  created_at TIMESTAMPTZ DEFAULT now()
+  created_at TIMESTAMPTZ DEFAULT (now() AT TIME ZONE 'Asia/Makassar')
 );
 
 CREATE TABLE IF NOT EXISTS store_settings (
   id INTEGER PRIMARY KEY DEFAULT 1,
   qris_image TEXT,
   bank_info TEXT,
-  admin_password TEXT DEFAULT 'kadrida123'
+  admin_password TEXT DEFAULT 'kadrida123',
+  store_logo TEXT,
+  favicon_logo TEXT
 );
+
+ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS store_logo TEXT;
+ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS favicon_logo TEXT;
 
 ALTER TABLE packages DISABLE ROW LEVEL SECURITY;
 ALTER TABLE vouchers DISABLE ROW LEVEL SECURITY;
@@ -821,6 +848,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         // ==================== 1. DATA AWAL & KONFIGURASI ====================
         const DEFAULT_SUPABASE_URL = 'https://qxrauxtlgsezhivxeplc.supabase.co';
         const DEFAULT_SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4cmF1eHRsZ3NlemhpdnhlcGxjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNDMzNDAsImV4cCI6MjExMTcxOTM0MH0.nTvw957G5980_6NXDxTxkBo7Ad6fPl_aQx0j_c9wCvM';
+        const DEFAULT_FAVICON_DATA_URI = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M8 14a12 12 0 0 1 16 0M11.5 17.5a7 7 0 0 1 9 0M16 21h.01' stroke='white' stroke-width='2.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E";
 
         const DEFAULT_PACKAGES = [
             { id: 'pkg-1', name: 'Paket 1', duration: '2 Jam', price: 1000, category: 'jam', badge: 'Hemat Kilat' },
@@ -876,7 +904,9 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             settings: {
                 qris_image: DEFAULT_QRIS_SVG,
                 bank_info: "DANA / GoPay / OVO: 087841962805 (a.n. KADRIDA CELL)\nTransfer Bank: Hubungi Admin 087841962805",
-                admin_password: "kadrida123"
+                admin_password: "kadrida123",
+                store_logo: "",
+                favicon_logo: ""
             },
             supabaseUrl: localStorage.getItem('kadrida_sb_url') || DEFAULT_SUPABASE_URL,
             supabaseKey: localStorage.getItem('kadrida_sb_key') || DEFAULT_SUPABASE_KEY,
@@ -889,18 +919,70 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             pendingPollTimer: null
         };
 
+        // ==================== TIMEZONE UTC+08:00 HELPERS ====================
+        function getNowUtc8ISO() {
+            const now = new Date();
+            const utcMs = now.getTime() + (now.getTimezoneOffset() * 60000);
+            const utc8Date = new Date(utcMs + (8 * 3600000));
+            const pad = (n) => String(n).padStart(2, '0');
+            const ms = String(utc8Date.getMilliseconds()).padStart(3, '0');
+            return `${utc8Date.getFullYear()}-${pad(utc8Date.getMonth() + 1)}-${pad(utc8Date.getDate())}T${pad(utc8Date.getHours())}:${pad(utc8Date.getMinutes())}:${pad(utc8Date.getSeconds())}.${ms}+08:00`;
+        }
+
+        function formatDateTime(isoString) {
+            if (!isoString) return '-';
+            const d = new Date(isoString);
+            if (isNaN(d.getTime())) return isoString;
+            const datePart = d.toLocaleDateString('id-ID', {
+                timeZone: 'Asia/Makassar',
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric'
+            });
+            const timePart = d.toLocaleTimeString('id-ID', {
+                timeZone: 'Asia/Makassar',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false
+            });
+            return `${datePart} ${timePart}`;
+        }
+
+        // ==================== BRANDING (LOGO UTAMA & FAVICON) ====================
+        function applyBrandAssets() {
+            const customLogoImg = document.getElementById('header-custom-logo');
+            const defaultIcon = document.getElementById('header-default-icon');
+            const faviconLink = document.getElementById('app-favicon');
+
+            if (appState.settings.store_logo) {
+                customLogoImg.src = appState.settings.store_logo;
+                customLogoImg.classList.remove('hidden');
+                if (defaultIcon) defaultIcon.classList.add('hidden');
+            } else {
+                customLogoImg.src = '';
+                customLogoImg.classList.add('hidden');
+                if (defaultIcon) defaultIcon.classList.remove('hidden');
+            }
+
+            if (faviconLink) {
+                faviconLink.href = appState.settings.favicon_logo || DEFAULT_FAVICON_DATA_URI;
+            }
+        }
+
         // ==================== 2. INISIALISASI DATABASE (SUPABASE / LOKAL) ====================
         async function initApp() {
             lucide.createIcons();
+            updateDbStatusBadge('connecting');
             loadLocalDemoSeedIfEmpty();
 
             if (appState.supabaseUrl && appState.supabaseKey) {
                 await connectToSupabase(appState.supabaseUrl, appState.supabaseKey, false);
             } else {
                 loadFromLocalStorage();
-                updateDbBadge(false);
+                updateDbStatusBadge('local');
             }
 
+            applyBrandAssets();
             renderStorePackages();
             populateAdminPackageSelects();
             updateAdminNavUI();
@@ -916,7 +998,8 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                             package_id: pkg.id,
                             code: `KDR${idx + 1}-${Math.floor(1000 + Math.random() * 9000)}`,
                             status: 'tersedia',
-                            created_at: new Date().toISOString()
+                            created_at: getNowUtc8ISO(),
+                            sold_at: null
                         });
                     }
                 });
@@ -947,6 +1030,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         }
 
         async function connectToSupabase(url, key, showNotif = true) {
+            updateDbStatusBadge('connecting');
             try {
                 const client = window.supabase.createClient(url, key);
                 const { data: pkgData, error: pkgError } = await client.from('packages').select('*');
@@ -954,20 +1038,22 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
 
                 appState.supabaseClient = client;
                 appState.isConnectedSupabase = true;
-                updateDbBadge(true);
+                updateDbStatusBadge('online');
 
                 if (!pkgData || pkgData.length === 0) {
                     await client.from('packages').upsert(DEFAULT_PACKAGES.map(({ id, name, duration, price, category }) => ({ id, name, duration, price, category })));
                 }
 
                 await syncAllFromSupabase();
+                applyBrandAssets();
                 if (showNotif) showToast('Terhubung ke database Supabase.com!', 'success');
             } catch (err) {
                 console.error('Supabase connection fallback:', err);
                 appState.isConnectedSupabase = false;
                 loadFromLocalStorage();
-                updateDbBadge(false);
-                if (showNotif) showToast('Gagal konek Supabase (cek URL/Key/SQL). Menggunakan Mode Lokal.', 'error');
+                applyBrandAssets();
+                updateDbStatusBadge('local');
+                if (showNotif) showToast('Gagal konek Supabase (cek URL/Key/SQL). Menggunakan mode lokal.', 'error');
             }
         }
 
@@ -994,18 +1080,26 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 appState.settings = {
                     qris_image: setRes.data.qris_image || appState.settings.qris_image,
                     bank_info: setRes.data.bank_info || appState.settings.bank_info,
-                    admin_password: setRes.data.admin_password || 'kadrida123'
+                    admin_password: setRes.data.admin_password || 'kadrida123',
+                    store_logo: setRes.data.store_logo || '',
+                    favicon_logo: setRes.data.favicon_logo || ''
                 };
+                saveToLocalStorage();
+                applyBrandAssets();
             }
         }
 
-        function updateDbBadge(isSupabase) {
+        function updateDbStatusBadge(state) {
             const badge = document.getElementById('db-status-badge');
-            if (isSupabase) {
-                badge.textContent = 'Supabase Online';
+            if (!badge) return;
+            if (state === 'online') {
+                badge.textContent = 'online';
                 badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
+            } else if (state === 'connecting') {
+                badge.textContent = 'menghubungkan...';
+                badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200';
             } else {
-                badge.textContent = 'Mode Demo Lokal';
+                badge.textContent = 'mode lokal';
                 badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200';
             }
         }
@@ -1013,13 +1107,6 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         // ==================== 3. HELPERS & FORMATTER ====================
         function formatRupiah(num) {
             return 'Rp' + Number(num || 0).toLocaleString('id-ID');
-        }
-
-        function formatDateTime(isoString) {
-            if (!isoString) return '-';
-            const d = new Date(isoString);
-            return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' +
-                   d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
         }
 
         function showToast(message, type = 'info') {
@@ -1030,7 +1117,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 error: 'bg-rose-600 text-white',
                 info: 'bg-slate-900 text-white'
             };
-            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 pointer-events-auto transition-all transform translate-y-0`;
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-2xl text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 pointer-events-auto transition-all transform translate-y-0`;
             toast.innerHTML = `<span>${message}</span>`;
             container.appendChild(toast);
             setTimeout(() => {
@@ -1214,7 +1301,6 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 const customerWa = document.getElementById('co-customer-wa').value.trim();
                 const paymentMethod = document.querySelector('input[name="payment_method"]:checked').value;
 
-                // Pastikan stok masih tersedia sebelum membuat pesanan
                 if (appState.isConnectedSupabase && appState.supabaseClient) {
                     await syncAllFromSupabase();
                 }
@@ -1223,8 +1309,9 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                     throw new Error('Maaf, stok voucher untuk paket ini baru saja habis.');
                 }
 
-                // Catat transaksi dengan status menunggu_persetujuan (kode voucher belum diberikan)
+                // Catat transaksi dengan waktu UTC+08:00
                 const txId = 'KDR-' + Date.now().toString().slice(-6);
+                const nowUtc8 = getNowUtc8ISO();
                 const newTx = {
                     id: txId,
                     customer_name: customerName,
@@ -1235,7 +1322,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                     payment_method: paymentMethod,
                     voucher_code: '-',
                     status: 'menunggu_persetujuan',
-                    created_at: new Date().toISOString()
+                    created_at: nowUtc8
                 };
 
                 if (appState.isConnectedSupabase && appState.supabaseClient) {
@@ -1259,7 +1346,6 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 document.getElementById('pending-pkg-name').textContent = `${pkg.name} (${pkg.duration})`;
                 document.getElementById('pending-method').textContent = paymentMethod;
 
-                // Tombol konfirmasi langsung ke WhatsApp Admin
                 const adminWaText = encodeURIComponent(
                     `Halo Admin KADRIDA CELL, mohon ACC pesanan voucher WiFi saya:\n\n` +
                     `ID Pesanan: *${txId}*\n` +
@@ -1267,12 +1353,12 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                     `No WA: ${customerWa}\n` +
                     `Paket: ${pkg.name} (${pkg.duration})\n` +
                     `Nominal: ${formatRupiah(pkg.price)}\n` +
-                    `Metode: ${paymentMethod}\n\n` +
+                    `Metode: ${paymentMethod}\n` +
+                    `Waktu: ${formatDateTime(nowUtc8)} WITA\n\n` +
                     `Terima kasih.`
                 );
                 document.getElementById('btn-notify-admin-wa').href = `https://wa.me/6287841962805?text=${adminWaText}`;
 
-                // Jalankan pengecekan otomatis setiap 4 detik jika admin sudah menyetujui
                 startPendingOrderPolling(txId);
                 showToast('Pesanan dikirim! Menunggu persetujuan admin.', 'info');
             } catch (err) {
@@ -1334,6 +1420,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 `*STRUK VOUCHER WIFI KADRIDA CELL*\n` +
                 `Kami siap melayani.\n\n` +
                 `ID Transaksi: ${tx.id}\n` +
+                `Waktu: ${formatDateTime(tx.created_at)} WITA\n` +
                 `Nama: ${tx.customer_name}\n` +
                 `Paket: ${tx.package_name}\n` +
                 `Harga: ${formatRupiah(tx.amount)}\n` +
@@ -1527,6 +1614,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
 
             try {
                 let assignedVoucher = null;
+                const soldAtUtc8 = getNowUtc8ISO();
 
                 if (appState.isConnectedSupabase && appState.supabaseClient) {
                     const sb = appState.supabaseClient;
@@ -1546,7 +1634,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
 
                     const { error: updVchErr } = await sb
                         .from('vouchers')
-                        .update({ status: 'terjual', sold_at: new Date().toISOString() })
+                        .update({ status: 'terjual', sold_at: soldAtUtc8 })
                         .eq('id', assignedVoucher.id);
                     if (updVchErr) throw updVchErr;
 
@@ -1563,7 +1651,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                         throw new Error('Stok kode voucher untuk paket ini kosong! Silakan tambah stok terlebih dahulu.');
                     }
                     assignedVoucher.status = 'terjual';
-                    assignedVoucher.sold_at = new Date().toISOString();
+                    assignedVoucher.sold_at = soldAtUtc8;
                     tx.status = 'berhasil';
                     tx.voucher_code = assignedVoucher.code;
                     saveToLocalStorage();
@@ -1706,7 +1794,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 showToast('Belum ada data transaksi untuk diekspor.', 'error');
                 return;
             }
-            const headers = ['ID Transaksi', 'Waktu', 'Nama Pelanggan', 'No WhatsApp', 'Paket', 'Kode Voucher', 'Metode', 'Nominal', 'Status'];
+            const headers = ['ID Transaksi', 'Waktu (UTC+08:00)', 'Nama Pelanggan', 'No WhatsApp', 'Paket', 'Kode Voucher', 'Metode', 'Nominal', 'Status'];
             const rows = appState.transactions.map(t => [
                 t.id, formatDateTime(t.created_at), `"${t.customer_name}"`, `"${t.customer_wa}"`,
                 `"${t.package_name}"`, t.voucher_code, t.payment_method, t.amount, t.status
@@ -1716,7 +1804,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            link.download = `Laporan_KadridaCell_${new Date().toISOString().slice(0, 10)}.csv`;
+            link.download = `Laporan_KadridaCell_${getNowUtc8ISO().slice(0, 10)}.csv`;
             link.click();
             showToast('Laporan CSV berhasil diunduh!', 'success');
         }
@@ -1766,12 +1854,14 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 return;
             }
 
+            const nowUtc8 = getNowUtc8ISO();
             const newVoucherObjects = uniqueNewCodes.map((code, idx) => ({
                 id: `v-${Date.now()}-${idx}`,
                 package_id: pkgId,
                 code: code,
                 status: 'tersedia',
-                created_at: new Date().toISOString()
+                created_at: nowUtc8,
+                sold_at: null
             }));
 
             try {
@@ -1779,7 +1869,8 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                     const payload = uniqueNewCodes.map(code => ({
                         package_id: pkgId,
                         code: code,
-                        status: 'tersedia'
+                        status: 'tersedia',
+                        created_at: nowUtc8
                     }));
                     const { error } = await appState.supabaseClient.from('vouchers').insert(payload);
                     if (error) throw error;
@@ -1811,17 +1902,22 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
 
             const tbody = document.getElementById('admin-vouchers-tbody');
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-400 text-xs">Tidak ada data kode voucher sesuai filter.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">Tidak ada data kode voucher sesuai filter.</td></tr>`;
                 return;
             }
 
             tbody.innerHTML = filtered.slice(0, 150).map(v => {
                 const pkg = appState.packages.find(p => p.id === v.package_id);
                 const isAvail = v.status === 'tersedia';
+                const timeInfo = isAvail
+                    ? `<span class="text-[11px] text-slate-500">Input: ${formatDateTime(v.created_at)}</span>`
+                    : `<span class="text-[11px] text-slate-600 block">Input: ${formatDateTime(v.created_at)}</span><span class="text-[10px] text-emerald-700 font-medium">Terjual: ${formatDateTime(v.sold_at)}</span>`;
+
                 return `
                     <tr class="hover:bg-slate-50/70">
                         <td class="py-2.5 px-4 font-mono font-bold text-slate-900">${v.code}</td>
                         <td class="py-2.5 px-4 text-slate-600">${pkg ? `${pkg.name} (${pkg.duration})` : v.package_id}</td>
+                        <td class="py-2.5 px-4">${timeInfo}</td>
                         <td class="py-2.5 px-4">
                             <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${isAvail ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
                                 ${isAvail ? 'Tersedia' : 'Terjual'}
@@ -1858,7 +1954,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             }
         }
 
-        // ==================== 10. PENGATURAN QRIS, TOKO & SUPABASE ====================
+        // ==================== 10. PENGATURAN LOGO, QRIS, TOKO & SUPABASE ====================
         function loadSettingsFormValues() {
             document.getElementById('setting-qris-preview').src = appState.settings.qris_image || DEFAULT_QRIS_SVG;
             document.getElementById('setting-qris-url').value = appState.settings.qris_image.startsWith('data:') ? '' : appState.settings.qris_image;
@@ -1866,6 +1962,61 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             document.getElementById('setting-admin-pass').value = appState.settings.admin_password || 'kadrida123';
             document.getElementById('setting-sb-url').value = appState.supabaseUrl || '';
             document.getElementById('setting-sb-key').value = appState.supabaseKey || '';
+
+            const storeLogoPrev = document.getElementById('setting-store-logo-preview');
+            if (appState.settings.store_logo) {
+                storeLogoPrev.src = appState.settings.store_logo;
+                storeLogoPrev.classList.remove('hidden');
+            } else {
+                storeLogoPrev.classList.add('hidden');
+            }
+
+            const faviconPrev = document.getElementById('setting-favicon-preview');
+            if (appState.settings.favicon_logo) {
+                faviconPrev.src = appState.settings.favicon_logo;
+                faviconPrev.classList.remove('hidden');
+            } else {
+                faviconPrev.classList.add('hidden');
+            }
+        }
+
+        function handleBrandImageUpload(event, targetField) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const maxDim = targetField === 'favicon_logo' ? 128 : 256;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                        else { w = Math.round((w * maxDim) / h); h = maxDim; }
+                    }
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    const dataUrl = canvas.toDataURL('image/png');
+
+                    appState.settings[targetField] = dataUrl;
+                    applyBrandAssets();
+                    loadSettingsFormValues();
+                    showToast('Logo berhasil dimuat. Klik "Simpan Pengaturan" untuk menyimpan permanen.', 'info');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetBrandImage(targetField) {
+            appState.settings[targetField] = '';
+            applyBrandAssets();
+            loadSettingsFormValues();
+            showToast('Logo dikembalikan ke bawaan. Klik "Simpan Pengaturan" untuk menyimpan.', 'info');
         }
 
         function handleQrisFileUpload(event) {
@@ -1925,12 +2076,15 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                         id: 1,
                         qris_image: appState.settings.qris_image,
                         bank_info: appState.settings.bank_info,
-                        admin_password: appState.settings.admin_password
+                        admin_password: appState.settings.admin_password,
+                        store_logo: appState.settings.store_logo || null,
+                        favicon_logo: appState.settings.favicon_logo || null
                     }]);
                     if (error) throw error;
                 }
                 saveToLocalStorage();
-                showToast('Pengaturan QRIS & Toko berhasil disimpan!', 'success');
+                applyBrandAssets();
+                showToast('Pengaturan Toko, Logo & QRIS berhasil disimpan!', 'success');
             } catch (err) {
                 showToast('Tersimpan lokal, namun gagal sinkron Supabase: ' + err.message, 'error');
             }
