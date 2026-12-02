@@ -1529,19 +1529,8 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 const adminWaUrl = `https://wa.me/6287841962805?text=${adminWaText}`;
                 document.getElementById('btn-notify-admin-wa').href = adminWaUrl;
 
-                // Langsung arahkan/buka pesan masuk ke chat WhatsApp Admin (tanpa nada dering)
-                window.open(adminWaUrl, '_blank', 'noopener,noreferrer');
-
                 startPendingOrderPolling(txId);
-                showToast('Pesanan dikirim ke WhatsApp Admin! Menunggu persetujuan.', 'info');
-            } catch (err) {
-                showToast(err.message || 'Terjadi kesalahan saat mengirim pesanan.', 'error');
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i> Konfirmasi & Minta ACC';
-                lucide.createIcons();
-            }
-        }
+                showToast('Pesanan berhasil dikirim! Menunggu persetujuan admin.', 'info');
 
         function startPendingOrderPolling(txId) {
             stopPendingPolling();
