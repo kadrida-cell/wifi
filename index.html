@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KADRIDA CELL - Voucher WiFi Hotspot | Kami siap melayani.</title>
+    <title>KADRIDA CELL | Voucher WiFi</title>
     <link id="app-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M8 14a12 12 0 0 1 16 0M11.5 17.5a7 7 0 0 1 9 0M16 21h.01' stroke='white' stroke-width='2.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -16,6 +16,8 @@
     <!-- jsQR & QRCode Generator untuk Konversi QRIS Statis ke Nominal Otomatis -->
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- SheetJS untuk ekspor Excel .xlsx -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -65,16 +67,16 @@
 
     <!-- Header / Navbar -->
     <header class="glass-header sticky top-0 z-40 border-b border-slate-200/80 shadow-sm">
-        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2 min-w-0">
             <!-- Brand Logo & Slogan -->
-            <div onclick="switchMainView('store')" class="flex items-center gap-3 cursor-pointer group">
+            <div onclick="switchMainView('store')" class="flex items-center gap-2 sm:gap-3 cursor-pointer group min-w-0 flex-1">
                 <div id="header-logo-wrapper" class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-md shadow-blue-600/20 group-hover:scale-105 transition-transform overflow-hidden shrink-0">
                     <i id="header-default-icon" data-lucide="wifi" class="w-6 h-6"></i>
-                    <img id="header-custom-logo" src="" alt="Logo KADRIDA CELL" class="hidden w-full h-full object-cover">
+                    <img id="header-custom-logo" src="" alt="Logo KADRIDA CELL" class="hidden w-full h-full object-contain p-1">
                 </div>
-                <div>
-                    <div class="flex items-center gap-2">
-                        <h1 class="font-extrabold text-lg sm:text-xl tracking-tight text-slate-900 leading-none">KADRIDA CELL</h1>
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <h1 class="font-extrabold text-sm sm:text-base md:text-lg tracking-tight text-slate-900 leading-none whitespace-nowrap">KADRIDA CELL</h1>
                         <span id="db-status-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
                             menghubungkan...
                         </span>
@@ -84,8 +86,8 @@
             </div>
 
             <!-- Action Buttons -->
-            <div class="flex items-center gap-2">
-                <a href="https://wa.me/6287841962805?text=Halo%20Admin%20KADRIDA%20CELL,%20saya%20butuh%20bantuan%20terkait%20voucher%20WiFi." target="_blank" rel="noopener noreferrer"
+            <div class="flex items-center gap-2 shrink-0">
+                <a id="header-wa-support" href="https://wa.me/6287841962805?text=Halo%20Admin%20KADRIDA%20CELL,%20saya%20butuh%20bantuan%20terkait%20voucher%20WiFi." target="_blank" rel="noopener noreferrer"
                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-semibold transition-colors">
                     <i data-lucide="message-circle" class="w-4 h-4 text-emerald-600"></i>
                     <span class="hidden sm:inline">WA Admin</span>
@@ -185,19 +187,12 @@
             <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <div class="flex items-center gap-2">
-                        <span class="px-2.5 py-0.5 rounded-lg bg-blue-100 text-blue-700 text-xs font-bold">PANEL ADMIN</span>
-                        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">KADRIDA CELL</h2>
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                            Auto-Refresh 3d
-                        </span>
+                        <span class="px-2.5 py-0.5 rounded-lg bg-blue-100 text-blue-700 text-xs font-bold">Admin</span>
+                        <h2 class="text-base sm:text-lg font-extrabold text-slate-900">KADRIDA CELL</h2>
                     </div>
                     <p class="text-xs text-slate-500 mt-1">Kelola stok voucher kertas reseller, persetujuan pesanan, dan pengaturan QRIS.</p>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button onclick="refreshAdminData()" class="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold inline-flex items-center gap-1.5">
-                        <i data-lucide="refresh-cw" class="w-4 h-4"></i> Muat Ulang
-                    </button>
                     <button onclick="switchMainView('store')" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5">
                         <i data-lucide="store" class="w-4 h-4"></i> Lihat Toko
                     </button>
@@ -268,8 +263,8 @@
                         <div class="flex items-center gap-2">
                             <input type="text" id="tx-search-input" onkeyup="renderAdminDashboard()" placeholder="Cari nama / WA / kode..."
                                    class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
-                            <button onclick="exportTransactionsCSV()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0">
-                                <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+                            <button onclick="exportTransactionsExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i> Excel
                             </button>
                         </div>
                     </div>
@@ -1110,19 +1105,40 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             const customLogoImg = document.getElementById('header-custom-logo');
             const defaultIcon = document.getElementById('header-default-icon');
             const faviconLink = document.getElementById('app-favicon');
+            const storeLogo = (appState.settings.store_logo || '').trim();
+            const faviconLogo = (appState.settings.favicon_logo || '').trim();
 
-            if (appState.settings.store_logo) {
-                customLogoImg.src = appState.settings.store_logo;
-                customLogoImg.classList.remove('hidden');
-                if (defaultIcon) defaultIcon.classList.add('hidden');
+            // Logo unggahan menjadi satu-satunya sumber tampilan logo toko; ikon bawaan hanya fallback.
+            if (customLogoImg && storeLogo) {
+                customLogoImg.onload = () => {
+                    customLogoImg.classList.remove('hidden');
+                    if (defaultIcon) defaultIcon.classList.add('hidden');
+                };
+                customLogoImg.onerror = () => {
+                    customLogoImg.removeAttribute('src');
+                    customLogoImg.classList.add('hidden');
+                    if (defaultIcon) defaultIcon.classList.remove('hidden');
+                };
+                if (customLogoImg.src !== storeLogo) customLogoImg.src = storeLogo;
+                if (customLogoImg.complete && customLogoImg.naturalWidth > 0) {
+                    customLogoImg.classList.remove('hidden');
+                    if (defaultIcon) defaultIcon.classList.add('hidden');
+                }
             } else {
-                customLogoImg.src = '';
-                customLogoImg.classList.add('hidden');
+                if (customLogoImg) {
+                    customLogoImg.onload = null;
+                    customLogoImg.onerror = null;
+                    customLogoImg.removeAttribute('src');
+                    customLogoImg.classList.add('hidden');
+                }
                 if (defaultIcon) defaultIcon.classList.remove('hidden');
             }
 
+            // Favicon yang diunggah menggantikan favicon tertanam, termasuk setelah refresh.
             if (faviconLink) {
-                faviconLink.href = appState.settings.favicon_logo || DEFAULT_FAVICON_DATA_URI;
+                const faviconMime = faviconLogo.match(/^data:(image\/[a-zA-Z0-9.+-]+);/);
+                faviconLink.type = faviconMime ? faviconMime[1] : 'image/x-icon';
+                faviconLink.href = faviconLogo || DEFAULT_FAVICON_DATA_URI;
             }
         }
 
@@ -1769,6 +1785,8 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         }
 
         function switchMainView(viewName) {
+            const waSupportButton = document.getElementById('header-wa-support');
+            if (waSupportButton) waSupportButton.classList.toggle('hidden', viewName === 'admin');
             if (viewName === 'admin') {
                 document.getElementById('view-store').classList.add('hidden');
                 document.getElementById('view-admin').classList.remove('hidden');
@@ -1987,24 +2005,31 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             }
         }
 
-        function exportTransactionsCSV() {
+        function exportTransactionsExcel() {
             if (appState.transactions.length === 0) {
                 showToast('Belum ada data transaksi untuk diekspor.', 'error');
                 return;
             }
-            const headers = ['ID Transaksi', 'Waktu (UTC+08:00)', 'Nama Pelanggan', 'No WhatsApp', 'Paket', 'Kode Voucher', 'Metode', 'Nominal', 'Status'];
+            if (typeof XLSX === 'undefined') {
+                showToast('Library Excel belum termuat. Periksa koneksi internet lalu coba lagi.', 'error');
+                return;
+            }
+
+            const headers = ['ID Transaksi', 'Waktu (UTC+08:00)', 'Nama Pelanggan', 'No WhatsApp', 'Paket', 'Kode Voucher', 'Metode', 'Nominal (Rp)', 'Status'];
             const rows = appState.transactions.map(t => [
-                t.id, formatDateTime(t.created_at), `"${t.customer_name}"`, `"${t.customer_wa}"`,
-                `"${t.package_name}"`, t.voucher_code, t.payment_method, t.amount, t.status
+                t.id, formatDateTime(t.created_at), t.customer_name || '', t.customer_wa || '',
+                t.package_name || '', t.voucher_code || '', t.payment_method || '', Number(t.amount || 0), t.status || ''
             ]);
-            const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = `Laporan_KadridaCell_${getNowUtc8ISO().slice(0, 10)}.csv`;
-            link.click();
-            showToast('Laporan CSV berhasil diunduh!', 'success');
+            const worksheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+            worksheet['!cols'] = [
+                { wch: 22 }, { wch: 22 }, { wch: 22 }, { wch: 18 }, { wch: 24 },
+                { wch: 20 }, { wch: 22 }, { wch: 16 }, { wch: 24 }
+            ];
+            worksheet['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length, c: headers.length - 1 } }) };
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, 'Transaksi');
+            XLSX.writeFile(workbook, `Laporan_KadridaCell_${getNowUtc8ISO().slice(0, 10)}.xlsx`);
+            showToast('Laporan Excel berhasil diunduh!', 'success');
         }
 
         // ==================== 9. INPUT KODE VOUCHER MASSAL (RESELLER KERTAS) ====================
