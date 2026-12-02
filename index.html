@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KADRIDA CELL - Voucher WiFi Hotspot | Kami siap melayani.</title>
+    <title>KADRIDA CELL | Voucher WiFi </title>
     <link id="app-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M8 14a12 12 0 0 1 16 0M11.5 17.5a7 7 0 0 1 9 0M16 21h.01' stroke='white' stroke-width='2.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -13,6 +13,9 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- Supabase JS SDK -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- jsQR & QRCode Generator untuk Konversi QRIS Statis ke Nominal Otomatis -->
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -184,6 +187,10 @@
                     <div class="flex items-center gap-2">
                         <span class="px-2.5 py-0.5 rounded-lg bg-blue-100 text-blue-700 text-xs font-bold">PANEL ADMIN</span>
                         <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">KADRIDA CELL</h2>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                            Auto-Refresh 3d
+                        </span>
                     </div>
                     <p class="text-xs text-slate-500 mt-1">Kelola stok voucher kertas reseller, persetujuan pesanan, dan pengaturan QRIS.</p>
                 </div>
@@ -345,7 +352,11 @@
                                     <span id="bulk-line-count" class="text-[11px] font-semibold text-blue-600">0 kode terdeteksi</span>
                                 </div>
                                 <textarea id="bulk-codes-textarea" rows="8" oninput="updateBulkLineCount()"
-                                          placeholder="Contoh:&#10;KDR-2J-8841&#10;KDR-2J-8842&#10;KDR-2J-8843&#10;KDR-2J-8844"
+                                          placeholder="Contoh:
+KDR-2J-8841
+KDR-2J-8842
+KDR-2J-8843
+KDR-2J-8844"
                                           class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
                                 <p class="text-[11px] text-slate-500 mt-1">
                                     * Pisahkan setiap kode dengan baris baru (Enter) atau koma. Kode duplikat otomatis diabaikan.
@@ -409,7 +420,7 @@
                             </div>
                             <div>
                                 <h3 class="font-bold text-slate-900 text-base">Pengaturan Logo, QRIS & Rekening</h3>
-                                <p class="text-xs text-slate-500">Kustomisasi logo toko, favicon, QRIS, dan akun admin</p>
+                                <p class="text-xs text-slate-500">Kustomisasi logo toko, favicon, QRIS otomatis nominal, dan akun admin</p>
                             </div>
                         </div>
 
@@ -437,9 +448,12 @@
                             </div>
 
                             <div>
-                                <label class="block text-xs font-bold text-slate-700 mb-1">Upload Gambar QRIS (JPG/PNG)</label>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Upload Gambar QRIS Statis (JPG/PNG)</label>
                                 <input type="file" id="qris-file-input" accept="image/*" onchange="handleQrisFileUpload(event)"
                                        class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 border border-slate-200 rounded-xl p-1.5">
+                                <p class="text-[11px] text-slate-500 mt-1">
+                                    * Saat gambar QRIS diupload, sistem otomatis membaca kode QRIS Anda agar nominal transaksi otomatis muncul saat discan pembeli.
+                                </p>
                             </div>
 
                             <div>
@@ -448,15 +462,26 @@
                                        class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
                             </div>
 
+                            <div>
+                                <div class="flex items-center justify-between mb-1">
+                                    <label class="block text-xs font-bold text-slate-700">Data String QRIS Statis (Otomatis Terisi / Bisa Edit Manual)</label>
+                                    <span id="qris-payload-status" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Belum terdeteksi</span>
+                                </div>
+                                <textarea id="setting-qris-payload" rows="2" oninput="updateQrisPayloadBadge()"
+                                          placeholder="Contoh: 00020101021126610014COM.GO-JEK.WWW..."
+                                          class="w-full px-3 py-2 rounded-xl border border-slate-300 text-[11px] font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                            </div>
+
                             <!-- Preview QRIS -->
                             <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col items-center justify-center">
-                                <span class="text-[11px] font-semibold text-slate-500 mb-2">Preview QRIS Aktif:</span>
+                                <span class="text-[11px] font-semibold text-slate-500 mb-2">Preview QRIS Statis Tersimpan:</span>
                                 <img id="setting-qris-preview" src="" alt="Preview QRIS Kadrida Cell" class="w-44 h-44 object-contain rounded-xl bg-white p-2 border border-slate-200 shadow-sm">
                             </div>
 
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1">Informasi Rekening Transfer / E-Wallet</label>
-                                <textarea id="setting-bank-info" rows="3" placeholder="Contoh: DANA / GoPay: 087841962805 a.n. KADRIDA CELL&#10;BRI: 1234-01-000123-50-1 a.n. KADRIDA CELL"
+                                <textarea id="setting-bank-info" rows="3" placeholder="Contoh: DANA / GoPay: 087841962805 a.n. KADRIDA CELL
+BRI: 1234-01-000123-50-1 a.n. KADRIDA CELL"
                                           class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
                             </div>
 
@@ -549,12 +574,14 @@ CREATE TABLE IF NOT EXISTS transactions (
 CREATE TABLE IF NOT EXISTS store_settings (
   id INTEGER PRIMARY KEY DEFAULT 1,
   qris_image TEXT,
+  qris_payload TEXT,
   bank_info TEXT,
   admin_password TEXT DEFAULT 'kadrida123',
   store_logo TEXT,
   favicon_logo TEXT
 );
 
+ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS qris_payload TEXT;
 ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS store_logo TEXT;
 ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS favicon_logo TEXT;
 
@@ -671,7 +698,11 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                         <p class="text-xs font-bold text-slate-700">Scan QRIS KADRIDA CELL di bawah ini:</p>
                         <div class="bg-white p-2.5 rounded-2xl inline-block border border-slate-200 shadow-sm">
                             <img id="checkout-qris-img" src="" alt="QRIS Kadrida Cell" class="w-52 h-52 object-contain mx-auto">
+                            <div id="checkout-dynamic-qris" class="hidden w-52 h-52 flex items-center justify-center mx-auto"></div>
                         </div>
+                        <p id="checkout-qris-nominal-badge" class="hidden text-xs font-extrabold text-blue-700 bg-blue-50 border border-blue-200 rounded-lg py-1 px-2.5 inline-block">
+                            Nominal Otomatis: Rp0
+                        </p>
                         <p class="text-[11px] text-slate-500">Mendukung DANA, OVO, GoPay, ShopeePay, LinkAja, & Mobile Banking</p>
                     </div>
 
@@ -903,6 +934,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             transactions: [],
             settings: {
                 qris_image: DEFAULT_QRIS_SVG,
+                qris_payload: "",
                 bank_info: "DANA / GoPay / OVO: 087841962805 (a.n. KADRIDA CELL)\nTransfer Bank: Hubungi Admin 087841962805",
                 admin_password: "kadrida123",
                 store_logo: "",
@@ -916,8 +948,133 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             currentFilter: 'all',
             selectedPackage: null,
             lastTransaction: null,
-            pendingPollTimer: null
+            pendingPollTimer: null,
+            adminRefreshTimer: null,
+            knownPendingTxIds: null
         };
+
+        // ==================== QRIS STATIS KE DINAMIS (SESUAI NOMINAL) ====================
+        function calcCRC16CCITT(str) {
+            let crc = 0xFFFF;
+            for (let i = 0; i < str.length; i++) {
+                crc ^= str.charCodeAt(i) << 8;
+                for (let j = 0; j < 8; j++) {
+                    if ((crc & 0x8000) !== 0) {
+                        crc = (crc << 1) ^ 0x1021;
+                    } else {
+                        crc <<= 1;
+                    }
+                }
+            }
+            return (crc & 0xFFFF).toString(16).toUpperCase().padStart(4, '0');
+        }
+
+        function buildDynamicQrisPayload(staticPayload, amount) {
+            if (!staticPayload || typeof staticPayload !== 'string') return null;
+            const raw = staticPayload.trim();
+            if (!raw.startsWith('000201')) return null;
+
+            // Hapus CRC lama (tag 6304XXXX) di bagian akhir jika ada
+            let body = raw;
+            const crcIdx = body.lastIndexOf('6304');
+            if (crcIdx !== -1 && crcIdx >= body.length - 8) {
+                body = body.slice(0, crcIdx);
+            }
+
+            // Parse tag TLV EMVCo tingkat atas
+            let idx = 0;
+            const tags = [];
+            while (idx + 4 <= body.length) {
+                const tag = body.slice(idx, idx + 2);
+                const len = parseInt(body.slice(idx + 2, idx + 4), 10);
+                if (isNaN(len) || idx + 4 + len > body.length) break;
+                const val = body.slice(idx + 4, idx + 4 + len);
+                tags.push({ tag, val });
+                idx += 4 + len;
+            }
+
+            if (tags.length === 0) return null;
+
+            // Ubah tag 01 (Point of Initiation Method) dari 11 (Statis) ke 12 (Dinamis)
+            let hasTag01 = false;
+            const filteredTags = tags.filter(t => t.tag !== '54' && t.tag !== '63').map(t => {
+                if (t.tag === '01') {
+                    hasTag01 = true;
+                    return { tag: '01', val: '12' };
+                }
+                return t;
+            });
+
+            if (!hasTag01) {
+                filteredTags.splice(1, 0, { tag: '01', val: '12' });
+            }
+
+            // Tambahkan tag 54 (Transaction Amount) sebelum tag 58 (Country Code)
+            const amountStr = String(Math.round(Number(amount || 0)));
+            const tag54 = { tag: '54', val: amountStr };
+            const idx58 = filteredTags.findIndex(t => t.tag === '58');
+            if (idx58 !== -1) {
+                filteredTags.splice(idx58, 0, tag54);
+            } else {
+                filteredTags.push(tag54);
+            }
+
+            const rebuiltBody = filteredTags
+                .map(t => `${t.tag}${String(t.val.length).padStart(2, '0')}${t.val}`)
+                .join('') + '6304';
+
+            const crc = calcCRC16CCITT(rebuiltBody);
+            return rebuiltBody + crc;
+        }
+
+        function decodeQrFromImageElement(imgEl) {
+            try {
+                if (typeof jsQR === 'undefined') return null;
+                const canvas = document.createElement('canvas');
+                const w = imgEl.naturalWidth || imgEl.width;
+                const h = imgEl.naturalHeight || imgEl.height;
+                if (!w || !h) return null;
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(imgEl, 0, 0, w, h);
+                const imgData = ctx.getImageData(0, 0, w, h);
+                const code = jsQR(imgData.data, w, h);
+                return code && code.data ? code.data.trim() : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function renderCheckoutQrisCode(amount) {
+            const imgEl = document.getElementById('checkout-qris-img');
+            const dynBox = document.getElementById('checkout-dynamic-qris');
+            const nominalBadge = document.getElementById('checkout-qris-nominal-badge');
+
+            const dynamicPayload = buildDynamicQrisPayload(appState.settings.qris_payload, amount);
+
+            if (dynamicPayload && typeof QRCode !== 'undefined') {
+                imgEl.classList.add('hidden');
+                dynBox.classList.remove('hidden');
+                dynBox.innerHTML = '';
+                new QRCode(dynBox, {
+                    text: dynamicPayload,
+                    width: 204,
+                    height: 204,
+                    colorDark: '#0f172a',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+                nominalBadge.textContent = `QRIS Otomatis Nominal: ${formatRupiah(amount)}`;
+                nominalBadge.classList.remove('hidden');
+            } else {
+                dynBox.classList.add('hidden');
+                dynBox.innerHTML = '';
+                imgEl.classList.remove('hidden');
+                imgEl.src = appState.settings.qris_image || DEFAULT_QRIS_SVG;
+                nominalBadge.classList.add('hidden');
+            }
+        }
 
         // ==================== TIMEZONE UTC+08:00 HELPERS ====================
         function getNowUtc8ISO() {
@@ -1079,6 +1236,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             if (setRes.data) {
                 appState.settings = {
                     qris_image: setRes.data.qris_image || appState.settings.qris_image,
+                    qris_payload: setRes.data.qris_payload || appState.settings.qris_payload || '',
                     bank_info: setRes.data.bank_info || appState.settings.bank_info,
                     admin_password: setRes.data.admin_password || 'kadrida123',
                     store_logo: setRes.data.store_logo || '',
@@ -1273,7 +1431,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
 
             if (method === 'QRIS Instan') {
                 document.getElementById('payment-qris-box').classList.remove('hidden');
-                document.getElementById('checkout-qris-img').src = appState.settings.qris_image || DEFAULT_QRIS_SVG;
+                renderCheckoutQrisCode(appState.selectedPackage.price);
             } else if (method === 'Transfer / E-Wallet') {
                 document.getElementById('payment-transfer-box').classList.remove('hidden');
                 document.getElementById('checkout-bank-details').textContent = appState.settings.bank_info;
@@ -1347,7 +1505,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 document.getElementById('pending-method').textContent = paymentMethod;
 
                 const adminWaText = encodeURIComponent(
-                    `Halo Admin KADRIDA CELL, mohon ACC pesanan voucher WiFi saya:\n\n` +
+                    `Halo Admin KADRIDA CELL, ada pesanan voucher WiFi baru masuk:\n\n` +
                     `ID Pesanan: *${txId}*\n` +
                     `Nama: ${customerName}\n` +
                     `No WA: ${customerWa}\n` +
@@ -1355,12 +1513,16 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                     `Nominal: ${formatRupiah(pkg.price)}\n` +
                     `Metode: ${paymentMethod}\n` +
                     `Waktu: ${formatDateTime(nowUtc8)} WITA\n\n` +
-                    `Terima kasih.`
+                    `Mohon ACC pesanan ini. Terima kasih.`
                 );
-                document.getElementById('btn-notify-admin-wa').href = `https://wa.me/6287841962805?text=${adminWaText}`;
+                const adminWaUrl = `https://wa.me/6287841962805?text=${adminWaText}`;
+                document.getElementById('btn-notify-admin-wa').href = adminWaUrl;
+
+                // Langsung arahkan/buka pesan masuk ke chat WhatsApp Admin (tanpa nada dering)
+                window.open(adminWaUrl, '_blank', 'noopener,noreferrer');
 
                 startPendingOrderPolling(txId);
-                showToast('Pesanan dikirim! Menunggu persetujuan admin.', 'info');
+                showToast('Pesanan dikirim ke WhatsApp Admin! Menunggu persetujuan.', 'info');
             } catch (err) {
                 showToast(err.message || 'Terjadi kesalahan saat mengirim pesanan.', 'error');
             } finally {
@@ -1374,7 +1536,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             stopPendingPolling();
             appState.pendingPollTimer = setInterval(() => {
                 checkPendingOrderStatusNow(true, txId);
-            }, 4000);
+            }, 3000);
         }
 
         async function checkPendingOrderStatusNow(isAuto = false, targetTxId = null) {
@@ -1518,7 +1680,23 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             }).join('');
         }
 
-        // ==================== 7. NAVIGASI & LOGIN ADMIN ====================
+        // ==================== 7. NAVIGASI, AUTO-REFRESH 3 DETIK & LOGIN ADMIN ====================
+        function startAdminAutoRefresh() {
+            stopAdminAutoRefresh();
+            appState.adminRefreshTimer = setInterval(() => {
+                if (appState.isAdminLoggedIn && !document.getElementById('view-admin').classList.contains('hidden')) {
+                    refreshAdminData(true);
+                }
+            }, 3000);
+        }
+
+        function stopAdminAutoRefresh() {
+            if (appState.adminRefreshTimer) {
+                clearInterval(appState.adminRefreshTimer);
+                appState.adminRefreshTimer = null;
+            }
+        }
+
         function handleAdminNavClick() {
             if (appState.isAdminLoggedIn) {
                 switchMainView('admin');
@@ -1549,7 +1727,9 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         }
 
         function logoutAdmin() {
+            stopAdminAutoRefresh();
             appState.isAdminLoggedIn = false;
+            appState.knownPendingTxIds = null;
             sessionStorage.removeItem('kadrida_admin_auth');
             updateAdminNavUI();
             switchMainView('store');
@@ -1561,24 +1741,42 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             label.textContent = appState.isAdminLoggedIn ? 'Dashboard' : 'Admin';
         }
 
-        async function refreshAdminData() {
+        async function refreshAdminData(isSilent = false) {
             if (appState.isConnectedSupabase && appState.supabaseClient) {
                 await syncAllFromSupabase();
             } else {
                 loadFromLocalStorage();
             }
+
+            // Cek apakah ada pesanan baru masuk (notifikasi visual tanpa nada dering)
+            const currentPending = appState.transactions.filter(t => t.status === 'menunggu_persetujuan');
+            const currentPendingIds = new Set(currentPending.map(t => t.id));
+
+            if (appState.knownPendingTxIds !== null) {
+                const newlyArrived = currentPending.filter(t => !appState.knownPendingTxIds.has(t.id));
+                if (newlyArrived.length > 0) {
+                    const latest = newlyArrived[0];
+                    showToast(`Pesanan baru masuk: ${latest.customer_name} - ${latest.package_name} (${formatRupiah(latest.amount)})`, 'info');
+                }
+            }
+            appState.knownPendingTxIds = currentPendingIds;
+
             renderAdminDashboard();
             renderAdminVoucherList();
-            showToast('Data terbaru dimuat.', 'info');
+            if (!isSilent) {
+                showToast('Data terbaru dimuat.', 'info');
+            }
         }
 
         function switchMainView(viewName) {
             if (viewName === 'admin') {
                 document.getElementById('view-store').classList.add('hidden');
                 document.getElementById('view-admin').classList.remove('hidden');
-                refreshAdminData();
+                refreshAdminData(true);
                 loadSettingsFormValues();
+                startAdminAutoRefresh();
             } else {
+                stopAdminAutoRefresh();
                 document.getElementById('view-admin').classList.add('hidden');
                 document.getElementById('view-store').classList.remove('hidden');
                 renderStorePackages();
@@ -1955,9 +2153,29 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         }
 
         // ==================== 10. PENGATURAN LOGO, QRIS, TOKO & SUPABASE ====================
+        function updateQrisPayloadBadge() {
+            const payload = document.getElementById('setting-qris-payload').value.trim();
+            appState.settings.qris_payload = payload;
+            const badge = document.getElementById('qris-payload-status');
+            if (!badge) return;
+
+            if (payload && payload.startsWith('000201')) {
+                badge.textContent = 'Aktif (Nominal Otomatis)';
+                badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+            } else if (payload) {
+                badge.textContent = 'Format bukan QRIS EMV';
+                badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700';
+            } else {
+                badge.textContent = 'Belum terdeteksi';
+                badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600';
+            }
+        }
+
         function loadSettingsFormValues() {
             document.getElementById('setting-qris-preview').src = appState.settings.qris_image || DEFAULT_QRIS_SVG;
             document.getElementById('setting-qris-url').value = appState.settings.qris_image.startsWith('data:') ? '' : appState.settings.qris_image;
+            document.getElementById('setting-qris-payload').value = appState.settings.qris_payload || '';
+            updateQrisPayloadBadge();
             document.getElementById('setting-bank-info').value = appState.settings.bank_info || '';
             document.getElementById('setting-admin-pass').value = appState.settings.admin_password || 'kadrida123';
             document.getElementById('setting-sb-url').value = appState.supabaseUrl || '';
@@ -2027,6 +2245,14 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             reader.onload = function(e) {
                 const img = new Image();
                 img.onload = function() {
+                    // Ekstrak payload EMVCo QRIS dari gambar asli sebelum dikompresi
+                    const decodedPayload = decodeQrFromImageElement(img);
+                    if (decodedPayload && decodedPayload.startsWith('000201')) {
+                        appState.settings.qris_payload = decodedPayload;
+                        document.getElementById('setting-qris-payload').value = decodedPayload;
+                        updateQrisPayloadBadge();
+                    }
+
                     const canvas = document.createElement('canvas');
                     const maxDim = 500;
                     let w = img.width;
@@ -2043,7 +2269,12 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
 
                     appState.settings.qris_image = compressedDataUrl;
                     document.getElementById('setting-qris-preview').src = compressedDataUrl;
-                    showToast('Gambar QRIS dimuat. Klik "Simpan Pengaturan" untuk menerapkan.', 'info');
+
+                    if (decodedPayload && decodedPayload.startsWith('000201')) {
+                        showToast('Gambar & kode QRIS otomatis nominal terdeteksi! Klik "Simpan Pengaturan".', 'success');
+                    } else {
+                        showToast('Gambar QRIS dimuat. Klik "Simpan Pengaturan" untuk menerapkan.', 'info');
+                    }
                 };
                 img.src = e.target.result;
             };
@@ -2054,13 +2285,24 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             const url = document.getElementById('setting-qris-url').value.trim();
             if (url) {
                 appState.settings.qris_image = url;
-                document.getElementById('setting-qris-preview').src = url;
+                const prevImg = document.getElementById('setting-qris-preview');
+                prevImg.crossOrigin = 'anonymous';
+                prevImg.onload = function() {
+                    const decoded = decodeQrFromImageElement(prevImg);
+                    if (decoded && decoded.startsWith('000201')) {
+                        appState.settings.qris_payload = decoded;
+                        document.getElementById('setting-qris-payload').value = decoded;
+                        updateQrisPayloadBadge();
+                    }
+                };
+                prevImg.src = url;
             }
         }
 
         async function saveStoreSettings() {
             const bankInfo = document.getElementById('setting-bank-info').value.trim();
             const newPass = document.getElementById('setting-admin-pass').value.trim();
+            const qrisPayload = document.getElementById('setting-qris-payload').value.trim();
 
             if (!newPass) {
                 showToast('Password admin tidak boleh kosong.', 'error');
@@ -2069,12 +2311,14 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
 
             appState.settings.bank_info = bankInfo;
             appState.settings.admin_password = newPass;
+            appState.settings.qris_payload = qrisPayload;
 
             try {
                 if (appState.isConnectedSupabase && appState.supabaseClient) {
                     const { error } = await appState.supabaseClient.from('store_settings').upsert([{
                         id: 1,
                         qris_image: appState.settings.qris_image,
+                        qris_payload: appState.settings.qris_payload || null,
                         bank_info: appState.settings.bank_info,
                         admin_password: appState.settings.admin_password,
                         store_logo: appState.settings.store_logo || null,
