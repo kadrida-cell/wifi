@@ -472,7 +472,12 @@ KDR-2J-8844"
                             <!-- Preview QRIS -->
                             <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col items-center justify-center">
                                 <span class="text-[11px] font-semibold text-slate-500 mb-2">Preview QRIS Statis Tersimpan:</span>
-                                <img id="setting-qris-preview" src="" alt="Preview QRIS Kadrida Cell" class="w-44 h-44 object-contain rounded-xl bg-white p-2 border border-slate-200 shadow-sm">
+                                <img id="setting-qris-preview" src="" alt="Preview QRIS Kadrida Cell" class="hidden w-44 h-44 object-contain rounded-xl bg-white p-2 border border-slate-200 shadow-sm">
+                                <div id="setting-qris-generated-preview" class="hidden w-44 h-44 rounded-xl bg-white p-2 border border-slate-200 shadow-sm flex items-center justify-center"></div>
+                                <div id="setting-qris-empty-msg" class="hidden w-44 h-44 rounded-xl bg-white border border-dashed border-slate-300 flex flex-col items-center justify-center p-3 text-center">
+                                    <i data-lucide="qr-code" class="w-8 h-8 text-slate-300 mb-1"></i>
+                                    <span class="text-[11px] text-slate-400">Belum ada QRIS tersimpan. Upload gambar atau isi data string QRIS.</span>
+                                </div>
                             </div>
 
                             <div>
@@ -1051,6 +1056,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             const emptyBox = document.getElementById('checkout-qris-empty');
             const nominalBadge = document.getElementById('checkout-qris-nominal-badge');
             const dynamicPayload = buildDynamicQrisPayload(appState.settings.qris_payload, amount);
+            const hasValidImg = appState.settings.qris_image && appState.settings.qris_image.trim() !== '' && appState.settings.qris_image !== 'EMPTY';
 
             dynBox.classList.add('hidden');
             dynBox.innerHTML = '';
@@ -1067,9 +1073,16 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 });
                 nominalBadge.textContent = `QRIS Otomatis Nominal: ${formatRupiah(amount)}`;
                 nominalBadge.classList.remove('hidden');
-            } else if (appState.settings.qris_image) {
+            } else if (hasValidImg) {
                 imgEl.src = appState.settings.qris_image;
                 imgEl.classList.remove('hidden');
+            } else if (appState.settings.qris_payload && typeof QRCode !== 'undefined') {
+                dynBox.classList.remove('hidden');
+                new QRCode(dynBox, {
+                    text: appState.settings.qris_payload.trim(), width: 204, height: 204,
+                    colorDark: '#0f172a', colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.M
+                });
             } else {
                 emptyBox.classList.remove('hidden');
             }
@@ -1257,13 +1270,15 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             if (vchRes.data) appState.vouchers = vchRes.data;
             if (txRes.data) appState.transactions = txRes.data;
             if (setRes.data) {
+                const rawQrisImg = (setRes.data.qris_image || '').trim();
+                const cleanQrisImg = (rawQrisImg && rawQrisImg !== 'EMPTY') ? rawQrisImg : '';
                 appState.settings = {
-                    qris_image: setRes.data.qris_image ?? '',
-                    qris_payload: setRes.data.qris_payload || appState.settings.qris_payload || '',
+                    qris_image: cleanQrisImg,
+                    qris_payload: (setRes.data.qris_payload && setRes.data.qris_payload !== 'EMPTY') ? setRes.data.qris_payload : (appState.settings.qris_payload || ''),
                     bank_info: setRes.data.bank_info || appState.settings.bank_info,
                     admin_password: setRes.data.admin_password || 'kadrida123',
-                    store_logo: setRes.data.store_logo || '',
-                    favicon_logo: setRes.data.favicon_logo || ''
+                    store_logo: (setRes.data.store_logo && setRes.data.store_logo !== 'EMPTY') ? setRes.data.store_logo : '',
+                    favicon_logo: (setRes.data.favicon_logo && setRes.data.favicon_logo !== 'EMPTY') ? setRes.data.favicon_logo : ''
                 };
                 saveToLocalStorage();
                 applyBrandAssets();
@@ -1541,11 +1556,8 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 const adminWaUrl = `https://wa.me/6287841962805?text=${adminWaText}`;
                 document.getElementById('btn-notify-admin-wa').href = adminWaUrl;
 
-                // Langsung arahkan/buka pesan masuk ke chat WhatsApp Admin (tanpa nada dering)
-                window.open(adminWaUrl, '_blank', 'noopener,noreferrer');
-
                 startPendingOrderPolling(txId);
-                showToast('Pesanan dikirim ke WhatsApp Admin! Menunggu persetujuan.', 'info');
+                showToast('Pesanan berhasil dikirim! Menunggu persetujuan admin.', 'info');
             } catch (err) {
                 showToast(err.message || 'Terjadi kesalahan saat mengirim pesanan.', 'error');
             } finally {
@@ -2287,6 +2299,39 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         }
 
         // ==================== 10. PENGATURAN LOGO, QRIS, TOKO & SUPABASE ====================
+        function renderAdminQrisPreview() {
+            const imgPrev = document.getElementById('setting-qris-preview');
+            const genPrev = document.getElementById('setting-qris-generated-preview');
+            const emptyMsg = document.getElementById('setting-qris-empty-msg');
+            if (!imgPrev || !genPrev || !emptyMsg) return;
+
+            const rawImg = (appState.settings.qris_image || '').trim();
+            const hasValidImg = rawImg !== '' && rawImg !== 'EMPTY';
+            const payload = (appState.settings.qris_payload || '').trim();
+
+            imgPrev.classList.add('hidden');
+            genPrev.classList.add('hidden');
+            genPrev.innerHTML = '';
+            emptyMsg.classList.add('hidden');
+
+            if (hasValidImg) {
+                imgPrev.src = rawImg;
+                imgPrev.classList.remove('hidden');
+            } else if (payload && typeof QRCode !== 'undefined') {
+                genPrev.classList.remove('hidden');
+                new QRCode(genPrev, {
+                    text: payload,
+                    width: 156,
+                    height: 156,
+                    colorDark: '#0f172a',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            } else {
+                emptyMsg.classList.remove('hidden');
+            }
+        }
+
         function updateQrisPayloadBadge() {
             const payload = document.getElementById('setting-qris-payload').value.trim();
             appState.settings.qris_payload = payload;
@@ -2303,14 +2348,18 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 badge.textContent = 'Belum terdeteksi';
                 badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600';
             }
+            renderAdminQrisPreview();
         }
 
         function loadSettingsFormValues() {
-            document.getElementById('setting-qris-preview').src = appState.settings.qris_image || '';
-            document.getElementById('setting-qris-preview').classList.toggle('hidden', !appState.settings.qris_image);
-            document.getElementById('setting-qris-url').value = (appState.settings.qris_image || '').startsWith('data:') ? '' : appState.settings.qris_image;
+            const rawImg = (appState.settings.qris_image || '').trim();
+            const cleanImg = (rawImg && rawImg !== 'EMPTY') ? rawImg : '';
+            appState.settings.qris_image = cleanImg;
+
+            document.getElementById('setting-qris-url').value = cleanImg.startsWith('data:') ? '' : cleanImg;
             document.getElementById('setting-qris-payload').value = appState.settings.qris_payload || '';
             updateQrisPayloadBadge();
+            renderAdminQrisPreview();
             document.getElementById('setting-bank-info').value = appState.settings.bank_info || '';
             document.getElementById('setting-admin-pass').value = appState.settings.admin_password || 'kadrida123';
             document.getElementById('setting-sb-url').value = appState.supabaseUrl || '';
@@ -2403,8 +2452,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                     const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
 
                     appState.settings.qris_image = compressedDataUrl;
-                    document.getElementById('setting-qris-preview').src = compressedDataUrl;
-                    document.getElementById('setting-qris-preview').classList.remove('hidden');
+                    renderAdminQrisPreview();
 
                     if (decodedPayload && decodedPayload.startsWith('000201')) {
                         showToast('Gambar & kode QRIS otomatis nominal terdeteksi! Klik "Simpan Pengaturan".', 'success');
@@ -2439,12 +2487,35 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         function resetQrisSettings() {
             appState.settings.qris_image = '';
             appState.settings.qris_payload = '';
+            const fileInput = document.getElementById('qris-file-input');
+            if (fileInput) fileInput.value = '';
             document.getElementById('setting-qris-url').value = '';
             document.getElementById('setting-qris-payload').value = '';
-            document.getElementById('setting-qris-preview').src = '';
-            document.getElementById('setting-qris-preview').classList.add('hidden');
             updateQrisPayloadBadge();
+            renderAdminQrisPreview();
             showToast('QRIS dikosongkan. Upload gambar atau masukkan URL, lalu Simpan Pengaturan.', 'info');
+        }
+
+        function generateQrDataUrlFromText(text) {
+            try {
+                const tempDiv = document.createElement('div');
+                tempDiv.style.display = 'none';
+                document.body.appendChild(tempDiv);
+                new QRCode(tempDiv, {
+                    text: text,
+                    width: 320,
+                    height: 320,
+                    colorDark: '#0f172a',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+                const canvas = tempDiv.querySelector('canvas');
+                const dataUrl = canvas ? canvas.toDataURL('image/png') : '';
+                document.body.removeChild(tempDiv);
+                return dataUrl;
+            } catch (_) {
+                return '';
+            }
         }
 
         async function saveStoreSettings() {
@@ -2461,11 +2532,21 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             appState.settings.admin_password = newPass;
             appState.settings.qris_payload = qrisPayload;
 
+            // Jika qris_image kosong ('EMPTY') tetapi qris_payload terisi, buat gambar QR otomatis agar qris_image terisi & preview selalu muncul
+            if ((!appState.settings.qris_image || appState.settings.qris_image === 'EMPTY') && qrisPayload) {
+                const generatedImg = generateQrDataUrlFromText(qrisPayload);
+                if (generatedImg) {
+                    appState.settings.qris_image = generatedImg;
+                }
+            }
+
+            renderAdminQrisPreview();
+
             try {
                 if (appState.isConnectedSupabase && appState.supabaseClient) {
                     const { error } = await appState.supabaseClient.from('store_settings').upsert([{
                         id: 1,
-                        qris_image: appState.settings.qris_image,
+                        qris_image: appState.settings.qris_image || null,
                         qris_payload: appState.settings.qris_payload || null,
                         bank_info: appState.settings.bank_info,
                         admin_password: appState.settings.admin_password,
