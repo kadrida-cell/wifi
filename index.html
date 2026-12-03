@@ -133,17 +133,9 @@
                 </a>
                 <button id="btn-nav-admin" onclick="handleAdminNavClick()"
                         class="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors shrink-0 whitespace-nowrap">
-                    <i data-lucide="shield-check" class="w-4 h-4 text-blue-400 shrink-0"></i>
+                    <i id="nav-admin-icon" data-lucide="shield-check" class="w-4 h-4 text-blue-400 shrink-0"></i>
                     <span id="nav-admin-label">Admin</span>
                 </button>
-                <div id="admin-header-actions" class="hidden items-center gap-2 shrink-0">
-                    <button onclick="switchMainView('store')" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5">
-                        <i data-lucide="store" class="w-4 h-4"></i> Lihat Toko
-                    </button>
-                    <button onclick="logoutAdmin()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold inline-flex items-center gap-1.5">
-                        <i data-lucide="log-out" class="w-4 h-4"></i> Keluar
-                    </button>
-                </div>
             </div>
         </div>
     </header>
@@ -242,6 +234,7 @@
                     </div>
                     <p class="text-xs text-slate-500 mt-1">Kelola stok voucher kertas reseller, persetujuan pesanan, dan pengaturan QRIS.</p>
                 </div>
+
             </div>
 
             <!-- Admin Navigation Tabs -->
@@ -2094,10 +2087,29 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         function updateAdminNavUI() {
             const isValid = Boolean(getValidAdminSession());
             appState.isAdminLoggedIn = isValid;
+            const adminView = document.getElementById('view-admin');
+            const isAdminViewActive = Boolean(adminView && !adminView.classList.contains('hidden'));
+            const navButton = document.getElementById('btn-nav-admin');
+            const navIcon = document.getElementById('nav-admin-icon');
             const label = document.getElementById('nav-admin-label');
-            if (label) {
-                label.textContent = isValid ? 'Dashboard' : 'Admin';
+
+            if (navButton) {
+                navButton.onclick = isValid && isAdminViewActive ? logoutAdmin : handleAdminNavClick;
+                navButton.className = isValid && isAdminViewActive
+                    ? 'inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-sm font-semibold shadow-sm transition-colors shrink-0 whitespace-nowrap'
+                    : 'inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors shrink-0 whitespace-nowrap';
             }
+            if (navIcon) {
+                navIcon.setAttribute('data-lucide', isValid && isAdminViewActive ? 'log-out' : 'shield-check');
+                navIcon.className = isValid && isAdminViewActive
+                    ? 'w-4 h-4 shrink-0'
+                    : 'w-4 h-4 text-blue-400 shrink-0';
+            }
+            if (label) {
+                label.textContent = isValid && isAdminViewActive ? 'Keluar' : (isValid ? 'Dashboard' : 'Admin');
+            }
+            if (window.lucide) lucide.createIcons();
+
             const tokenBadge = document.getElementById('admin-session-badge');
             if (tokenBadge && isValid && appState.adminSessionToken) {
                 const shortTok = appState.adminSessionToken.slice(-8).toUpperCase();
@@ -2137,8 +2149,6 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
 
         function switchMainView(viewName) {
             const waAdminBtn = document.getElementById('header-wa-admin-btn');
-            const adminNavBtn = document.getElementById('btn-nav-admin');
-            const adminHeaderActions = document.getElementById('admin-header-actions');
             if (viewName === 'admin') {
                 if (!ensureAdminAuthenticated()) {
                     document.getElementById('modal-admin-login').classList.remove('hidden');
@@ -2150,11 +2160,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 document.getElementById('view-store').classList.add('hidden');
                 document.getElementById('view-admin').classList.remove('hidden');
                 if (waAdminBtn) waAdminBtn.classList.add('hidden');
-                if (adminNavBtn) adminNavBtn.classList.add('hidden');
-                if (adminHeaderActions) {
-                    adminHeaderActions.classList.remove('hidden');
-                    adminHeaderActions.classList.add('flex');
-                }
+                updateAdminNavUI();
                 refreshAdminData(true);
                 loadSettingsFormValues();
                 startAdminAutoRefresh();
@@ -2163,11 +2169,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 document.getElementById('view-admin').classList.add('hidden');
                 document.getElementById('view-store').classList.remove('hidden');
                 if (waAdminBtn) waAdminBtn.classList.remove('hidden');
-                if (adminNavBtn) adminNavBtn.classList.remove('hidden');
-                if (adminHeaderActions) {
-                    adminHeaderActions.classList.add('hidden');
-                    adminHeaderActions.classList.remove('flex');
-                }
+                updateAdminNavUI();
                 renderStorePackages();
                 startStoreAutoRefresh();
             }
