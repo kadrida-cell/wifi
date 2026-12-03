@@ -2916,6 +2916,86 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             }
         });
 
+        // Kunci scroll halaman belakang selama pop-up/modal terbuka.
+        // Scroll di dalam isi modal tetap dapat digunakan.
+        (function setupModalBackgroundScrollLock() {
+            const modalIds = [
+                'modal-checkout',
+                'modal-lookup',
+                'modal-admin-login',
+                'modal-lookup-voucher-detail'
+            ];
+            let savedScrollY = 0;
+            let isScrollLocked = false;
+            let previousBodyStyles = null;
+            let previousHtmlOverflow = '';
+
+            function hasVisibleModal() {
+                return modalIds.some((id) => {
+                    const modal = document.getElementById(id);
+                    return modal && !modal.classList.contains('hidden');
+                });
+            }
+
+            function lockBackgroundScroll() {
+                if (isScrollLocked) return;
+                isScrollLocked = true;
+                savedScrollY = window.scrollY || window.pageYOffset || 0;
+
+                previousBodyStyles = {
+                    position: document.body.style.position,
+                    top: document.body.style.top,
+                    left: document.body.style.left,
+                    right: document.body.style.right,
+                    width: document.body.style.width,
+                    overflow: document.body.style.overflow
+                };
+                previousHtmlOverflow = document.documentElement.style.overflow;
+
+                document.documentElement.style.overflow = 'hidden';
+                document.body.style.position = 'fixed';
+                document.body.style.top = `-${savedScrollY}px`;
+                document.body.style.left = '0';
+                document.body.style.right = '0';
+                document.body.style.width = '100%';
+                document.body.style.overflow = 'hidden';
+            }
+
+            function unlockBackgroundScroll() {
+                if (!isScrollLocked) return;
+                isScrollLocked = false;
+
+                document.documentElement.style.overflow = previousHtmlOverflow;
+                Object.assign(document.body.style, previousBodyStyles || {});
+                window.scrollTo(0, savedScrollY);
+                previousBodyStyles = null;
+            }
+
+            function syncModalScrollLock() {
+                if (hasVisibleModal()) lockBackgroundScroll();
+                else unlockBackgroundScroll();
+            }
+
+            function observeModalVisibility() {
+                modalIds.forEach((id) => {
+                    const modal = document.getElementById(id);
+                    if (!modal) return;
+                    const observer = new MutationObserver(syncModalScrollLock);
+                    observer.observe(modal, {
+                        attributes: true,
+                        attributeFilter: ['class']
+                    });
+                });
+                syncModalScrollLock();
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', observeModalVisibility, { once: true });
+            } else {
+                observeModalVisibility();
+            }
+        })();
+
         // Jalankan Aplikasi saat DOM siap
         window.addEventListener('DOMContentLoaded', initApp);
     </script>
