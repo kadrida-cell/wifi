@@ -1006,6 +1006,18 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         const STORE_AUTO_REFRESH_MS = 1000;
         const ADMIN_AUTO_REFRESH_MS = 500;
 
+        // Daftar paket bawaan toko (dibutuhkan oleh state, sinkronisasi, dan stok voucher).
+        const DEFAULT_PACKAGES = [
+            { id: 'pkg-1', name: 'Paket 1', duration: '2 Jam', price: 1000, category: 'jam', badge: 'Hemat Kilat' },
+            { id: 'pkg-2', name: 'Paket 2', duration: '6 Jam', price: 2000, category: 'jam', badge: 'Populer' },
+            { id: 'pkg-3', name: 'Paket 3', duration: '12 Jam', price: 3000, category: 'jam', badge: 'Puas Seharian' },
+            { id: 'pkg-4', name: 'Paket 4', duration: '1 Hari', price: 5000, category: 'harian', badge: '24 Jam Full' },
+            { id: 'pkg-5', name: 'Paket 5', duration: '7 Hari', price: 20000, category: 'harian', badge: 'Mingguan' },
+            { id: 'pkg-6', name: 'Paket 6', duration: '15 Hari', price: 35000, category: 'harian', badge: 'Setengah Bulan' },
+            { id: 'pkg-7', name: 'Paket 7', duration: '1 Bulan', price: 65000, category: 'bulanan', badge: 'Bulanan' },
+            { id: 'pkg-8', name: 'Paket Family', duration: '1 Bulan', price: 135000, category: 'bulanan', badge: 'Multi Perangkat' }
+        ];
+
         function getDeviceId() {
             let id = localStorage.getItem(ADMIN_DEVICE_STORAGE_KEY);
             if (!id) {
