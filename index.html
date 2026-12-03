@@ -594,7 +594,7 @@ BRI: 1234-01-000123-50-1 a.n. KADRIDA CELL"
                         <!-- SQL Setup Helper -->
                         <div class="pt-2 border-t border-slate-100 space-y-2">
                             <div class="flex items-center justify-between">
-                                <span class="text-xs font-bold text-slate-700">Skema SQL Supabase (Timezone UTC+08:00):</span>
+                                <span class="text-xs font-bold text-slate-700">Skema SQL Supabase + Realtime (Timezone UTC+08:00):</span>
                                 <button onclick="copySqlSchema()" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-semibold hover:bg-slate-800 inline-flex items-center gap-1">
                                     <i data-lucide="copy" class="w-3 h-3"></i> Salin SQL
                                 </button>
@@ -645,10 +645,78 @@ ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS qris_payload TEXT;
 ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS store_logo TEXT;
 ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS favicon_logo TEXT;
 
-ALTER TABLE packages DISABLE ROW LEVEL SECURITY;
-ALTER TABLE vouchers DISABLE ROW LEVEL SECURITY;
-ALTER TABLE transactions DISABLE ROW LEVEL SECURITY;
-ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
+-- Ringkasan stok publik: hanya jumlah voucher tersedia per paket, tanpa kode voucher.
+CREATE OR REPLACE FUNCTION public.kadrida_get_public_stock_summary()
+RETURNS TABLE(package_id TEXT, available_count BIGINT)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT v.package_id, COUNT(*)::BIGINT
+  FROM public.vouchers AS v
+  WHERE v.status = 'tersedia'
+  GROUP BY v.package_id;
+$$;
+REVOKE ALL ON FUNCTION public.kadrida_get_public_stock_summary() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.kadrida_get_public_stock_summary() TO anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.kadrida_realtime_is_ready()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT COUNT(*) = 4
+  FROM pg_catalog.pg_trigger AS t
+  JOIN pg_catalog.pg_class AS c ON c.oid = t.tgrelid
+  JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public'
+    AND t.tgname IN ('kadrida_packages_notify_change','kadrida_vouchers_notify_change','kadrida_transactions_notify_change','kadrida_store_settings_notify_change')
+    AND NOT t.tgisinternal;
+$$;
+REVOKE ALL ON FUNCTION public.kadrida_realtime_is_ready() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.kadrida_realtime_is_ready() TO anon, authenticated;
+
+-- Realtime ringan: satu notifikasi per pernyataan SQL, tanpa mengirim isi baris.
+-- Payload hanya berisi nama tabel agar data transaksi/kode voucher tidak bocor melalui channel.
+CREATE OR REPLACE FUNCTION public.kadrida_notify_data_change()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  PERFORM realtime.send(
+    jsonb_build_object('table', TG_TABLE_NAME),
+    'data_changed',
+    'kadrida-store-events',
+    false
+  );
+  RETURN NULL;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.kadrida_notify_data_change() FROM PUBLIC;
+
+DROP TRIGGER IF EXISTS kadrida_packages_notify_change ON public.packages;
+CREATE TRIGGER kadrida_packages_notify_change AFTER INSERT OR UPDATE OR DELETE ON public.packages
+FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
+
+DROP TRIGGER IF EXISTS kadrida_vouchers_notify_change ON public.vouchers;
+CREATE TRIGGER kadrida_vouchers_notify_change AFTER INSERT OR UPDATE OR DELETE ON public.vouchers
+FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
+
+DROP TRIGGER IF EXISTS kadrida_transactions_notify_change ON public.transactions;
+CREATE TRIGGER kadrida_transactions_notify_change AFTER INSERT OR UPDATE OR DELETE ON public.transactions
+FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
+
+DROP TRIGGER IF EXISTS kadrida_store_settings_notify_change ON public.store_settings;
+CREATE TRIGGER kadrida_store_settings_notify_change AFTER INSERT OR UPDATE OR DELETE ON public.store_settings
+FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
+
+-- RLS tidak diubah oleh migrasi ini. Pertahankan kebijakan keamanan yang sudah dikonfigurasi.</pre>
                         </div>
                     </div>
                 </div>
@@ -1045,8 +1113,9 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         const ADMIN_SESSION_STORAGE_KEY = 'kadrida_admin_secure_session';
         const ADMIN_DEVICE_STORAGE_KEY = 'kadrida_admin_device_id';
         const ADMIN_HEARTBEAT_MS = 30000;
-        const STORE_AUTO_REFRESH_MS = 1000;
-        const ADMIN_AUTO_REFRESH_MS = 500;
+        const STORE_AUTO_REFRESH_MS = 300000; // Fallback 5 menit jika Realtime terputus
+        const ADMIN_AUTO_REFRESH_MS = 180000; // Fallback 3 menit jika Realtime terputus
+        const PENDING_ORDER_FALLBACK_MS = 60000; // Pemeriksaan cadangan 60 detik; Realtime tetap memperbarui lebih cepat
 
         // Daftar paket bawaan toko (dibutuhkan oleh state, sinkronisasi, dan stok voucher).
         const DEFAULT_PACKAGES = [
@@ -1224,7 +1293,15 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             storeRefreshTimer: null,
             adminRefreshTimer: null,
             isStoreSyncing: false,
-            knownPendingTxIds: null
+            knownPendingTxIds: null,
+            realtimeChannel: null,
+            realtimeConnected: false,
+            realtimeRefreshTimers: {},
+            lastSettingsSyncAt: 0,
+            lastPublicSettingsSyncAt: 0,
+            lastStoreSyncAt: 0,
+            storeVoucherCounts: null,
+            lookupTransactions: []
         };
 
         // ==================== QRIS STATIS KE DINAMIS (SESUAI NOMINAL) ====================
@@ -1577,6 +1654,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         }
 
         function loadFromLocalStorage() {
+            appState.storeVoucherCounts = null;
             appState.packages = [...DEFAULT_PACKAGES];
             appState.vouchers = JSON.parse(localStorage.getItem('kadrida_vouchers') || '[]');
             appState.transactions = JSON.parse(localStorage.getItem('kadrida_transactions') || '[]');
@@ -1595,8 +1673,9 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         async function connectToSupabase(url, key, showNotif = true) {
             updateDbStatusBadge('connecting');
             try {
+                unsubscribeFromKadridaRealtime();
                 const client = window.supabase.createClient(url, key);
-                const { data: pkgData, error: pkgError } = await client.from('packages').select('*');
+                const { data: pkgData, error: pkgError } = await client.from('packages').select('id');
                 if (pkgError) throw pkgError;
 
                 appState.supabaseClient = client;
@@ -1604,15 +1683,21 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 updateDbStatusBadge('online');
 
                 if (!pkgData || pkgData.length === 0) {
-                    await client.from('packages').upsert(DEFAULT_PACKAGES.map(({ id, name, duration, price, category }) => ({ id, name, duration, price, category })));
+                    const { error: seedError } = await client.from('packages').upsert(
+                        DEFAULT_PACKAGES.map(({ id, name, duration, price, category }) => ({ id, name, duration, price, category }))
+                    );
+                    if (seedError) throw seedError;
                 }
 
-                await syncAllFromSupabase();
+                // Halaman toko hanya mengambil data ringan yang dibutuhkan pelanggan.
+                await syncStoreFromSupabase({ forceSettings: true });
+                subscribeToKadridaRealtime();
                 applyBrandAssets();
                 if (showNotif) showToast('Terhubung ke database Supabase.com!', 'success');
             } catch (err) {
                 console.error('Supabase connection fallback:', err);
                 appState.isConnectedSupabase = false;
+                unsubscribeFromKadridaRealtime();
                 loadFromLocalStorage();
                 applyBrandAssets();
                 updateDbStatusBadge('local');
@@ -1620,45 +1705,233 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             }
         }
 
-        async function syncAllFromSupabase() {
-            if (!appState.isConnectedSupabase || !appState.supabaseClient) return;
-            const sb = appState.supabaseClient;
+        function mapPackageRows(rows) {
+            return (rows || []).map(p => {
+                const def = DEFAULT_PACKAGES.find(d => d.id === p.id);
+                return { ...p, badge: def ? def.badge : 'WiFi Hotspot' };
+            });
+        }
 
-            const [pkgRes, vchRes, txRes, setRes] = await Promise.all([
-                sb.from('packages').select('*').order('price', { ascending: true }),
-                sb.from('vouchers').select('*').order('created_at', { ascending: false }),
-                sb.from('transactions').select('*').order('created_at', { ascending: false }),
-                sb.from('store_settings').select('*').eq('id', 1).maybeSingle()
-            ]);
+        async function syncPackagesFromSupabase() {
+            const { data, error } = await appState.supabaseClient
+                .from('packages').select('id,name,duration,price,category').order('price', { ascending: true });
+            if (error) throw error;
+            if (data && data.length) appState.packages = mapPackageRows(data);
+        }
 
-            if (pkgRes.data && pkgRes.data.length > 0) {
-                appState.packages = pkgRes.data.map(p => {
-                    const def = DEFAULT_PACKAGES.find(d => d.id === p.id);
-                    return { ...p, badge: def ? def.badge : 'WiFi Hotspot' };
-                });
+        // Untuk halaman pelanggan cukup mengambil pasangan package_id/status, bukan kode voucher dan metadata lengkap.
+        async function syncVoucherStockFromSupabase() {
+            // RPC mengembalikan agregat stok per paket, bukan setiap kode voucher.
+            const { data, error } = await appState.supabaseClient.rpc('kadrida_get_public_stock_summary');
+            if (!error && Array.isArray(data)) {
+                appState.storeVoucherCounts = Object.fromEntries(
+                    data.map(row => [row.package_id, Number(row.available_count || 0)])
+                );
+                return;
             }
-            if (vchRes.data) appState.vouchers = vchRes.data;
-            if (txRes.data) appState.transactions = txRes.data;
-            if (setRes.data) {
+            // Fallback kompatibilitas jika SQL RPC belum dipasang; hanya kolom minimum yang diambil.
+            console.warn('RPC ringkasan stok belum tersedia; menggunakan query kolom minimum.', error);
+            const fallback = await appState.supabaseClient.from('vouchers').select('package_id,status');
+            if (fallback.error) throw fallback.error;
+            appState.storeVoucherCounts = {};
+            (fallback.data || []).forEach(row => {
+                if (row.status === 'tersedia') appState.storeVoucherCounts[row.package_id] = (appState.storeVoucherCounts[row.package_id] || 0) + 1;
+            });
+        }
+
+        // Data voucher lengkap hanya diambil ketika dashboard admin membutuhkannya.
+        async function syncAdminVouchersFromSupabase() {
+            const { data, error } = await appState.supabaseClient
+                .from('vouchers').select('id,package_id,code,status,created_at,sold_at').order('created_at', { ascending: false });
+            if (error) throw error;
+            appState.vouchers = data || [];
+            appState.storeVoucherCounts = {};
+            appState.vouchers.forEach(row => {
+                if (row.status === 'tersedia') appState.storeVoucherCounts[row.package_id] = (appState.storeVoucherCounts[row.package_id] || 0) + 1;
+            });
+        }
+
+        async function syncAdminTransactionsFromSupabase() {
+            const { data, error } = await appState.supabaseClient
+                .from('transactions').select('id,customer_name,customer_wa,package_id,package_name,amount,payment_method,voucher_code,status,created_at').order('created_at', { ascending: false });
+            if (error) throw error;
+            appState.transactions = data || [];
+        }
+
+        async function syncStoreSettingsFromSupabase(force = false) {
+            const now = Date.now();
+            if (!force && appState.lastSettingsSyncAt && now - appState.lastSettingsSyncAt < 300000) return;
+            const { data, error } = await appState.supabaseClient
+                .from('store_settings').select('id,qris_image,qris_payload,bank_info,store_logo,favicon_logo').eq('id', 1).maybeSingle();
+            if (error) throw error;
+            if (data) {
                 appState.settings = {
-                    qris_image: (setRes.data.qris_image !== null && setRes.data.qris_image !== undefined) ? setRes.data.qris_image : appState.settings.qris_image,
-                    qris_payload: (setRes.data.qris_payload !== null && setRes.data.qris_payload !== undefined) ? setRes.data.qris_payload : (appState.settings.qris_payload || ''),
-                    bank_info: setRes.data.bank_info || appState.settings.bank_info,
-                    store_logo: (setRes.data.store_logo !== null && setRes.data.store_logo !== undefined) ? setRes.data.store_logo : (appState.settings.store_logo || ''),
-                    favicon_logo: (setRes.data.favicon_logo !== null && setRes.data.favicon_logo !== undefined) ? setRes.data.favicon_logo : (appState.settings.favicon_logo || '')
+                    ...appState.settings,
+                    qris_image: data.qris_image ?? appState.settings.qris_image,
+                    qris_payload: data.qris_payload ?? appState.settings.qris_payload ?? '',
+                    bank_info: data.bank_info || appState.settings.bank_info,
+                    store_logo: data.store_logo ?? appState.settings.store_logo ?? '',
+                    favicon_logo: data.favicon_logo ?? appState.settings.favicon_logo ?? ''
                 };
                 saveToLocalStorage();
                 applyBrandAssets();
             }
+            appState.lastSettingsSyncAt = now;
+        }
+
+        async function syncPublicSettingsFromSupabase(force = false) {
+            const now = Date.now();
+            if (!force && appState.lastPublicSettingsSyncAt && now - appState.lastPublicSettingsSyncAt < 300000) return;
+            const { data, error } = await appState.supabaseClient.rpc('kadrida_get_public_settings');
+            if (!error && data) {
+                appState.settings.store_slogan = data.store_slogan || appState.settings.store_slogan;
+                appState.settings.session_minutes = data.session_minutes || 10;
+                applyStoreSlogan();
+            }
+            appState.lastPublicSettingsSyncAt = now;
+        }
+
+        async function syncStoreFromSupabase(options = {}) {
+            if (!appState.isConnectedSupabase || !appState.supabaseClient) return;
+            const tasks = [syncPackagesFromSupabase(), syncVoucherStockFromSupabase()];
+            if (options.forceSettings || !appState.lastSettingsSyncAt || Date.now() - appState.lastSettingsSyncAt >= 300000) {
+                tasks.push(syncStoreSettingsFromSupabase(Boolean(options.forceSettings)));
+                tasks.push(syncPublicSettingsFromSupabase(Boolean(options.forceSettings)));
+            }
+            await Promise.all(tasks);
+            appState.lastStoreSyncAt = Date.now();
+            saveToLocalStorage();
+        }
+
+        async function syncAdminFromSupabase() {
+            if (!appState.isConnectedSupabase || !appState.supabaseClient) return;
+            await Promise.all([
+                syncPackagesFromSupabase(),
+                syncAdminVouchersFromSupabase(),
+                syncAdminTransactionsFromSupabase(),
+                syncStoreSettingsFromSupabase(false),
+                syncPublicSettingsFromSupabase(false)
+            ]);
+            saveToLocalStorage();
+        }
+
+        // Dipertahankan untuk aksi admin lama yang memang membutuhkan refresh seluruh state.
+        async function syncAllFromSupabase() {
+            await syncAdminFromSupabase();
+        }
+
+        function unsubscribeFromKadridaRealtime() {
+            if (appState.realtimeChannel && appState.supabaseClient) {
+                try { appState.supabaseClient.removeChannel(appState.realtimeChannel); } catch (_) {}
+            }
+            appState.realtimeChannel = null;
+            appState.realtimeConnected = false;
+            appState.realtimeReady = false;
+            Object.values(appState.realtimeRefreshTimers || {}).forEach(timer => clearTimeout(timer));
+            appState.realtimeRefreshTimers = {};
+        }
+
+        async function verifyKadridaRealtimeSetup() {
+            if (!appState.supabaseClient || !appState.realtimeConnected) {
+                appState.realtimeReady = false;
+                return false;
+            }
             try {
-                const publicSettings = await sb.rpc('kadrida_get_public_settings');
-                if (!publicSettings.error && publicSettings.data) {
-                    appState.settings.store_slogan = publicSettings.data.store_slogan || appState.settings.store_slogan;
-                    appState.settings.session_minutes = publicSettings.data.session_minutes || 10;
-                    applyStoreSlogan();
+                const { data, error } = await appState.supabaseClient.rpc('kadrida_realtime_is_ready');
+                appState.realtimeReady = !error && data === true;
+            } catch (_) {
+                appState.realtimeReady = false;
+            }
+            return appState.realtimeReady;
+        }
+
+        function subscribeToKadridaRealtime() {
+            if (!appState.supabaseClient) return;
+            unsubscribeFromKadridaRealtime();
+            const channel = appState.supabaseClient.channel('kadrida-store-events')
+                .on('broadcast', { event: 'data_changed' }, (message) => {
+                    const table = message && message.payload && message.payload.table;
+                    if (['packages', 'vouchers', 'transactions', 'store_settings'].includes(table)) {
+                        queueKadridaRealtimeRefresh(table);
+                    }
+                })
+                .subscribe((status) => {
+                    appState.realtimeConnected = status === 'SUBSCRIBED';
+                    if (status === 'SUBSCRIBED') {
+                        verifyKadridaRealtimeSetup();
+                    } else {
+                        appState.realtimeReady = false;
+                    }
+                    if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+                        console.warn('Koneksi Realtime KADRIDA:', status, '- fallback berkala tetap aktif.');
+                    }
+                });
+            appState.realtimeChannel = channel;
+        }
+
+        function queueKadridaRealtimeRefresh(table) {
+            if (document.hidden) {
+                appState.realtimePendingChanges = appState.realtimePendingChanges || {};
+                appState.realtimePendingChanges[table] = true;
+                return;
+            }
+            if (appState.realtimeRefreshTimers[table]) clearTimeout(appState.realtimeRefreshTimers[table]);
+            appState.realtimeRefreshTimers[table] = setTimeout(async () => {
+                delete appState.realtimeRefreshTimers[table];
+                if (!appState.isConnectedSupabase || !appState.supabaseClient) return;
+                const adminVisible = Boolean(document.getElementById('view-admin') && !document.getElementById('view-admin').classList.contains('hidden'));
+                try {
+                    if (table === 'packages') {
+                        await syncPackagesFromSupabase();
+                        renderStorePackages();
+                        if (adminVisible) renderAdminDashboard();
+                    } else if (table === 'vouchers') {
+                        if (adminVisible) {
+                            await syncAdminVouchersFromSupabase();
+                            saveToLocalStorage();
+                            renderAdminDashboard();
+                            renderAdminVoucherList();
+                        } else {
+                            await syncVoucherStockFromSupabase();
+                            renderStorePackages();
+                        }
+                    } else if (table === 'transactions') {
+                        if (adminVisible && ensureAdminAuthenticated()) {
+                            const previousIds = appState.knownPendingTxIds || new Set();
+                            await syncAdminTransactionsFromSupabase();
+                            const pending = appState.transactions.filter(t => t.status === 'menunggu_persetujuan');
+                            const pendingIds = new Set(pending.map(t => t.id));
+                            const arrived = pending.find(t => !previousIds.has(t.id));
+                            if (arrived && appState.knownPendingTxIds !== null) {
+                                showToast(`Pesanan baru masuk: ${arrived.customer_name} - ${arrived.package_name} (${formatRupiah(arrived.amount)})`, 'info');
+                            }
+                            appState.knownPendingTxIds = pendingIds;
+                            saveToLocalStorage();
+                            renderAdminDashboard();
+                        }
+                        const pendingModal = document.getElementById('modal-checkout');
+                        if (pendingModal && !pendingModal.classList.contains('hidden') && appState.lastTransaction?.id) {
+                            await checkPendingOrderStatusNow(true, appState.lastTransaction.id);
+                        }
+                        const lookupModal = document.getElementById('modal-lookup');
+                        const lookupInput = document.getElementById('lookup-wa-input');
+                        if (lookupModal && !lookupModal.classList.contains('hidden') && lookupInput?.dataset.lookupSearched === 'true') {
+                            await searchCustomerVouchers(true);
+                        }
+                    } else if (table === 'store_settings') {
+                        appState.lastSettingsSyncAt = 0;
+                        appState.lastPublicSettingsSyncAt = 0;
+                        await syncStoreSettingsFromSupabase(true);
+                        await syncPublicSettingsFromSupabase(true);
+                        applyBrandAssets();
+                        applyStoreSlogan();
+                        renderStorePackages();
+                        if (adminVisible) loadSettingsFormValues();
+                    }
+                } catch (error) {
+                    console.warn('Gagal memperbarui data Realtime:', table, error);
                 }
-            } catch (e) { console.warn('Pengaturan publik admin belum dimigrasikan:', e); }
-            applyStoreSlogan();
+            }, 250);
         }
 
         function updateDbStatusBadge(state) {
@@ -1713,7 +1986,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             stopStoreAutoRefresh();
             appState.storeRefreshTimer = setInterval(() => {
                 const storeView = document.getElementById('view-store');
-                if (storeView && !storeView.classList.contains('hidden')) {
+                if (!document.hidden && !appState.realtimeReady && storeView && !storeView.classList.contains('hidden')) {
                     refreshStoreDataSilently();
                 }
             }, STORE_AUTO_REFRESH_MS);
@@ -1731,7 +2004,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             appState.isStoreSyncing = true;
             try {
                 if (appState.isConnectedSupabase && appState.supabaseClient) {
-                    await syncAllFromSupabase();
+                    await syncStoreFromSupabase();
                 } else {
                     loadFromLocalStorage();
                 }
@@ -1752,6 +2025,9 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         }
 
         function getAvailableStockCount(packageId) {
+            if (appState.storeVoucherCounts) {
+                return Number(appState.storeVoucherCounts[packageId] || 0);
+            }
             return appState.vouchers.filter(v => v.package_id === packageId && v.status === 'tersedia').length;
         }
 
@@ -1923,7 +2199,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 const paymentMethod = document.querySelector('input[name="payment_method"]:checked').value;
 
                 if (appState.isConnectedSupabase && appState.supabaseClient) {
-                    await syncAllFromSupabase();
+                    await syncVoucherStockFromSupabase();
                 }
                 const currentStock = getAvailableStockCount(pkg.id);
                 if (currentStock <= 0) {
@@ -1949,7 +2225,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 if (appState.isConnectedSupabase && appState.supabaseClient) {
                     const { error } = await appState.supabaseClient.from('transactions').insert([newTx]);
                     if (error) throw error;
-                    await syncAllFromSupabase();
+                    appState.transactions.unshift(newTx);
                 } else {
                     appState.transactions.unshift(newTx);
                     saveToLocalStorage();
@@ -1997,21 +2273,30 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         function startPendingOrderPolling(txId) {
             stopPendingPolling();
             appState.pendingPollTimer = setInterval(() => {
-                checkPendingOrderStatusNow(true, txId);
-            }, 3000);
+                if (!appState.realtimeReady) checkPendingOrderStatusNow(true, txId).catch(error => console.warn('Pemeriksaan status pesanan gagal:', error));
+            }, PENDING_ORDER_FALLBACK_MS);
         }
 
         async function checkPendingOrderStatusNow(isAuto = false, targetTxId = null) {
             const txId = targetTxId || (appState.lastTransaction && appState.lastTransaction.id);
             if (!txId) return;
 
+            let tx = appState.transactions.find(t => t.id === txId);
             if (appState.isConnectedSupabase && appState.supabaseClient) {
-                await syncAllFromSupabase();
+                const { data, error } = await appState.supabaseClient.from('transactions')
+                    .select('id,customer_name,customer_wa,package_id,package_name,amount,payment_method,voucher_code,status,created_at')
+                    .eq('id', txId).maybeSingle();
+                if (error) throw error;
+                tx = data || tx;
+                if (tx) {
+                    const index = appState.transactions.findIndex(item => item.id === txId);
+                    if (index >= 0) appState.transactions[index] = tx;
+                    else appState.transactions.unshift(tx);
+                }
             } else {
                 loadFromLocalStorage();
+                tx = appState.transactions.find(t => t.id === txId);
             }
-
-            const tx = appState.transactions.find(t => t.id === txId);
             if (!tx) return;
 
             if (tx.status === 'berhasil' && tx.voucher_code && tx.voucher_code !== '-') {
@@ -2070,7 +2355,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
 
         // Menampilkan detail voucher dari hasil pencarian riwayat dengan tampilan struk yang sama.
         function openLookupVoucherDetail(txId) {
-            const tx = appState.transactions.find(item => String(item.id || '') === String(txId || ''));
+            const tx = [...(appState.lookupTransactions || []), ...(appState.transactions || [])].find(item => String(item.id || '') === String(txId || ''));
             if (!tx || !tx.voucher_code || tx.voucher_code === '-' || tx.status !== 'berhasil') {
                 showToast('Kode voucher belum tersedia untuk transaksi ini.', 'info');
                 return;
@@ -2192,18 +2477,37 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
 
             if (!isSilent) input.dataset.lookupSearched = 'true';
 
-            if (!isSilent && appState.isConnectedSupabase && appState.supabaseClient) {
-                await syncAllFromSupabase();
-            }
-
             let matches = [];
-            if (mode === 'transaction') {
-                const query = rawQuery.toUpperCase();
-                matches = appState.transactions.filter(tx => String(tx.id || '').trim().toUpperCase() === query);
+            if (appState.isConnectedSupabase && appState.supabaseClient) {
+                let queryBuilder = appState.supabaseClient.from('transactions')
+                    .select('id,customer_name,customer_wa,package_id,package_name,amount,payment_method,voucher_code,status,created_at')
+                    .order('created_at', { ascending: false }).limit(50);
+                if (mode === 'transaction') {
+                    queryBuilder = queryBuilder.eq('id', rawQuery.toUpperCase());
+                } else {
+                    const normalized = normalizeLookupWhatsApp(rawQuery);
+                    const localFormat = normalized.startsWith('62') ? '0' + normalized.slice(2) : normalized;
+                    queryBuilder = queryBuilder.ilike('customer_wa', `%${normalized.slice(-9)}%`);
+                }
+                const { data, error } = await queryBuilder;
+                if (error) throw error;
+                matches = data || [];
+                if (mode === 'whatsapp') {
+                    const exactNormalized = normalizeLookupWhatsApp(rawQuery);
+                    matches = matches.filter(tx => normalizeLookupWhatsApp(tx.customer_wa) === exactNormalized);
+                }
+                // Simpan hanya hasil pencarian saat ini, bukan mengunduh seluruh riwayat.
+                appState.lookupTransactions = matches;
             } else {
-                const query = normalizeLookupWhatsApp(rawQuery);
-                matches = appState.transactions.filter(tx => normalizeLookupWhatsApp(tx.customer_wa) === query);
+                if (mode === 'transaction') {
+                    const query = rawQuery.toUpperCase();
+                    matches = appState.transactions.filter(tx => String(tx.id || '').trim().toUpperCase() === query);
+                } else {
+                    const query = normalizeLookupWhatsApp(rawQuery);
+                    matches = appState.transactions.filter(tx => normalizeLookupWhatsApp(tx.customer_wa) === query);
+                }
             }
+            appState.transactions = appState.transactions || [];
 
             if (matches.length === 0) {
                 container.innerHTML = `
@@ -2258,7 +2562,9 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         function startAdminAutoRefresh() {
             stopAdminAutoRefresh();
             appState.adminRefreshTimer = setInterval(() => {
-                if (ensureAdminAuthenticated() && !document.getElementById('view-admin').classList.contains('hidden')) {
+                const adminView = document.getElementById('view-admin');
+                if (!document.hidden && !appState.realtimeReady && ensureAdminAuthenticated() && adminView && !adminView.classList.contains('hidden')) {
+                    // Fallback jika Realtime terputus; bukan mekanisme pembaruan utama.
                     refreshAdminData(true);
                 }
             }, ADMIN_AUTO_REFRESH_MS);
@@ -2389,7 +2695,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             if (!ensureAdminAuthenticated()) return;
 
             if (appState.isConnectedSupabase && appState.supabaseClient) {
-                await syncAllFromSupabase();
+                await syncAdminFromSupabase();
             } else {
                 loadFromLocalStorage();
             }
@@ -2673,7 +2979,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                         .eq('id', tx.id);
                     if (updTxErr) throw updTxErr;
 
-                    await syncAllFromSupabase();
+                    await Promise.all([syncAdminVouchersFromSupabase(), syncAdminTransactionsFromSupabase()]);
                 } else {
                     assignedVoucher = appState.vouchers.find(v => v.package_id === tx.package_id && v.status === 'tersedia');
                     if (!assignedVoucher) {
@@ -2709,7 +3015,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                         .update({ status: 'ditolak', voucher_code: '-' })
                         .eq('id', tx.id);
                     if (error) throw error;
-                    await syncAllFromSupabase();
+                    await syncAdminTransactionsFromSupabase();
                 } else {
                     tx.status = 'ditolak';
                     tx.voucher_code = '-';
@@ -2988,7 +3294,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                     }));
                     const { error } = await appState.supabaseClient.from('vouchers').insert(payload);
                     if (error) throw error;
-                    await syncAllFromSupabase();
+                    await syncAdminVouchersFromSupabase();
                 } else {
                     appState.vouchers = [...newVoucherObjects, ...appState.vouchers];
                     saveToLocalStorage();
@@ -3059,7 +3365,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 if (appState.isConnectedSupabase && appState.supabaseClient) {
                     const { error } = await appState.supabaseClient.from('vouchers').delete().eq('id', voucherId);
                     if (error) throw error;
-                    await syncAllFromSupabase();
+                    await syncAdminVouchersFromSupabase();
                 } else {
                     appState.vouchers = appState.vouchers.filter(v => v.id !== voucherId);
                     saveToLocalStorage();
@@ -3436,7 +3742,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 }));
                 const { error } = await appState.supabaseClient.from('packages').upsert(payload);
                 if (error) throw error;
-                await syncAllFromSupabase();
+                await syncPackagesFromSupabase();
                 showToast('8 Paket KADRIDA CELL berhasil disinkronkan ke Supabase!', 'success');
             } catch (err) {
                 showToast('Gagal sinkron paket: ' + err.message, 'error');
@@ -3528,9 +3834,21 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         })();
 
         document.addEventListener('visibilitychange', () => {
-            if (!document.hidden && appState.isAdminLoggedIn) {
-                markAdminActivity();
-                sendAdminHeartbeat();
+            if (!document.hidden) {
+                if (appState.isAdminLoggedIn) {
+                    markAdminActivity();
+                    sendAdminHeartbeat();
+                }
+                const pendingChanges = appState.realtimePendingChanges || {};
+                appState.realtimePendingChanges = {};
+                Object.keys(pendingChanges).forEach(table => queueKadridaRealtimeRefresh(table));
+                // Sinkronisasi ringan saat tab kembali aktif agar cache tidak tertinggal.
+                if (appState.isConnectedSupabase) {
+                    const storeView = document.getElementById('view-store');
+                    const adminView = document.getElementById('view-admin');
+                    if (storeView && !storeView.classList.contains('hidden')) refreshStoreDataSilently();
+                    else if (adminView && !adminView.classList.contains('hidden') && ensureAdminAuthenticated()) refreshAdminData(true);
+                }
             }
         });
 
