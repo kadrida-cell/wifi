@@ -120,7 +120,7 @@
                             menghubungkan...
                         </span>
                     </div>
-                    <p class="text-[11px] sm:text-xs text-slate-500 font-medium mt-0.5 truncate">Kami siap melayani.</p>
+                    <p id="header-store-slogan" class="text-[11px] sm:text-xs text-slate-500 font-medium mt-0.5 truncate">Kami siap melayani.</p>
                     <p id="header-global-clock" class="text-xs sm:text-sm font-semibold text-blue-700 mt-0.5 tabular-nums tracking-wide" aria-live="off">Menyinkronkan waktu...</p>
                 </div>
             </div>
@@ -227,8 +227,8 @@
             <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
-                        <span class="px-2.5 py-0.5 rounded-lg bg-blue-100 text-blue-700 text-xs font-bold shrink-0">Admin</span>
-                        <h2 class="admin-title-fluid font-extrabold text-slate-900 truncate">KADRIDA CELL</h2>
+                        <span id="admin-role-label" class="px-2.5 py-0.5 rounded-lg bg-blue-100 text-blue-700 text-xs font-bold shrink-0">Admin</span>
+                        <h2 id="admin-current-name" class="admin-title-fluid font-extrabold text-slate-900 truncate">KADRIDA CELL</h2>
                         <span id="admin-session-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
                             Sesi Aktif
                         </span>
@@ -451,7 +451,7 @@ KDR-2J-8844"
                             </div>
                             <div>
                                 <h3 class="font-bold text-slate-900 text-base">Pengaturan Logo, QRIS & Rekening</h3>
-                                <p class="text-xs text-slate-500">Kustomisasi logo toko, favicon, QRIS otomatis nominal, dan akun admin</p>
+                                <p class="text-xs text-slate-500">Kustomisasi logo, QRIS, profil akun, keamanan admin, dan slogan toko</p>
                             </div>
                         </div>
 
@@ -517,10 +517,36 @@ BRI: 1234-01-000123-50-1 a.n. KADRIDA CELL"
                                           class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
                             </div>
 
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 mb-1">Password Login Admin</label>
-                                <input type="text" id="setting-admin-pass" placeholder="Password baru admin"
-                                       class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                                <h4 class="text-xs font-extrabold text-slate-800">Profil Akun Saya</h4>
+                                <label class="block text-xs font-semibold text-slate-700">Nama tampilan</label>
+                                <input id="profile-display-name" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="Nama admin">
+                                <label class="block text-xs font-semibold text-slate-700">Username</label>
+                                <input id="profile-username" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="Username baru">
+                                <label class="block text-xs font-semibold text-slate-700">Password baru (kosongkan jika tidak diubah)</label>
+                                <input id="profile-new-password" type="password" minlength="8" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="Minimal 8 karakter">
+                                <button onclick="saveMyAdminProfile()" class="w-full py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">Simpan Profil Saya</button>
+                            </div>
+                            <div id="superadmin-controls" class="hidden p-3 rounded-xl border border-indigo-200 bg-indigo-50 space-y-3">
+                                <h4 class="text-xs font-extrabold text-indigo-900">Pengaturan Super Admin</h4>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Masa sesi dashboard (menit)</label>
+                                    <input id="setting-session-minutes" type="number" min="1" max="1440" value="10" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                                    <p class="text-[10px] text-slate-500 mt-1">Default 10 menit. Sesi diperpanjang selama admin aktif menggunakan dashboard.</p>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Slogan header toko</label>
+                                    <input id="setting-store-slogan" type="text" maxlength="100" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="Contoh: Kami siap melayani.">
+                                </div>
+                                <button onclick="saveSuperAdminSettings()" class="w-full py-2 rounded-xl bg-indigo-700 text-white text-xs font-bold">Simpan Sesi & Slogan</button>
+                                <div class="border-t border-indigo-200 pt-3 space-y-2">
+                                    <h4 class="text-xs font-extrabold text-indigo-900">Tambah Admin Baru</h4>
+                                    <input id="new-admin-name" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="Nama admin">
+                                    <input id="new-admin-username" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="Username">
+                                    <input id="new-admin-password" type="password" minlength="8" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="Password minimal 8 karakter">
+                                    <button onclick="createAdminAccount()" class="w-full py-2 rounded-xl bg-indigo-700 text-white text-xs font-bold">Tambahkan Admin</button>
+                                    <div id="admin-account-list" class="space-y-2 text-xs"></div>
+                                </div>
                             </div>
 
                             <button onclick="saveStoreSettings()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow transition">
@@ -608,7 +634,6 @@ CREATE TABLE IF NOT EXISTS store_settings (
   qris_image TEXT,
   qris_payload TEXT,
   bank_info TEXT,
-  admin_password TEXT DEFAULT 'kadrida123',
   store_logo TEXT,
   favicon_logo TEXT
 );
@@ -634,7 +659,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         <div class="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
             <div>
                 <p class="font-extrabold text-slate-900 text-sm">KADRIDA CELL</p>
-                <p class="text-xs text-slate-500">Kami siap melayani. • Layanan Voucher WiFi Hotspot 24 Jam</p>
+                <p class="text-xs text-slate-500"><span data-store-slogan>Kami siap melayani.</span> • Layanan Voucher WiFi Hotspot 24 Jam</p>
             </div>
             <div class="flex items-center gap-3">
                 <a href="https://wa.me/6287841962805" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-emerald-700 hover:underline flex items-center gap-1">
@@ -906,7 +931,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
                 <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-500">
-                    Default Demo: Username <strong>admin</strong> | Password <strong>kadrida123</strong>
+                    Login menggunakan akun administrator yang tersimpan aman di database.
                 </div>
                 <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow transition">
                     Masuk ke Dashboard
@@ -974,115 +999,146 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         const DEFAULT_SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4cmF1eHRsZ3NlemhpdnhlcGxjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNDMzNDAsImV4cCI6MjExMTcxOTM0MH0.nTvw957G5980_6NXDxTxkBo7Ad6fPl_aQx0j_c9wCvM';
         const DEFAULT_FAVICON_DATA_URI = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M8 14a12 12 0 0 1 16 0M11.5 17.5a7 7 0 0 1 9 0M16 21h.01' stroke='white' stroke-width='2.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E";
 
-        // Konfigurasi Session Token Admin (24 Jam, diperpanjang otomatis saat aktivitas)
-        const ADMIN_SESSION_STORAGE_KEY = 'kadrida_admin_session_token';
-        const ADMIN_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
-
-        // Interval Auto-Refresh Toko (1 Detik) & Admin (0,5 Detik)
+        // Konfigurasi sesi admin berbasis database Supabase (timeout default 10 menit).
+        const ADMIN_SESSION_STORAGE_KEY = 'kadrida_admin_secure_session';
+        const ADMIN_DEVICE_STORAGE_KEY = 'kadrida_admin_device_id';
+        const ADMIN_HEARTBEAT_MS = 30000;
         const STORE_AUTO_REFRESH_MS = 1000;
         const ADMIN_AUTO_REFRESH_MS = 500;
 
-        const DEFAULT_PACKAGES = [
-            { id: 'pkg-1', name: 'Paket 1', duration: '2 Jam', price: 1000, category: 'jam', badge: 'Hemat Kilat' },
-            { id: 'pkg-2', name: 'Paket 2', duration: '6 Jam', price: 2000, category: 'jam', badge: 'Populer' },
-            { id: 'pkg-3', name: 'Paket 3', duration: '12 Jam', price: 3000, category: 'jam', badge: 'Puas Seharian' },
-            { id: 'pkg-4', name: 'Paket 4', duration: '1 Hari', price: 5000, category: 'harian', badge: '24 Jam Full' },
-            { id: 'pkg-5', name: 'Paket 5', duration: '7 Hari', price: 20000, category: 'harian', badge: 'Mingguan' },
-            { id: 'pkg-6', name: 'Paket 6', duration: '15 Hari', price: 35000, category: 'harian', badge: 'Setengah Bulan' },
-            { id: 'pkg-7', name: 'Paket 7', duration: '1 Bulan', price: 65000, category: 'bulanan', badge: 'Bulanan' },
-            { id: 'pkg-8', name: 'Paket Family', duration: '1 Bulan', price: 135000, category: 'bulanan', badge: 'Multi Perangkat' }
-        ];
-
-        // ==================== SESSION TOKEN HELPER UNTUK ADMIN ====================
-        function generateSecureSessionToken() {
-            const array = new Uint8Array(24);
-            if (window.crypto && window.crypto.getRandomValues) {
-                window.crypto.getRandomValues(array);
-            } else {
-                for (let i = 0; i < array.length; i++) {
-                    array[i] = Math.floor(Math.random() * 256);
-                }
+        function getDeviceId() {
+            let id = localStorage.getItem(ADMIN_DEVICE_STORAGE_KEY);
+            if (!id) {
+                id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() :
+                    'dev-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+                localStorage.setItem(ADMIN_DEVICE_STORAGE_KEY, id);
             }
-            const hex = Array.from(array, b => b.toString(16).padStart(2, '0')).join('');
-            return `kdr_tok_${Date.now().toString(36)}_${hex}`;
+            return id;
         }
 
-        function computePassSignature(password) {
-            const str = String(password || 'kadrida123') + '::KADRIDA_SESSION_SALT';
-            let hash = 2166136261;
-            for (let i = 0; i < str.length; i++) {
-                hash ^= str.charCodeAt(i);
-                hash += (hash << 1) + (hash << 4) + (hash << 7) + (hash << 8) + (hash << 24);
-            }
-            return (hash >>> 0).toString(16);
-        }
-
-        function createAdminSessionToken(password) {
-            const now = Date.now();
-            const sessionObj = {
-                token: generateSecureSessionToken(),
-                user: 'admin',
-                sig: computePassSignature(password),
-                issued_at: now,
-                expires_at: now + ADMIN_SESSION_TTL_MS
-            };
-            localStorage.setItem(ADMIN_SESSION_STORAGE_KEY, JSON.stringify(sessionObj));
-            return sessionObj;
-        }
-
-        function getValidAdminSession(expectedPassword = null) {
+        function getValidAdminSession() {
             try {
-                const raw = localStorage.getItem(ADMIN_SESSION_STORAGE_KEY);
-                if (!raw) return null;
-                const sessionObj = JSON.parse(raw);
-                if (!sessionObj || !sessionObj.token || !sessionObj.expires_at) {
-                    clearAdminSessionToken();
-                    return null;
-                }
-                if (Date.now() > Number(sessionObj.expires_at)) {
-                    clearAdminSessionToken();
-                    return null;
-                }
-                if (expectedPassword && sessionObj.sig && sessionObj.sig !== computePassSignature(expectedPassword)) {
-                    clearAdminSessionToken();
-                    return null;
-                }
-                return sessionObj;
-            } catch (e) {
-                clearAdminSessionToken();
-                return null;
-            }
+                const session = JSON.parse(localStorage.getItem(ADMIN_SESSION_STORAGE_KEY) || 'null');
+                if (!session || !session.session_id || !session.expires_at || Date.now() >= Date.parse(session.expires_at)) return null;
+                return session;
+            } catch (_) { return null; }
         }
 
-        function refreshAdminSessionExpiry() {
-            const sessionObj = getValidAdminSession();
-            if (!sessionObj) return null;
-            sessionObj.expires_at = Date.now() + ADMIN_SESSION_TTL_MS;
-            localStorage.setItem(ADMIN_SESSION_STORAGE_KEY, JSON.stringify(sessionObj));
-            return sessionObj;
+        function storeAdminSession(session) {
+            localStorage.setItem(ADMIN_SESSION_STORAGE_KEY, JSON.stringify(session));
+            appState.adminSession = session;
+            appState.isAdminLoggedIn = true;
+            appState.adminUser = { id: session.account_id, display_name: session.display_name, username: session.username, role: session.role };
         }
 
         function clearAdminSessionToken() {
             localStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
-            sessionStorage.removeItem('kadrida_admin_auth');
+            appState.adminSession = null;
+            appState.adminUser = null;
+            appState.isAdminLoggedIn = false;
+        }
+
+        function refreshAdminSessionExpiry() {
+            return getValidAdminSession();
         }
 
         function ensureAdminAuthenticated() {
-            const sessionObj = getValidAdminSession(appState.settings.admin_password);
-            if (!sessionObj) {
+            const session = getValidAdminSession();
+            if (!session) {
                 if (appState.isAdminLoggedIn) {
                     stopAdminAutoRefresh();
-                    appState.isAdminLoggedIn = false;
+                    clearAdminSessionToken();
                     appState.knownPendingTxIds = null;
                     updateAdminNavUI();
                     switchMainView('store');
-                    showToast('Sesi token admin telah berakhir. Silakan login kembali.', 'info');
+                    showToast('Sesi admin telah berakhir. Silakan login kembali.', 'info');
                 }
                 return false;
             }
             appState.isAdminLoggedIn = true;
-            appState.adminSessionToken = sessionObj.token;
+            appState.adminSession = session;
+            appState.adminUser = { id: session.account_id, display_name: session.display_name, username: session.username, role: session.role };
             return true;
+        }
+
+        async function adminRpc(name, params = {}) {
+            if (!appState.supabaseClient) throw new Error('Supabase belum terhubung. Hubungkan database dan jalankan SQL migrasi keamanan terlebih dahulu.');
+            const { data, error } = await appState.supabaseClient.rpc(name, params);
+            if (error) throw error;
+            return data;
+        }
+
+        async function sendAdminHeartbeat() {
+            const session = getValidAdminSession();
+            if (!session || !appState.supabaseClient) return false;
+            try {
+                const result = await adminRpc('kadrida_admin_heartbeat', {
+                    p_session_id: session.session_id, p_device_id: getDeviceId()
+                });
+                if (!result || !result.ok) {
+                    await forceAdminLogout('Sesi admin berakhir atau akun digunakan dari perangkat lain.');
+                    return false;
+                }
+                session.expires_at = result.expires_at;
+                session.session_minutes = result.session_minutes;
+                storeAdminSession(session);
+                return true;
+            } catch (error) {
+                console.warn('Admin heartbeat gagal:', error);
+                return false;
+            }
+        }
+
+        async function forceAdminLogout(message) {
+            stopAdminAutoRefresh();
+            clearAdminSessionToken();
+            appState.knownPendingTxIds = null;
+            updateAdminNavUI();
+            if (document.getElementById('view-admin') && !document.getElementById('view-admin').classList.contains('hidden')) {
+                switchMainView('store');
+            }
+            if (message) showToast(message, 'warning');
+        }
+
+        let adminHeartbeatTimer = null;
+        let adminLastActivityAt = Date.now();
+        let adminActivityListenersReady = false;
+        function markAdminActivity() {
+            if (appState.isAdminLoggedIn) adminLastActivityAt = Date.now();
+        }
+        function startAdminHeartbeat() {
+            if (adminHeartbeatTimer) clearInterval(adminHeartbeatTimer);
+            adminLastActivityAt = Date.now();
+            if (!adminActivityListenersReady) {
+                ['pointerdown','keydown','touchstart','scroll'].forEach(eventName =>
+                    window.addEventListener(eventName, markAdminActivity, { passive: true })
+                );
+                adminActivityListenersReady = true;
+            }
+            adminHeartbeatTimer = setInterval(() => {
+                if (Date.now() - adminLastActivityAt <= 60000) sendAdminHeartbeat();
+            }, ADMIN_HEARTBEAT_MS);
+            sendAdminHeartbeat();
+        }
+
+        function stopAdminHeartbeat() {
+            if (adminHeartbeatTimer) clearInterval(adminHeartbeatTimer);
+            adminHeartbeatTimer = null;
+        }
+
+        async function restoreAdminSession() {
+            const session = getValidAdminSession();
+            if (!session || !appState.supabaseClient) {
+                clearAdminSessionToken();
+                return false;
+            }
+            storeAdminSession(session);
+            const valid = await sendAdminHeartbeat();
+            if (valid) {
+                switchMainView('admin');
+                startAdminHeartbeat();
+            }
+            return valid;
         }
 
         // State Global Aplikasi
@@ -1095,7 +1151,8 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 qris_image: "",
                 qris_payload: "",
                 bank_info: "DANA / GoPay / OVO: 087841962805 (a.n. KADRIDA CELL)\nTransfer Bank: Hubungi Admin 087841962805",
-                admin_password: "kadrida123",
+                store_slogan: "Kami siap melayani.",
+                session_minutes: 10,
                 store_logo: "",
                 favicon_logo: ""
             },
@@ -1104,7 +1161,8 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             supabaseClient: null,
             isConnectedSupabase: false,
             isAdminLoggedIn: Boolean(initialSession),
-            adminSessionToken: initialSession ? initialSession.token : null,
+            adminSession: initialSession,
+            adminUser: initialSession ? { id: initialSession.account_id, display_name: initialSession.display_name, username: initialSession.username, role: initialSession.role } : null,
             currentFilter: 'all',
             selectedPackage: null,
             lastTransaction: null,
@@ -1414,8 +1472,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             startGlobalClock();
             loadLocalDemoSeedIfEmpty();
             loadFromLocalStorage();
-            // Validasi session token admin saat halaman dimuat
-            ensureAdminAuthenticated();
+            // Sesi admin dipulihkan dan diverifikasi ke server setelah koneksi Supabase siap.
 
             // Terapkan logo & favicon tersimpan sebelum lucide.createIcons() agar tidak bentrok dengan ikon bawaan
             applyBrandAssets();
@@ -1430,7 +1487,8 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 updateDbStatusBadge('local');
             }
 
-            ensureAdminAuthenticated();
+            if (appState.isConnectedSupabase) await restoreAdminSession();
+            applyStoreSlogan();
             applyBrandAssets();
             renderStorePackages();
             populateAdminPackageSelects();
@@ -1531,13 +1589,21 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                     qris_image: (setRes.data.qris_image !== null && setRes.data.qris_image !== undefined) ? setRes.data.qris_image : appState.settings.qris_image,
                     qris_payload: (setRes.data.qris_payload !== null && setRes.data.qris_payload !== undefined) ? setRes.data.qris_payload : (appState.settings.qris_payload || ''),
                     bank_info: setRes.data.bank_info || appState.settings.bank_info,
-                    admin_password: setRes.data.admin_password || 'kadrida123',
                     store_logo: (setRes.data.store_logo !== null && setRes.data.store_logo !== undefined) ? setRes.data.store_logo : (appState.settings.store_logo || ''),
                     favicon_logo: (setRes.data.favicon_logo !== null && setRes.data.favicon_logo !== undefined) ? setRes.data.favicon_logo : (appState.settings.favicon_logo || '')
                 };
                 saveToLocalStorage();
                 applyBrandAssets();
             }
+            try {
+                const publicSettings = await sb.rpc('kadrida_get_public_settings');
+                if (!publicSettings.error && publicSettings.data) {
+                    appState.settings.store_slogan = publicSettings.data.store_slogan || appState.settings.store_slogan;
+                    appState.settings.session_minutes = publicSettings.data.session_minutes || 10;
+                    applyStoreSlogan();
+                }
+            } catch (e) { console.warn('Pengaturan publik admin belum dimigrasikan:', e); }
+            applyStoreSlogan();
         }
 
         function updateDbStatusBadge(state) {
@@ -2163,33 +2229,57 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             document.getElementById('modal-admin-login').classList.add('hidden');
         }
 
-        function handleAdminLogin(e) {
+        async function handleAdminLogin(e) {
             e.preventDefault();
-            const user = document.getElementById('admin-username').value.trim();
-            const pass = document.getElementById('admin-password').value;
-
-            if (user === 'admin' && pass === appState.settings.admin_password) {
-                const sessionObj = createAdminSessionToken(pass);
-                appState.isAdminLoggedIn = true;
-                appState.adminSessionToken = sessionObj.token;
+            if (!appState.supabaseClient || !appState.isConnectedSupabase) {
+                showToast('Database belum terhubung. Hubungkan Supabase dan jalankan file migrasi keamanan terlebih dahulu.', 'error');
+                return;
+            }
+            const username = document.getElementById('admin-username').value.trim();
+            const password = document.getElementById('admin-password').value;
+            try {
+                const result = await adminRpc('kadrida_admin_login', {
+                    p_username: username, p_password: password, p_device_id: getDeviceId()
+                });
+                if (!result || !result.ok) {
+                    if (result && result.code === 'DEVICE_ACTIVE') {
+                        showToast('Peringatan keamanan: akun ini masih login pada perangkat lain.', 'error');
+                    } else {
+                        showToast((result && result.message) || 'Username atau password salah.', 'error');
+                    }
+                    return;
+                }
+                storeAdminSession(result);
+                appState.settings.store_slogan = result.store_slogan || appState.settings.store_slogan;
+                appState.settings.session_minutes = result.session_minutes || 10;
+                applyStoreSlogan();
                 closeAdminLoginModal();
+                document.getElementById('admin-password').value = '';
                 updateAdminNavUI();
                 switchMainView('admin');
-                showToast('Login berhasil! Session token admin aktif.', 'success');
-            } else {
-                showToast('Username atau Password salah!', 'error');
+                startAdminHeartbeat();
+                showToast('Login berhasil sebagai ' + result.display_name + '.', 'success');
+            } catch (error) {
+                showToast('Login aman gagal: ' + error.message + '. Pastikan SQL migrasi sudah dijalankan.', 'error');
             }
         }
 
-        function logoutAdmin() {
+        async function logoutAdmin() {
+            const session = getValidAdminSession();
             stopAdminAutoRefresh();
+            stopAdminHeartbeat();
+            if (session && appState.supabaseClient) {
+                try {
+                    await adminRpc('kadrida_admin_logout', {
+                        p_session_id: session.session_id, p_device_id: getDeviceId()
+                    });
+                } catch (e) { console.warn('Logout server:', e); }
+            }
             clearAdminSessionToken();
-            appState.isAdminLoggedIn = false;
-            appState.adminSessionToken = null;
             appState.knownPendingTxIds = null;
             updateAdminNavUI();
             switchMainView('store');
-            showToast('Berhasil keluar & session token admin dihapus.', 'info');
+            showToast('Anda telah keluar dari dashboard.', 'info');
         }
 
         function updateAdminNavUI() {
@@ -2200,6 +2290,17 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             const navButton = document.getElementById('btn-nav-admin');
             const navIcon = document.getElementById('nav-admin-icon');
             const label = document.getElementById('nav-admin-label');
+            const currentName = document.getElementById('admin-current-name');
+            const roleLabel = document.getElementById('admin-role-label');
+            const settingsTabButton = document.querySelector('.admin-tab-btn[data-tab="settings"]');
+            if (settingsTabButton) settingsTabButton.classList.toggle('hidden', appState.adminUser?.role !== 'super_admin');
+            if (isValid && appState.adminUser) {
+                if (currentName) currentName.textContent = appState.adminUser.display_name;
+                if (roleLabel) roleLabel.textContent = appState.adminUser.role === 'super_admin' ? 'Super Admin' : 'Admin';
+            } else {
+                if (currentName) currentName.textContent = 'KADRIDA CELL';
+                if (roleLabel) roleLabel.textContent = 'Admin';
+            }
 
             if (navButton) {
                 navButton.onclick = isValid && isAdminViewActive ? logoutAdmin : handleAdminNavClick;
@@ -2219,10 +2320,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             if (window.lucide) lucide.createIcons();
 
             const tokenBadge = document.getElementById('admin-session-badge');
-            if (tokenBadge && isValid && appState.adminSessionToken) {
-                const shortTok = appState.adminSessionToken.slice(-8).toUpperCase();
-                tokenBadge.textContent = `Token: #${shortTok}`;
-            }
+            if (tokenBadge) tokenBadge.textContent = isValid && appState.adminSession ? `Sesi ${appState.adminSession.session_minutes || 10} menit` : 'Tidak aktif';
         }
 
         async function refreshAdminData(isSilent = false) {
@@ -2287,6 +2385,10 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
 
         function switchAdminTab(tabName) {
             if (!ensureAdminAuthenticated()) return;
+            if (tabName === 'settings' && appState.adminUser?.role !== 'super_admin') {
+                showToast('Pengaturan akun dan sistem hanya dapat diakses Super Admin.', 'error');
+                return;
+            }
             refreshAdminSessionExpiry();
 
             ['dashboard', 'vouchers', 'settings'].forEach(t => {
@@ -2787,11 +2889,23 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
 
         function loadSettingsFormValues() {
             updateQrisSettingsPreview();
+            const user = appState.adminUser;
+            const profileName = document.getElementById('profile-display-name');
+            const profileUsername = document.getElementById('profile-username');
+            if (profileName) profileName.value = user?.display_name || '';
+            if (profileUsername) profileUsername.value = user?.username || '';
+            const superControls = document.getElementById('superadmin-controls');
+            if (superControls) superControls.classList.toggle('hidden', user?.role !== 'super_admin');
+            const sessionMinutes = document.getElementById('setting-session-minutes');
+            const sloganInput = document.getElementById('setting-store-slogan');
+            if (sessionMinutes) sessionMinutes.value = appState.settings.session_minutes || 10;
+            if (sloganInput) sloganInput.value = appState.settings.store_slogan || 'Kami siap melayani.';
+            if (user?.role === 'super_admin') loadAdminAccounts();
             document.getElementById('setting-qris-url').value = (appState.settings.qris_image && !appState.settings.qris_image.startsWith('data:')) ? appState.settings.qris_image : '';
             document.getElementById('setting-qris-payload').value = appState.settings.qris_payload || '';
             updateQrisPayloadBadge();
             document.getElementById('setting-bank-info').value = appState.settings.bank_info || '';
-            document.getElementById('setting-admin-pass').value = appState.settings.admin_password || 'kadrida123';
+            
             document.getElementById('setting-sb-url').value = appState.supabaseUrl || '';
             document.getElementById('setting-sb-key').value = appState.supabaseKey || '';
 
@@ -2926,26 +3040,123 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             }
         }
 
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        }
+
+        function applyStoreSlogan() {
+            const slogan = appState.settings.store_slogan || 'Kami siap melayani.';
+            const header = document.getElementById('header-store-slogan');
+            if (header) header.textContent = slogan;
+            document.querySelectorAll('[data-store-slogan]').forEach(el => el.textContent = slogan);
+        }
+
+        async function saveMyAdminProfile() {
+            if (!ensureAdminAuthenticated()) return;
+            const displayName = document.getElementById('profile-display-name').value.trim();
+            const username = document.getElementById('profile-username').value.trim();
+            const newPassword = document.getElementById('profile-new-password').value;
+            try {
+                const result = await adminRpc('kadrida_admin_update_profile', {
+                    p_session_id: appState.adminSession.session_id,
+                    p_device_id: getDeviceId(),
+                    p_display_name: displayName,
+                    p_username: username,
+                    p_new_password: newPassword || null
+                });
+                if (!result.ok) throw new Error(result.message || result.code || 'Gagal menyimpan profil');
+                appState.adminUser.display_name = result.display_name;
+                appState.adminUser.username = result.username;
+                appState.adminSession.display_name = result.display_name;
+                appState.adminSession.username = result.username;
+                storeAdminSession(appState.adminSession);
+                document.getElementById('profile-new-password').value = '';
+                updateAdminNavUI();
+                showToast('Profil akun berhasil diperbarui.', 'success');
+            } catch (error) { showToast(error.message, 'error'); }
+        }
+
+        async function saveSuperAdminSettings() {
+            if (!ensureAdminAuthenticated() || appState.adminUser?.role !== 'super_admin') return;
+            const minutes = Number(document.getElementById('setting-session-minutes').value);
+            const slogan = document.getElementById('setting-store-slogan').value.trim();
+            if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440 || !slogan) {
+                showToast('Isi interval 1–1440 menit dan slogan.', 'error');
+                return;
+            }
+            try {
+                const result = await adminRpc('kadrida_admin_update_settings', {
+                    p_session_id: appState.adminSession.session_id,
+                    p_device_id: getDeviceId(),
+                    p_session_minutes: minutes,
+                    p_store_slogan: slogan
+                });
+                if (!result.ok) throw new Error(result.message || result.code || 'Pengaturan ditolak');
+                appState.settings.session_minutes = minutes;
+                appState.settings.store_slogan = slogan;
+                applyStoreSlogan();
+                showToast('Interval sesi dan slogan berhasil disimpan.', 'success');
+                await sendAdminHeartbeat();
+            } catch (error) { showToast(error.message, 'error'); }
+        }
+
+        async function createAdminAccount() {
+            if (!ensureAdminAuthenticated() || appState.adminUser?.role !== 'super_admin') return;
+            const displayName = document.getElementById('new-admin-name').value.trim();
+            const username = document.getElementById('new-admin-username').value.trim();
+            const password = document.getElementById('new-admin-password').value;
+            try {
+                const result = await adminRpc('kadrida_admin_manage_account', {
+                    p_session_id: appState.adminSession.session_id, p_device_id: getDeviceId(),
+                    p_action: 'add', p_display_name: displayName, p_username: username, p_password: password, p_account_id: null
+                });
+                if (!result.ok) throw new Error(result.message || result.code || 'Gagal menambah admin');
+                document.getElementById('new-admin-name').value = '';
+                document.getElementById('new-admin-username').value = '';
+                document.getElementById('new-admin-password').value = '';
+                await loadAdminAccounts();
+                showToast('Akun Admin berhasil ditambahkan.', 'success');
+            } catch (error) { showToast(error.message, 'error'); }
+        }
+
+        async function deleteAdminAccount(accountId) {
+            if (!ensureAdminAuthenticated() || appState.adminUser?.role !== 'super_admin') return;
+            if (!confirm('Hapus akun admin ini?')) return;
+            try {
+                const result = await adminRpc('kadrida_admin_manage_account', {
+                    p_session_id: appState.adminSession.session_id, p_device_id: getDeviceId(),
+                    p_action: 'delete', p_display_name: null, p_username: null, p_password: null, p_account_id: accountId
+                });
+                if (!result.ok) throw new Error(result.message || result.code || 'Gagal menghapus akun');
+                await loadAdminAccounts();
+                showToast('Akun admin dihapus.', 'success');
+            } catch (error) { showToast(error.message, 'error'); }
+        }
+
+        async function loadAdminAccounts() {
+            const target = document.getElementById('admin-account-list');
+            if (!target || appState.adminUser?.role !== 'super_admin' || !appState.adminSession) return;
+            try {
+                const result = await adminRpc('kadrida_admin_list_accounts', {
+                    p_session_id: appState.adminSession.session_id, p_device_id: getDeviceId()
+                });
+                if (!result.ok) throw new Error(result.message || result.code || 'Tidak dapat memuat akun');
+                target.innerHTML = result.accounts.map(account => `
+                    <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-white border border-indigo-100">
+                        <div class="min-w-0"><strong class="block truncate">${escapeHtml(account.display_name)}</strong><span class="text-slate-500">@${escapeHtml(account.username)} · ${account.role === 'super_admin' ? 'Super Admin' : 'Admin'}</span></div>
+                        ${account.role === 'admin' ? `<button onclick="deleteAdminAccount('${account.id}')" class="text-rose-600 font-bold shrink-0">Hapus</button>` : '<span class="text-indigo-700 font-semibold">Utama</span>'}
+                    </div>`).join('');
+            } catch (error) { target.textContent = error.message; }
+        }
+
         async function saveStoreSettings() {
             if (!ensureAdminAuthenticated()) return;
 
             const bankInfo = document.getElementById('setting-bank-info').value.trim();
-            const newPass = document.getElementById('setting-admin-pass').value.trim();
             const qrisPayload = document.getElementById('setting-qris-payload').value.trim();
 
-            if (!newPass) {
-                showToast('Password admin tidak boleh kosong.', 'error');
-                return;
-            }
-
             appState.settings.bank_info = bankInfo;
-            appState.settings.admin_password = newPass;
             appState.settings.qris_payload = qrisPayload;
-
-            // Perbarui signature session token jika password admin diubah
-            const sessionObj = createAdminSessionToken(newPass);
-            appState.adminSessionToken = sessionObj.token;
-            updateAdminNavUI();
 
             saveToLocalStorage();
             applyBrandAssets();
@@ -2957,7 +3168,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                         qris_image: appState.settings.qris_image || null,
                         qris_payload: appState.settings.qris_payload || null,
                         bank_info: appState.settings.bank_info,
-                        admin_password: appState.settings.admin_password,
+                        store_slogan: appState.settings.store_slogan || 'Kami siap melayani.',
                         store_logo: appState.settings.store_logo || null,
                         favicon_logo: appState.settings.favicon_logo || null
                     }]);
@@ -3052,22 +3263,14 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 savedScrollY = window.scrollY || window.pageYOffset || 0;
 
                 previousBodyStyles = {
-                    position: document.body.style.position,
-                    top: document.body.style.top,
-                    left: document.body.style.left,
-                    right: document.body.style.right,
-                    width: document.body.style.width,
-                    overflow: document.body.style.overflow
+                    overflow: document.body.style.overflow,
+                    paddingRight: document.body.style.paddingRight
                 };
                 previousHtmlOverflow = document.documentElement.style.overflow;
-
+                const scrollbarWidth = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
                 document.documentElement.style.overflow = 'hidden';
-                document.body.style.position = 'fixed';
-                document.body.style.top = `-${savedScrollY}px`;
-                document.body.style.left = '0';
-                document.body.style.right = '0';
-                document.body.style.width = '100%';
                 document.body.style.overflow = 'hidden';
+                if (scrollbarWidth) document.body.style.paddingRight = `${scrollbarWidth}px`;
             }
 
             function unlockBackgroundScroll() {
@@ -3076,7 +3279,6 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
 
                 document.documentElement.style.overflow = previousHtmlOverflow;
                 Object.assign(document.body.style, previousBodyStyles || {});
-                window.scrollTo(0, savedScrollY);
                 previousBodyStyles = null;
             }
 
@@ -3104,6 +3306,13 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 observeModalVisibility();
             }
         })();
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && appState.isAdminLoggedIn) {
+                markAdminActivity();
+                sendAdminHeartbeat();
+            }
+        });
 
         // Jalankan Aplikasi saat DOM siap
         window.addEventListener('DOMContentLoaded', initApp);
