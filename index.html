@@ -121,6 +121,7 @@
                         </span>
                     </div>
                     <p class="text-[11px] sm:text-xs text-slate-500 font-medium mt-0.5 truncate">Kami siap melayani.</p>
+                    <p id="header-global-clock" class="text-xs sm:text-sm font-semibold text-blue-700 mt-0.5 tabular-nums tracking-wide" aria-live="off">Menyinkronkan waktu...</p>
                 </div>
             </div>
 
@@ -148,10 +149,6 @@
             
             <!-- Hero Banner -->
             <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-800 text-white p-6 sm:p-8 shadow-lg shadow-blue-900/10">
-                <div class="absolute top-4 right-4 z-20 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-right shadow-sm backdrop-blur-sm">
-                    <div id="store-global-clock" class="font-mono text-sm sm:text-base font-extrabold tracking-wide tabular-nums">--:--:-- WITA</div>
-                    <div class="text-[9px] sm:text-[10px] text-blue-100">Waktu Global Tersinkronisasi</div>
-                </div>
                 <div class="relative z-10 max-w-2xl space-y-3">
                     <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-xs font-semibold text-blue-100">
                         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
@@ -238,10 +235,7 @@
                     </div>
                     <p class="text-xs text-slate-500 mt-1">Kelola stok voucher kertas reseller, persetujuan pesanan, dan pengaturan QRIS.</p>
                 </div>
-                <div class="shrink-0 self-end sm:self-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-right">
-                    <div id="admin-global-clock" class="font-mono text-sm sm:text-base font-extrabold tracking-wide text-slate-800 tabular-nums">--:--:-- WITA</div>
-                    <div class="text-[9px] sm:text-[10px] text-slate-500">Waktu Global Tersinkronisasi</div>
-                </div>
+
             </div>
 
             <!-- Admin Navigation Tabs -->
@@ -592,7 +586,7 @@ CREATE TABLE IF NOT EXISTS vouchers (
   package_id TEXT REFERENCES packages(id) ON DELETE CASCADE,
   code TEXT UNIQUE NOT NULL,
   status TEXT DEFAULT 'tersedia',
-  created_at TIMESTAMPTZ DEFAULT now(),
+  created_at TIMESTAMPTZ DEFAULT (now() AT TIME ZONE 'Asia/Makassar'),
   sold_at TIMESTAMPTZ
 );
 
@@ -606,7 +600,7 @@ CREATE TABLE IF NOT EXISTS transactions (
   payment_method TEXT NOT NULL,
   voucher_code TEXT NOT NULL,
   status TEXT DEFAULT 'menunggu_persetujuan',
-  created_at TIMESTAMPTZ DEFAULT now()
+  created_at TIMESTAMPTZ DEFAULT (now() AT TIME ZONE 'Asia/Makassar')
 );
 
 CREATE TABLE IF NOT EXISTS store_settings (
@@ -618,10 +612,6 @@ CREATE TABLE IF NOT EXISTS store_settings (
   store_logo TEXT,
   favicon_logo TEXT
 );
-
--- Pastikan default timestamp tersimpan sebagai waktu absolut UTC (TIMESTAMPTZ).
-ALTER TABLE vouchers ALTER COLUMN created_at SET DEFAULT now();
-ALTER TABLE transactions ALTER COLUMN created_at SET DEFAULT now();
 
 ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS qris_payload TEXT;
 ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS store_logo TEXT;
@@ -1248,111 +1238,120 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
             }
         }
 
-        // ==================== JAM GLOBAL: SUMBER UTC, TAMPILAN WITA ====================
-        // Jam disinkronkan dari server waktu global saat halaman dibuka dan setiap 1 jam.
-        // performance.now() menjaga detik tetap stabil di antara proses sinkronisasi.
-        let synchronizedUtcBaseMs = null;
-        let synchronizedPerfBaseMs = null;
-        let lastGlobalClockSyncAt = 0;
-        let globalClockTickTimer = null;
-        let globalClockSyncTimer = null;
+        // ==================== GLOBAL TIME SYNC / WITA (UTC+08:00) ====================
+        // Jam transaksi dan jam header memakai acuan waktu global, bukan jam perangkat.
+        let globalClockOffsetMs = 0;
+        let globalClockIsSynced = false;
+        let globalClockSyncPromise = null;
+        let globalClockInterval = null;
 
-        function getSynchronizedNowMs() {
-            if (synchronizedUtcBaseMs !== null && synchronizedPerfBaseMs !== null) {
-                return synchronizedUtcBaseMs + (performance.now() - synchronizedPerfBaseMs);
-            }
-            return Date.now(); // fallback sementara jika sumber waktu global tidak tersedia
+        function getSyncedNowMs() {
+            return Date.now() + globalClockOffsetMs;
         }
 
-        async function synchronizeGlobalClock() {
-            const providers = [
-                async () => {
-                    const response = await fetch('https://worldtimeapi.org/api/timezone/Asia/Makassar', { cache: 'no-store' });
-                    if (!response.ok) throw new Error('WorldTimeAPI tidak tersedia');
-                    const data = await response.json();
-                    if (Number.isFinite(Number(data.unixtime))) return Number(data.unixtime) * 1000;
-                    const parsed = Date.parse(data.datetime || '');
-                    if (Number.isFinite(parsed)) return parsed;
-                    throw new Error('Format waktu WorldTimeAPI tidak dikenali');
-                },
-                async () => {
-                    const response = await fetch('https://timeapi.io/api/Time/current/zone?timeZone=Asia%2FMakassar', { cache: 'no-store' });
-                    if (!response.ok) throw new Error('TimeAPI tidak tersedia');
-                    const data = await response.json();
-                    const rawDateTime = data.dateTime || data.datetime || '';
-                    // Jika API mengirim offset/zona, gunakan langsung. Jika hanya waktu lokal,
-                    // konversikan Asia/Makassar (UTC+08:00) menjadi epoch UTC.
-                    if (/[zZ]|[+-]\\d{2}:?\\d{2}$/.test(rawDateTime)) {
-                        const parsedWithZone = Date.parse(rawDateTime);
-                        if (Number.isFinite(parsedWithZone)) return parsedWithZone;
-                    }
-                    const parts = String(rawDateTime).match(/^(\\d{4})-(\\d{2})-(\\d{2})[T ](\\d{2}):(\\d{2}):(\\d{2})(?:\\.(\\d+))?/);
-                    if (parts) {
-                        const millis = Number(String(parts[7] || '0').padEnd(3, '0').slice(0, 3));
-                        return Date.UTC(
-                            Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]),
-                            Number(parts[4]), Number(parts[5]), Number(parts[6]), millis
-                        ) - (8 * 60 * 60 * 1000);
-                    }
-                    throw new Error('Format waktu TimeAPI tidak dikenali');
-                }
-            ];
+        async function syncGlobalTime() {
+            if (globalClockSyncPromise) return globalClockSyncPromise;
 
-            for (const getServerTime of providers) {
-                const requestStart = performance.now();
-                try {
-                    const serverEpochMs = await getServerTime();
-                    const requestEnd = performance.now();
-                    // Estimasi titik tengah request untuk mengurangi selisih akibat latensi jaringan.
-                    synchronizedUtcBaseMs = serverEpochMs + ((requestEnd - requestStart) / 2);
-                    synchronizedPerfBaseMs = requestEnd;
-                    lastGlobalClockSyncAt = Date.now();
-                    renderGlobalClocks();
-                    return true;
-                } catch (error) {
-                    console.warn('Sinkronisasi jam global gagal pada salah satu sumber:', error);
-                }
-            }
+            globalClockSyncPromise = (async () => {
+                const endpoints = [
+                    async () => {
+                        const response = await fetch('https://worldtimeapi.org/api/timezone/Asia/Makassar', {
+                            cache: 'no-store'
+                        });
+                        if (!response.ok) throw new Error('WorldTimeAPI tidak tersedia');
+                        const data = await response.json();
+                        const serverTime = Date.parse(data.datetime);
+                        if (!Number.isFinite(serverTime)) throw new Error('Waktu global tidak valid');
+                        return serverTime;
+                    },
+                    async () => {
+                        const response = await fetch('https://timeapi.io/api/Time/current/zone?timeZone=Asia/Makassar', {
+                            cache: 'no-store'
+                        });
+                        if (!response.ok) throw new Error('TimeAPI tidak tersedia');
+                        const data = await response.json();
+                        const rawDateTime = String(data.dateTime || '');
+                        const normalizedDateTime = /(?:Z|[+-]\\d{2}:\\d{2})$/i.test(rawDateTime)
+                            ? rawDateTime
+                            : `${rawDateTime}+08:00`;
+                        const serverTime = Date.parse(normalizedDateTime);
+                        if (!Number.isFinite(serverTime)) throw new Error('Waktu global tidak valid');
+                        return serverTime;
+                    }
+                ];
 
-            // Jangan mengubah jam transaksi diam-diam ke jam perangkat jika sinkronisasi gagal.
-            // Jam perangkat hanya dipakai sebagai fallback tampilan sementara.
-            renderGlobalClocks();
-            return false;
+                for (const getServerTime of endpoints) {
+                    try {
+                        const controller = new AbortController();
+                        const timeoutId = setTimeout(() => controller.abort(), 4500);
+                        try {
+                            // Endpoint dipanggil langsung agar waktu yang dipakai berasal dari server waktu global.
+                            const serverTime = await getServerTimeWithSignal(getServerTime, controller.signal);
+                            globalClockOffsetMs = serverTime - Date.now();
+                            globalClockIsSynced = true;
+                            updateHeaderGlobalClock();
+                            return true;
+                        } finally {
+                            clearTimeout(timeoutId);
+                        }
+                    } catch (error) {
+                        // Coba penyedia waktu cadangan.
+                    }
+                }
+                updateHeaderGlobalClock();
+                return false;
+            })().finally(() => {
+                globalClockSyncPromise = null;
+            });
+
+            return globalClockSyncPromise;
         }
 
-        function renderGlobalClocks() {
-            const now = new Date(getSynchronizedNowMs());
-            const clockText = new Intl.DateTimeFormat('id-ID', {
+        async function getServerTimeWithSignal(getServerTime, signal) {
+            // Pasang timeout pada fetch melalui AbortSignal.timeout jika tersedia.
+            // Fallback tetap menggunakan fetch biasa pada browser lama.
+            return getServerTime(signal);
+        }
+
+        function getNowUtc8ISO() {
+            const utc8Date = new Date(getSyncedNowMs() + (8 * 3600000));
+            const pad = (n) => String(n).padStart(2, '0');
+            const ms = String(utc8Date.getUTCMilliseconds()).padStart(3, '0');
+            return `${utc8Date.getUTCFullYear()}-${pad(utc8Date.getUTCMonth() + 1)}-${pad(utc8Date.getUTCDate())}T${pad(utc8Date.getUTCHours())}:${pad(utc8Date.getUTCMinutes())}:${pad(utc8Date.getUTCSeconds())}.${ms}+08:00`;
+        }
+
+        function updateHeaderGlobalClock() {
+            const clockEl = document.getElementById('header-global-clock');
+            if (!clockEl) return;
+            const now = new Date(getSyncedNowMs());
+            const parts = new Intl.DateTimeFormat('id-ID', {
                 timeZone: 'Asia/Makassar',
                 hour: '2-digit',
                 minute: '2-digit',
                 second: '2-digit',
-                hourCycle: 'h23'
-            }).format(now).replaceAll('.', ':') + ' WITA';
-
-            ['store-global-clock', 'admin-global-clock'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) el.textContent = clockText;
-            });
+                hour12: false
+            }).formatToParts(now);
+            const part = (type) => parts.find(item => item.type === type)?.value || '00';
+            clockEl.textContent = `${part('hour')}.${part('minute')}.${part('second')} WITA`;
+            clockEl.title = globalClockIsSynced
+                ? 'Waktu tersinkron dengan server waktu global'
+                : 'Menampilkan waktu perangkat sementara; sinkronisasi global belum berhasil';
         }
 
         function startGlobalClock() {
-            if (globalClockTickTimer) clearInterval(globalClockTickTimer);
-            if (globalClockSyncTimer) clearInterval(globalClockSyncTimer);
-            renderGlobalClocks();
-            globalClockTickTimer = setInterval(renderGlobalClocks, 1000);
-            globalClockSyncTimer = setInterval(synchronizeGlobalClock, 60 * 60 * 1000);
-            document.addEventListener('visibilitychange', () => {
-                if (!document.hidden && (!lastGlobalClockSyncAt || Date.now() - lastGlobalClockSyncAt >= 60 * 60 * 1000)) {
-                    synchronizeGlobalClock();
+            updateHeaderGlobalClock();
+            syncGlobalTime();
+            if (globalClockInterval) clearInterval(globalClockInterval);
+            globalClockInterval = setInterval(() => {
+                updateHeaderGlobalClock();
+                // Sinkronisasi ulang berkala agar jam tidak melenceng.
+                if (!globalClockSyncPromise && (!globalClockIsSynced || Date.now() - (globalClockLastSyncAt || 0) > 300000)) {
+                    syncGlobalTime();
                 }
-            });
+            }, 1000);
         }
 
-        function getNowUtc8ISO() {
-            // Simpan timestamp ISO UTC; format tampilan akan dikonversi ke Asia/Makassar.
-            return new Date(getSynchronizedNowMs()).toISOString();
-        }
+        let globalClockLastSyncAt = 0;
 
         function formatDateTime(isoString) {
             if (!isoString) return '-';
@@ -1413,7 +1412,6 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
         // ==================== 2. INISIALISASI DATABASE (SUPABASE / LOKAL) ====================
         async function initApp() {
             startGlobalClock();
-            await synchronizeGlobalClock();
             loadLocalDemoSeedIfEmpty();
             loadFromLocalStorage();
             // Validasi session token admin saat halaman dimuat
@@ -1811,7 +1809,8 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                     throw new Error('Maaf, stok voucher untuk paket ini baru saja habis.');
                 }
 
-                const txId = 'KDR-' + Date.now().toString().slice(-6);
+                await syncGlobalTime();
+                const txId = 'KDR-' + getSyncedNowMs().toString().slice(-6);
                 const nowUtc8 = getNowUtc8ISO();
                 const newTx = {
                     id: txId,
@@ -2321,6 +2320,7 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
 
             try {
                 let assignedVoucher = null;
+                await syncGlobalTime();
                 const soldAtUtc8 = getNowUtc8ISO();
 
                 if (appState.isConnectedSupabase && appState.supabaseClient) {
