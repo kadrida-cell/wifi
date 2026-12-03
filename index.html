@@ -136,6 +136,14 @@
                     <i data-lucide="shield-check" class="w-4 h-4 text-blue-400 shrink-0"></i>
                     <span id="nav-admin-label">Admin</span>
                 </button>
+                <div id="admin-header-actions" class="hidden items-center gap-2 shrink-0">
+                    <button onclick="switchMainView('store')" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5">
+                        <i data-lucide="store" class="w-4 h-4"></i> Lihat Toko
+                    </button>
+                    <button onclick="logoutAdmin()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold inline-flex items-center gap-1.5">
+                        <i data-lucide="log-out" class="w-4 h-4"></i> Keluar
+                    </button>
+                </div>
             </div>
         </div>
     </header>
@@ -233,14 +241,6 @@
                         </span>
                     </div>
                     <p class="text-xs text-slate-500 mt-1">Kelola stok voucher kertas reseller, persetujuan pesanan, dan pengaturan QRIS.</p>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                    <button onclick="switchMainView('store')" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5">
-                        <i data-lucide="store" class="w-4 h-4"></i> Lihat Toko
-                    </button>
-                    <button onclick="logoutAdmin()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold inline-flex items-center gap-1.5">
-                        <i data-lucide="log-out" class="w-4 h-4"></i> Keluar
-                    </button>
                 </div>
             </div>
 
@@ -2137,6 +2137,8 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
 
         function switchMainView(viewName) {
             const waAdminBtn = document.getElementById('header-wa-admin-btn');
+            const adminNavBtn = document.getElementById('btn-nav-admin');
+            const adminHeaderActions = document.getElementById('admin-header-actions');
             if (viewName === 'admin') {
                 if (!ensureAdminAuthenticated()) {
                     document.getElementById('modal-admin-login').classList.remove('hidden');
@@ -2148,6 +2150,11 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 document.getElementById('view-store').classList.add('hidden');
                 document.getElementById('view-admin').classList.remove('hidden');
                 if (waAdminBtn) waAdminBtn.classList.add('hidden');
+                if (adminNavBtn) adminNavBtn.classList.add('hidden');
+                if (adminHeaderActions) {
+                    adminHeaderActions.classList.remove('hidden');
+                    adminHeaderActions.classList.add('flex');
+                }
                 refreshAdminData(true);
                 loadSettingsFormValues();
                 startAdminAutoRefresh();
@@ -2156,6 +2163,11 @@ ALTER TABLE store_settings DISABLE ROW LEVEL SECURITY;</pre>
                 document.getElementById('view-admin').classList.add('hidden');
                 document.getElementById('view-store').classList.remove('hidden');
                 if (waAdminBtn) waAdminBtn.classList.remove('hidden');
+                if (adminNavBtn) adminNavBtn.classList.remove('hidden');
+                if (adminHeaderActions) {
+                    adminHeaderActions.classList.add('hidden');
+                    adminHeaderActions.classList.remove('flex');
+                }
                 renderStorePackages();
                 startStoreAutoRefresh();
             }
