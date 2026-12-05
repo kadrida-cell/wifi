@@ -3879,5 +3879,18 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
         });
     }
     </script>
+    <script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/wifi/sw.js", {
+      scope: "/wifi/"
+    }).then(registration => {
+      console.log("PWA aktif:", registration.scope);
+    }).catch(error => {
+      console.error("PWA gagal:", error);
+    });
+  });
+}
+</script>
 </body>
 </html>
