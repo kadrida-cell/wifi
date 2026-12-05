@@ -447,10 +447,21 @@ KDR-2J-8844"
 
             <!-- TAB 3: PENGATURAN QRIS, AKUN & SUPABASE -->
             <div id="admin-tab-settings" class="hidden space-y-6">
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="goToSettingsSection('settings-store-section')" class="py-2.5 px-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-100 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5">
+                        <i data-lucide="store" class="w-4 h-4"></i> Toko
+                    </button>
+                    <button type="button" onclick="goToSettingsSection('settings-admin-section')" class="py-2.5 px-2 rounded-xl bg-blue-50 text-blue-700 border border-blue-100 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5">
+                        <i data-lucide="users" class="w-4 h-4"></i> Admin
+                    </button>
+                    <button type="button" onclick="goToSettingsSection('settings-database-section')" class="py-2.5 px-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-100 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5">
+                        <i data-lucide="database" class="w-4 h-4"></i> Database
+                    </button>
+                </div>
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     
                     <!-- Pengaturan QRIS, Logo & Pembayaran -->
-                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                    <div id="settings-store-section" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 scroll-mt-24">
                         <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
                             <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
                                 <i data-lucide="qr-code" class="w-5 h-5"></i>
@@ -530,7 +541,7 @@ BRI: 1234-01-000123-50-1 a.n. KADRIDA CELL"
                     </div>
 
                     <!-- Pengaturan Admin -->
-                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                    <div id="settings-admin-section" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 scroll-mt-24">
                         <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
                             <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
                                 <i data-lucide="users" class="w-5 h-5"></i>
@@ -569,7 +580,8 @@ BRI: 1234-01-000123-50-1 a.n. KADRIDA CELL"
                                     <input id="new-admin-username" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="Username">
                                     <input id="new-admin-password" type="password" minlength="8" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="Password minimal 8 karakter">
                                     <button onclick="createAdminAccount()" class="w-full py-2 rounded-xl bg-indigo-700 text-white text-xs font-bold">Tambahkan Admin</button>
-                                    <div id="admin-account-list" class="space-y-2 text-xs"></div>
+                                    <p class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2 mb-2">Kata sandi akun tidak dapat ditampilkan kembali karena disimpan melalui sistem autentikasi yang aman. Jika lupa, gunakan fitur ubah atau atur ulang kata sandi.</p>
+                                <div id="admin-account-list" class="space-y-2 text-xs"></div>
                                 </div>
                             </div>
 
@@ -577,7 +589,7 @@ BRI: 1234-01-000123-50-1 a.n. KADRIDA CELL"
                     </div>
 
                     <!-- Pengaturan Database Supabase -->
-                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                    <div id="settings-database-section" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 scroll-mt-24">
                         <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
                             <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                                 <i data-lucide="database" class="w-5 h-5"></i>
@@ -806,8 +818,8 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                         <input type="tel" id="co-customer-wa" placeholder="Wajib diawali 08, contoh: 081234567890" inputmode="numeric" autocomplete="tel"
                                oninput="validateCheckoutWhatsApp(false)" onblur="validateCheckoutWhatsApp(false)"
                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                        <p class="text-[10px] text-slate-500 mt-1">Nomor WhatsApp wajib diawali 08.</p>
-                        <p id="co-customer-wa-error" class="hidden text-[10px] text-rose-600 font-semibold mt-1">Nomor WhatsApp tidak valid. Pastikan nomor diawali 08 dan hanya berisi angka.</p>
+                        <p class="text-[10px] text-slate-500 mt-1">Nomor WhatsApp wajib minimal 10 digit yang diawali 08.</p>
+                        <p id="co-customer-wa-error" class="hidden text-[10px] text-rose-600 font-semibold mt-1">Nomor WhatsApp tidak valid. Pastikan nomor minimal 10 digit yang diawali 08 dan hanya berisi angka.</p>
                     </div>
 
                     <div>
@@ -2157,7 +2169,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
             const error = document.getElementById('co-customer-wa-error');
             if (!input) return false;
             const value = input.value.trim();
-            const valid = /^08[0-9]{7,}$/.test(value);
+            const valid = /^08[0-9]{8,}$/.test(value);
             const showError = !valid && (Boolean(value) || showEmpty);
             input.classList.toggle('border-rose-500', showError);
             input.classList.toggle('ring-2', showError);
@@ -2177,7 +2189,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                 return;
             }
             if (!validateCheckoutWhatsApp(true)) {
-                showToast('Nomor WhatsApp wajib diawali 08 dan hanya berisi angka. Periksa kembali nomor Anda.', 'error');
+                showToast('Nomor WhatsApp tidak valid. Pastikan nomor minimal 10 digit yang diawali 08 dan hanya berisi angka.', 'error');
                 document.getElementById('co-customer-wa').focus();
                 return;
             }
@@ -2222,8 +2234,8 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                 const customerWa = document.getElementById('co-customer-wa').value.trim();
                 const paymentMethod = document.querySelector('input[name="payment_method"]:checked').value;
 
-                if (!/^08\d{7,}$/.test(customerWa)) {
-                    throw new Error('Nomor WhatsApp wajib diawali 08 dan hanya berisi angka. Kembali ke formulir untuk memperbaikinya.');
+                if (!/^08[0-9]{8,}$/.test(customerWa)) {
+                    throw new Error('Nomor WhatsApp tidak valid. Pastikan nomor minimal 10 digit yang diawali 08 dan hanya berisi angka. Kembali ke formulir untuk memperbaikinya.');
                 }
                 if (!appState.isConnectedSupabase || !appState.supabaseClient) {
                     throw new Error('Database belum terhubung. Pesanan belum dapat diproses. Silakan coba beberapa saat lagi.');
@@ -2778,6 +2790,12 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
             }
             lucide.createIcons();
             applyBrandAssets();
+        }
+
+        function goToSettingsSection(sectionId) {
+            if (!ensureAdminAuthenticated() || appState.adminUser?.role !== 'super_admin') return;
+            const section = document.getElementById(sectionId);
+            if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
         function switchAdminTab(tabName) {
