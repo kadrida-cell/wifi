@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" class="scroll-smooth">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -3154,37 +3154,6 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                             <tbody>${rowsHtml}</tbody>
                         </table>
                     
-    <!-- Modal Ubah Akun Admin -->
-    <div id="modal-edit-admin-account" class="hidden fixed inset-0 z-[10000] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="edit-admin-modal-title" onclick="if(event.target===this) closeEditAdminAccountModal()">
-        <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden">
-            <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between gap-3">
-                <div>
-                    <h3 id="edit-admin-modal-title" class="font-extrabold text-slate-900">Ubah Akun Admin</h3>
-                    <p class="text-xs text-slate-500 mt-1">Perbarui nama, username, atau password admin.</p>
-                </div>
-                <button type="button" onclick="closeEditAdminAccountModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500" aria-label="Tutup">✕</button>
-            </div>
-            <div class="p-4 sm:p-5 space-y-3">
-                <div>
-                    <label for="edit-admin-display-name" class="block text-xs font-semibold text-slate-700 mb-1">Nama tampilan</label>
-                    <input id="edit-admin-display-name" type="text" autocomplete="off" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Nama admin">
-                </div>
-                <div>
-                    <label for="edit-admin-username" class="block text-xs font-semibold text-slate-700 mb-1">Username</label>
-                    <input id="edit-admin-username" type="text" autocomplete="username" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Username">
-                </div>
-                <div>
-                    <label for="edit-admin-password" class="block text-xs font-semibold text-slate-700 mb-1">Password baru</label>
-                    <input id="edit-admin-password" type="password" autocomplete="new-password" minlength="8" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Kosongkan jika tidak ingin mengubah">
-                    <p class="text-[11px] text-slate-500 mt-1">Minimal 8 karakter jika ingin mengganti password.</p>
-                </div>
-            </div>
-            <div class="p-4 sm:p-5 pt-0 flex justify-end gap-2">
-                <button type="button" onclick="closeEditAdminAccountModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold">Batal</button>
-                <button type="button" onclick="saveEditedAdminAccount()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold">Simpan Perubahan</button>
-            </div>
-        </div>
-    </div>
 
 </body>
                     </html>
@@ -3824,7 +3793,8 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                 'modal-checkout',
                 'modal-lookup',
                 'modal-admin-login',
-                'modal-lookup-voucher-detail'
+                'modal-lookup-voucher-detail',
+                'modal-edit-admin-account'
             ];
             let savedScrollY = 0;
             let isScrollLocked = false;
@@ -3926,5 +3896,38 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
         });
     }
     </script>
+    <!-- Modal Ubah Akun Admin -->
+    <div id="modal-edit-admin-account" class="hidden fixed inset-0 z-[10000] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="edit-admin-modal-title" onclick="if(event.target===this) closeEditAdminAccountModal()">
+        <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between gap-3">
+                <div>
+                    <h3 id="edit-admin-modal-title" class="font-extrabold text-slate-900">Ubah Akun Admin</h3>
+                    <p class="text-xs text-slate-500 mt-1">Perbarui nama, username, atau password admin.</p>
+                </div>
+                <button type="button" onclick="closeEditAdminAccountModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500" aria-label="Tutup">✕</button>
+            </div>
+            <div class="p-4 sm:p-5 space-y-3">
+                <div>
+                    <label for="edit-admin-display-name" class="block text-xs font-semibold text-slate-700 mb-1">Nama tampilan</label>
+                    <input id="edit-admin-display-name" type="text" autocomplete="off" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Nama admin">
+                </div>
+                <div>
+                    <label for="edit-admin-username" class="block text-xs font-semibold text-slate-700 mb-1">Username</label>
+                    <input id="edit-admin-username" type="text" autocomplete="username" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Username">
+                </div>
+                <div>
+                    <label for="edit-admin-password" class="block text-xs font-semibold text-slate-700 mb-1">Password baru</label>
+                    <input id="edit-admin-password" type="password" autocomplete="new-password" minlength="8" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Kosongkan jika tidak ingin mengubah">
+                    <p class="text-[11px] text-slate-500 mt-1">Minimal 8 karakter jika ingin mengganti password.</p>
+                </div>
+            </div>
+            <div class="p-4 sm:p-5 pt-0 flex justify-end gap-2">
+                <button type="button" onclick="closeEditAdminAccountModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold">Batal</button>
+                <button type="button" onclick="saveEditedAdminAccount()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold">Simpan Perubahan</button>
+            </div>
+        </div>
+    </div>
+
+
 </body>
 </html>
