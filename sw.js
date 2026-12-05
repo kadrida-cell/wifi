@@ -1,12 +1,7 @@
-self.addEventListener('install', (event) => {
-  self.skipWaiting();
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(clients.claim());
-});
-
-self.addEventListener('fetch', (event) => {
-  // Meneruskan semua permintaan langsung ke internet agar stok & harga voucher selalu real-time
-  event.respondWith(fetch(event.request));
-});
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/wifi/sw.js")
+      .then(reg => console.log("SW aktif:", reg.scope))
+      .catch(err => console.error("SW gagal:", err));
+  });
+}
