@@ -178,33 +178,33 @@
             </section>
 
             <!-- Panduan Singkat & Kontak -->
-            <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 pt-2">
+            <section class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
                 <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-start gap-3">
                     <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 font-bold">1</div>
                     <div>
                         <h4 class="font-bold text-sm text-slate-900">Pilih Paket & Isi Nomor WA</h4>
-                        <p class="text-xs text-slate-500 mt-1">Pilih durasi internet dan masukkan nomor WhatsApp aktif untuk menerima informasi pesanan.</p>
+                        <p class="text-xs text-slate-500 mt-1">Pilih durasi internet yang diinginkan dan masukkan nomor WhatsApp aktif Anda.</p>
                     </div>
                 </div>
                 <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-start gap-3">
                     <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 font-bold">2</div>
                     <div>
                         <h4 class="font-bold text-sm text-slate-900">Bayar via QRIS / Transfer / Tunai</h4>
-                        <p class="text-xs text-slate-500 mt-1">Selesaikan pembayaran sesuai metode yang dipilih, lalu kirim konfirmasi kepada admin.</p>
+                        <p class="text-xs text-slate-500 mt-1">Lakukan pembayaran sesuai metode pilihan lalu konfirmasi ke admin.</p>
                     </div>
                 </div>
                 <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-start gap-3">
                     <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 font-bold">3</div>
                     <div>
                         <h4 class="font-bold text-sm text-slate-900">Kembali ke Halaman Tunggu ACC Admin</h4>
-                        <p class="text-xs text-slate-500 mt-1">Setelah pesanan dikirim, buka menu Cek Riwayat / Voucher Saya untuk melihat status dan menunggu pemeriksaan admin.</p>
+                        <p class="text-xs text-slate-500 mt-1">Setelah pembayaran dikonfirmasi, tunggu admin memeriksa dan menyetujui pesanan. Anda dapat tetap membuka halaman tunggu atau mengecek status melalui menu Cek Riwayat / Voucher Saya.</p>
                     </div>
                 </div>
                 <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-start gap-3">
                     <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 font-bold">4</div>
                     <div>
-                        <h4 class="font-bold text-sm text-slate-900">Kode Voucher Muncul Setelah ACC</h4>
-                        <p class="text-xs text-slate-500 mt-1">Jika pesanan disetujui, kode voucher akan muncul di halaman riwayat. Gunakan kode tersebut untuk login WiFi.</p>
+                        <h4 class="font-bold text-sm text-slate-900">Kode Voucher Siap Digunakan</h4>
+                        <p class="text-xs text-slate-500 mt-1">Jika pesanan sudah disetujui admin, buka Cek Riwayat / Voucher Saya untuk melihat kode voucher, lalu gunakan kode tersebut untuk login WiFi.</p>
                     </div>
                 </div>
             </section>
@@ -468,7 +468,7 @@ KDR-2J-8844"
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     
                     <!-- Pengaturan QRIS, Logo & Pembayaran -->
-                    <div id="settings-store-section" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 scroll-mt-24 hidden">
+                    <div id="settings-store-section" class="hidden bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 scroll-mt-24">
                         <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
                             <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
                                 <i data-lucide="qr-code" class="w-5 h-5"></i>
@@ -548,7 +548,7 @@ BRI: 1234-01-000123-50-1 a.n. KADRIDA CELL"
                     </div>
 
                     <!-- Pengaturan Admin -->
-                    <div id="settings-admin-section" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 scroll-mt-24 hidden">
+                    <div id="settings-admin-section" class="hidden bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 scroll-mt-24">
                         <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
                             <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
                                 <i data-lucide="users" class="w-5 h-5"></i>
@@ -595,36 +595,8 @@ BRI: 1234-01-000123-50-1 a.n. KADRIDA CELL"
                         </div>
                     </div>
 
-                    <!-- Modal Ubah Data Admin (khusus Super Admin) -->
-                    <div id="edit-admin-modal" class="hidden fixed inset-0 z-[100] bg-slate-950/50 backdrop-blur-sm p-4 flex items-center justify-center">
-                        <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-5 space-y-4">
-                            <div class="flex items-center justify-between">
-                                <h3 class="font-bold text-slate-900">Ubah Data Admin</h3>
-                                <button type="button" onclick="closeEditAdminModal()" class="text-slate-500 hover:text-slate-800" aria-label="Tutup"><i data-lucide="x" class="w-5 h-5"></i></button>
-                            </div>
-                            <input type="hidden" id="edit-admin-account-id">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Admin</label>
-                                <input id="edit-admin-name" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" autocomplete="off">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Username</label>
-                                <input id="edit-admin-username" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" autocomplete="off">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Password Baru (opsional)</label>
-                                <input id="edit-admin-password" type="password" minlength="8" placeholder="Kosongkan jika tidak ingin mengubah password" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" autocomplete="new-password">
-                                <p class="text-[11px] text-slate-500 mt-1">Password lama tidak ditampilkan. Isi hanya jika ingin menggantinya.</p>
-                            </div>
-                            <div class="flex gap-2">
-                                <button type="button" onclick="closeEditAdminModal()" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-bold">Batal</button>
-                                <button type="button" onclick="saveAdminAccountEdits()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-bold">Simpan Perubahan</button>
-                            </div>
-                        </div>
-                    </div>
-
                     <!-- Pengaturan Database Supabase -->
-                    <div id="settings-database-section" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 scroll-mt-24 hidden">
+                    <div id="settings-database-section" class="hidden bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 scroll-mt-24">
                         <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
                             <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                                 <i data-lucide="database" class="w-5 h-5"></i>
@@ -2829,14 +2801,19 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
 
         function goToSettingsSection(sectionId) {
             if (!ensureAdminAuthenticated() || appState.adminUser?.role !== 'super_admin') return;
-            const allowedSections = ['settings-store-section', 'settings-admin-section', 'settings-database-section'];
-            if (!allowedSections.includes(sectionId)) return;
-            allowedSections.forEach(id => {
-                const section = document.getElementById(id);
-                if (section) section.classList.toggle('hidden', id !== sectionId);
+            const allowed = ['settings-store-section', 'settings-admin-section', 'settings-database-section'];
+            if (!allowed.includes(sectionId)) return;
+            allowed.forEach(id => {
+                const panel = document.getElementById(id);
+                if (panel) panel.classList.toggle('hidden', id !== sectionId);
             });
+            const container = document.getElementById('settings-section-container');
+            if (container) container.classList.add('max-w-4xl', 'mx-auto');
             const section = document.getElementById(sectionId);
-            if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (section) {
+                section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                lucide.createIcons();
+            }
         }
 
         function switchAdminTab(tabName) {
@@ -3627,31 +3604,26 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
             } catch (error) { showToast(error.message, 'error'); }
         }
 
-        function openEditAdminModal(accountId, displayName, username) {
+        async function editAdminAccount(accountId) {
             if (!ensureAdminAuthenticated() || appState.adminUser?.role !== 'super_admin') return;
-            document.getElementById('edit-admin-account-id').value = accountId;
-            document.getElementById('edit-admin-name').value = displayName;
-            document.getElementById('edit-admin-username').value = username;
-            document.getElementById('edit-admin-password').value = '';
-            document.getElementById('edit-admin-modal').classList.remove('hidden');
-            lucide.createIcons();
-        }
-
-        function closeEditAdminModal() {
-            document.getElementById('edit-admin-modal')?.classList.add('hidden');
-        }
-
-        async function saveAdminAccountEdits() {
-            if (!ensureAdminAuthenticated() || appState.adminUser?.role !== 'super_admin') return;
-            const accountId = document.getElementById('edit-admin-account-id').value;
-            const displayName = document.getElementById('edit-admin-name').value.trim();
-            const username = document.getElementById('edit-admin-username').value.trim();
-            const password = document.getElementById('edit-admin-password').value;
-            if (!accountId || !displayName || !username) {
-                showToast('Nama Admin dan Username wajib diisi.', 'error');
+            const account = (appState.adminAccounts || []).find(item => String(item.id) === String(accountId));
+            if (!account) {
+                showToast('Data akun tidak ditemukan. Muat ulang daftar akun.', 'error');
                 return;
             }
-            if (password && password.length < 8) {
+            const currentName = account.display_name || '';
+            const currentUsername = account.username || '';
+            const displayName = prompt('Nama tampilan akun:', currentName || '');
+            if (displayName === null) return;
+            const username = prompt('Username akun:', currentUsername || '');
+            if (username === null) return;
+            const newPassword = prompt('Password baru (kosongkan jika tidak ingin mengubah password):', '');
+            if (newPassword === null) return;
+            if (!displayName.trim() || !username.trim()) {
+                showToast('Nama tampilan dan username wajib diisi.', 'error');
+                return;
+            }
+            if (newPassword && newPassword.length < 8) {
                 showToast('Password baru minimal 8 karakter.', 'error');
                 return;
             }
@@ -3660,17 +3632,16 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                     p_session_id: appState.adminSession.session_id,
                     p_device_id: getDeviceId(),
                     p_action: 'update',
-                    p_display_name: displayName,
-                    p_username: username,
-                    p_password: password || null,
+                    p_display_name: displayName.trim(),
+                    p_username: username.trim(),
+                    p_password: newPassword || null,
                     p_account_id: accountId
                 });
-                if (!result.ok) throw new Error(result.message || result.code || 'Gagal mengubah data admin');
-                closeEditAdminModal();
+                if (!result.ok) throw new Error(result.message || result.code || 'Gagal memperbarui akun');
                 await loadAdminAccounts();
-                showToast('Data Admin berhasil diperbarui.', 'success');
+                showToast('Data akun berhasil diperbarui.', 'success');
             } catch (error) {
-                showToast(error.message || 'Gagal mengubah data Admin. Periksa dukungan aksi update pada fungsi Supabase.', 'error');
+                showToast('Gagal mengubah akun: ' + error.message, 'error');
             }
         }
 
@@ -3696,13 +3667,14 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                     p_session_id: appState.adminSession.session_id, p_device_id: getDeviceId()
                 });
                 if (!result.ok) throw new Error(result.message || result.code || 'Tidak dapat memuat akun');
+                appState.adminAccounts = result.accounts;
                 target.innerHTML = result.accounts.map(account => `
                     <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-white border border-indigo-100">
                         <div class="min-w-0"><strong class="block truncate">${escapeHtml(account.display_name)}</strong><span class="text-slate-500">@${escapeHtml(account.username)} · ${account.role === 'super_admin' ? 'Super Admin' : 'Admin'}</span></div>
-                        ${account.role === 'admin' ? `<div class="flex items-center gap-3 shrink-0">
-                            <button type="button" onclick="openEditAdminModal('${account.id}', '${escapeHtml(account.display_name).replace(/'/g, '&#39;')}', '${escapeHtml(account.username).replace(/'/g, '&#39;')}')" class="text-indigo-600 hover:text-indigo-800 font-bold" title="Ubah data admin"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                            <button onclick="deleteAdminAccount('${account.id}')" class="text-rose-600 font-bold">Hapus</button>
-                        </div>` : '<span class="text-indigo-700 font-semibold">Utama</span>'}
+                        <div class="flex items-center gap-3 shrink-0">
+                            <button type="button" onclick="editAdminAccount('${account.id}')" class="text-indigo-600 hover:text-indigo-800 font-bold" title="Ubah data akun" aria-label="Ubah data akun"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                            ${account.role === 'admin' ? `<button onclick="deleteAdminAccount('${account.id}')" class="text-rose-600 font-bold">Hapus</button>` : '<span class="text-indigo-700 font-semibold">Utama</span>'}
+                        </div>
                     </div>`).join('');
                 lucide.createIcons();
             } catch (error) { target.textContent = error.message; }
