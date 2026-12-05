@@ -3863,14 +3863,21 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
         // Jalankan Aplikasi saat DOM siap
         window.addEventListener('DOMContentLoaded', initApp);
     </script>
+    <!-- PWA: daftarkan Service Worker setelah halaman selesai dimuat -->
     <script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/wifi/sw.js")
-      .then(reg => console.log("SW aktif:", reg.scope))
-      .catch(err => console.error("SW gagal:", err));
-  });
-}
-</script>
+    if ("serviceWorker" in navigator) {
+        window.addEventListener("load", async () => {
+            try {
+                const registration = await navigator.serviceWorker.register(
+                    "/wifi/sw.js",
+                    { scope: "/wifi/" }
+                );
+                console.log("PWA Service Worker aktif:", registration.scope);
+            } catch (error) {
+                console.error("PWA Service Worker gagal:", error);
+            }
+        });
+    }
+    </script>
 </body>
 </html>
