@@ -74,6 +74,12 @@
         #header-custom-logo[src=""] {
             display: none !important;
         }
+        html:not([data-has-custom-logo="true"]) #header-logo-wrapper {
+            display: none !important;
+        }
+        html[data-has-custom-logo="true"] #header-default-icon {
+            display: none !important;
+        }
     </style>
     <script>
         // Terapkan logo & favicon tersimpan secepat mungkin sebelum render pertama agar tidak bentrok dengan ikon bawaan
@@ -118,7 +124,7 @@
                         <h1 class="brand-title-fluid font-extrabold tracking-tight text-slate-900 truncate">KADRIDA CELL</h1>
                         <span id="db-status-badge" class="hidden" aria-hidden="true">online</span>
                     </div>
-                    <p id="header-store-slogan" class="text-[11px] sm:text-xs text-slate-500 font-medium mt-0.5 truncate">Kami siap melayani.</p>
+                    <p id="header-store-slogan" class="text-[11px] sm:text-xs text-slate-500 font-medium mt-0.5 truncate"></p>
                     <p id="header-global-clock" class="text-xs sm:text-sm font-semibold text-blue-700 mt-0.5 tabular-nums tracking-wide" aria-live="off">Menyinkronkan waktu...</p>
                 </div>
             </div>
@@ -246,9 +252,6 @@
                 </button>
                 <button onclick="switchAdminTab('settings')" data-tab="settings" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 inline-flex items-center gap-2 shrink-0">
                     <i data-lucide="settings" class="w-4 h-4"></i> Pengaturan QRIS & Supabase
-                </button>
-                <button id="admin-activity-tab-btn" onclick="switchAdminTab('activity')" data-tab="activity" class="admin-tab-btn hidden px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 inline-flex items-center gap-2 shrink-0">
-                    <i data-lucide="clipboard-list" class="w-4 h-4"></i> Log Aktivitas
                 </button>
             </div>
 
@@ -720,44 +723,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                 </div>
             </div>
 
-            <!-- TAB 4: LOG AKTIVITAS (KHUSUS SUPER ADMIN) -->
-            <div id="admin-tab-activity" class="hidden space-y-4">
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                            <h3 class="font-bold text-slate-900 text-base">Log Aktivitas Administrator</h3>
-                            <p class="text-xs text-slate-500 mt-1">Catatan aktivitas Super Admin dan seluruh Admin, berdasarkan waktu WITA (UTC+08:00).</p>
-                        </div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <label for="activity-admin-filter" class="text-xs font-semibold text-slate-600">Pilih akun</label>
-                            <select id="activity-admin-filter" onchange="loadAdminActivityLogs()" class="max-w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                                <option value="all">Semua akun</option>
-                            </select>
-                            <button onclick="loadAdminActivityLogs()" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1.5">
-                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Muat Ulang
-                            </button>
-                        </div>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
-                                    <th class="py-3 px-4 font-bold whitespace-nowrap">Tanggal & Waktu (WITA)</th>
-                                    <th class="py-3 px-4 font-bold">Nama / Username</th>
-                                    <th class="py-3 px-4 font-bold">Peran</th>
-                                    <th class="py-3 px-4 font-bold">Keterangan Aktivitas</th>
-                                </tr>
-                            </thead>
-                            <tbody id="admin-activity-log-body" class="divide-y divide-slate-100 text-xs sm:text-sm">
-                                <tr><td colspan="4" class="px-4 py-8 text-center text-slate-400">Pilih Log Aktivitas untuk memuat catatan.</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <div class="px-4 py-3 border-t border-slate-100 text-[11px] text-slate-500">
-                        Menampilkan maksimal 300 catatan terbaru. Password, token, dan isi rahasia formulir tidak dicatat.
-                    </div>
-                </div>
-            </div>
+
         </div>
 
     </main>
@@ -767,7 +733,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
         <div class="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
             <div>
                 <p class="font-extrabold text-slate-900 text-sm">KADRIDA CELL</p>
-                <p class="text-xs text-slate-500"><span data-store-slogan>Kami siap melayani.</span> • Layanan Voucher WiFi Hotspot 24 Jam</p>
+                <p class="text-xs text-slate-500"><span data-store-slogan></span> • Layanan Voucher WiFi Hotspot 24 Jam</p>
             </div>
             <div class="flex items-center gap-3">
                 <a href="https://wa.me/6287841962805" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-emerald-700 hover:underline flex items-center gap-1">
@@ -810,16 +776,18 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                 <!-- STEP 1: FORM DATA PEMBELI -->
                 <div id="checkout-step-1" class="space-y-3.5">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Nama Pembeli</label>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nama Pembeli <span class="text-rose-600">*</span></label>
                         <input type="text" id="co-customer-name" placeholder="Contoh: Budi"
                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Nomor WhatsApp (Untuk simpan riwayat)</label>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nomor WhatsApp (Untuk simpan riwayat) <span class="text-rose-600">*</span></label>
                         <input type="tel" id="co-customer-wa" placeholder="Wajib diawali 08, contoh: 081234567890" inputmode="numeric" autocomplete="tel"
+                               oninput="validateCheckoutWhatsApp(false)" onblur="validateCheckoutWhatsApp(false)"
                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                         <p class="text-[10px] text-slate-500 mt-1">Nomor WhatsApp wajib diawali 08.</p>
+                        <p id="co-customer-wa-error" class="hidden text-[10px] text-rose-600 font-semibold mt-1">Nomor WhatsApp tidak valid. Pastikan nomor diawali 08 dan hanya berisi angka.</p>
                     </div>
 
                     <div>
@@ -1257,7 +1225,8 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
             storeAdminSession(session);
             const valid = await sendAdminHeartbeat();
             if (valid) {
-                switchMainView('admin');
+                const lastView = localStorage.getItem('kadrida_last_main_view') || 'store';
+                if (lastView === 'admin') switchMainView('admin');
                 startAdminHeartbeat();
             }
             return valid;
@@ -1273,7 +1242,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                 qris_image: "",
                 qris_payload: "",
                 bank_info: "DANA / GoPay / OVO: 087841962805 (a.n. KADRIDA CELL)\nTransfer Bank: Hubungi Admin 087841962805",
-                store_slogan: "Kami siap melayani.",
+                store_slogan: "",
                 session_minutes: 10,
                 store_logo: "",
                 favicon_logo: ""
@@ -1569,15 +1538,15 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
             const faviconLogo = (appState.settings.favicon_logo || '').trim();
 
             if (storeLogo) {
-                if (customLogoImg.getAttribute('src') !== storeLogo) {
-                    customLogoImg.src = storeLogo;
-                }
+                document.documentElement.dataset.hasCustomLogo = 'true';
+                if (customLogoImg.getAttribute('src') !== storeLogo) customLogoImg.src = storeLogo;
                 customLogoImg.classList.remove('hidden');
                 if (defaultIcon) defaultIcon.classList.add('hidden');
             } else {
+                delete document.documentElement.dataset.hasCustomLogo;
                 customLogoImg.removeAttribute('src');
                 customLogoImg.classList.add('hidden');
-                if (defaultIcon) defaultIcon.classList.remove('hidden');
+                if (defaultIcon) defaultIcon.classList.add('hidden');
             }
 
             if (faviconLink) {
@@ -1599,7 +1568,6 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
 
         // ==================== 2. INISIALISASI DATABASE (SUPABASE / LOKAL) ====================
         async function initApp() {
-            installAdminActivityTracking();
             startGlobalClock();
             // Aplikasi menggunakan Supabase sebagai satu-satunya database; tidak memuat data demo/lokal.
             // Sesi admin dipulihkan dan diverifikasi ke server setelah koneksi Supabase siap.
@@ -1783,7 +1751,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
             if (!force && appState.lastPublicSettingsSyncAt && now - appState.lastPublicSettingsSyncAt < 300000) return;
             const { data, error } = await appState.supabaseClient.rpc('kadrida_get_public_settings');
             if (!error && data) {
-                appState.settings.store_slogan = data.store_slogan || appState.settings.store_slogan;
+                appState.settings.store_slogan = data.store_slogan || '';
                 appState.settings.session_minutes = data.session_minutes || 10;
                 applyStoreSlogan();
             }
@@ -2144,6 +2112,21 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
             document.getElementById('modal-checkout').classList.add('hidden');
         }
 
+        function validateCheckoutWhatsApp(showEmpty = false) {
+            const input = document.getElementById('co-customer-wa');
+            const error = document.getElementById('co-customer-wa-error');
+            if (!input) return false;
+            const value = input.value.trim();
+            const valid = /^08\\d{7,}$/.test(value);
+            const showError = !valid && (Boolean(value) || showEmpty);
+            input.classList.toggle('border-rose-500', showError);
+            input.classList.toggle('ring-2', showError);
+            input.classList.toggle('ring-rose-200', showError);
+            input.classList.toggle('border-slate-300', !showError);
+            if (error) error.classList.toggle('hidden', !showError);
+            return valid;
+        }
+
         function goToPaymentStep() {
             const name = document.getElementById('co-customer-name').value.trim();
             const wa = document.getElementById('co-customer-wa').value.trim();
@@ -2153,7 +2136,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                 showToast('Silakan masukkan nama Anda terlebih dahulu.', 'error');
                 return;
             }
-            if (!/^08\d{7,}$/.test(wa)) {
+            if (!validateCheckoutWhatsApp(true)) {
                 showToast('Nomor WhatsApp wajib diawali 08 dan hanya berisi angka. Periksa kembali nomor Anda.', 'error');
                 document.getElementById('co-customer-wa').focus();
                 return;
@@ -2335,7 +2318,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
 
             const waText = encodeURIComponent(
                 `*STRUK VOUCHER WIFI KADRIDA CELL*\n` +
-                `Kami siap melayani.\n\n` +
+                `${appState.settings.store_slogan || ''}${appState.settings.store_slogan ? '\n\n' : ''}` +
                 `ID Transaksi: ${tx.id}\n` +
                 `Waktu: ${formatDateTime(tx.created_at)} WITA\n` +
                 `Nama: ${tx.customer_name}\n` +
@@ -2380,7 +2363,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
 
             const waText = encodeURIComponent(
                 `*STRUK VOUCHER WIFI KADRIDA CELL*\n` +
-                `Kami siap melayani.\n\n` +
+                `${appState.settings.store_slogan || ''}${appState.settings.store_slogan ? '\n\n' : ''}` +
                 `ID Transaksi: ${tx.id}\n` +
                 `Waktu: ${formatDateTime(tx.created_at)} WITA\n` +
                 `Nama: ${tx.customer_name || '-'}\n` +
@@ -2619,7 +2602,6 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                     return;
                 }
                 storeAdminSession(result);
-                await recordAdminActivity('Login berhasil ke dashboard.');
                 appState.settings.store_slogan = result.store_slogan || appState.settings.store_slogan;
                 appState.settings.session_minutes = result.session_minutes || 10;
                 applyStoreSlogan();
@@ -2640,7 +2622,6 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
             stopAdminHeartbeat();
             if (session && appState.supabaseClient) {
                 try {
-                    await recordAdminActivity('Logout dari dashboard.');
                     await adminRpc('kadrida_admin_logout', {
                         p_session_id: session.session_id, p_device_id: getDeviceId()
                     });
@@ -2656,11 +2637,6 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
         function updateAdminNavUI() {
             const isValid = Boolean(getValidAdminSession());
             appState.isAdminLoggedIn = isValid;
-            const activityTabButton = document.getElementById('admin-activity-tab-btn');
-            if (activityTabButton) {
-                const isSuperAdmin = Boolean(isValid && appState.adminUser && appState.adminUser.role === 'super_admin');
-                activityTabButton.classList.toggle('hidden', !isSuperAdmin);
-            }
             const adminView = document.getElementById('view-admin');
             const isAdminViewActive = Boolean(adminView && !adminView.classList.contains('hidden'));
             const navButton = document.getElementById('btn-nav-admin');
@@ -2730,6 +2706,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
         }
 
         function switchMainView(viewName) {
+            localStorage.setItem('kadrida_last_main_view', viewName === 'admin' ? 'admin' : 'store');
             const waAdminBtn = document.getElementById('header-wa-admin-btn');
             if (viewName === 'admin') {
                 if (!ensureAdminAuthenticated()) {
@@ -2759,172 +2736,15 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
             applyBrandAssets();
         }
 
-        // ==================== LOG AKTIVITAS ADMIN (WITA) ====================
-        let adminActivityTrackingInstalled = false;
-        const adminActivityInputThrottle = new Map();
-
-        function getActivityLabel(element) {
-            if (!element) return 'Interaksi dashboard';
-            const explicit = element.getAttribute('data-activity') || element.getAttribute('aria-label') || element.getAttribute('title');
-            const text = (explicit || element.innerText || element.textContent || element.id || element.tagName || '')
-                .replace(/\s+/g, ' ').trim().slice(0, 110);
-            return text || 'Interaksi dashboard';
-        }
-
-        async function recordAdminActivity(description) {
-            if (!appState.isAdminLoggedIn || !getValidAdminSession() || !appState.supabaseClient) return;
-            const clean = String(description || '').replace(/\s+/g, ' ').trim().slice(0, 500);
-            if (!clean) return;
-            try {
-                await adminRpc('kadrida_admin_write_activity', {
-                    p_session_id: getValidAdminSession().session_id,
-                    p_device_id: getDeviceId(),
-                    p_activity: clean
-                });
-            } catch (error) {
-                console.warn('Log aktivitas tidak tersimpan:', error);
-            }
-        }
-
-        function installAdminActivityTracking() {
-            if (adminActivityTrackingInstalled) return;
-            adminActivityTrackingInstalled = true;
-
-            document.addEventListener('click', event => {
-                if (!appState.isAdminLoggedIn) return;
-                const target = event.target && event.target.closest
-                    ? event.target.closest('button, a, [role="button"], [data-activity]')
-                    : null;
-                if (!target) return;
-                const label = getActivityLabel(target);
-                recordAdminActivity('Klik: ' + label);
-            }, true);
-
-            document.addEventListener('change', event => {
-                if (!appState.isAdminLoggedIn) return;
-                const target = event.target;
-                if (!target || !target.matches('input, select, textarea')) return;
-                if (target.type === 'password' || target.type === 'file') return;
-                const label = target.getAttribute('aria-label') ||
-                    (target.id ? target.id.replace(/[-_]/g, ' ') : target.name) || 'formulir';
-                recordAdminActivity('Mengubah pilihan/isian pada: ' + String(label).slice(0, 100));
-            }, true);
-
-            document.addEventListener('submit', event => {
-                if (!appState.isAdminLoggedIn) return;
-                const form = event.target;
-                const label = form && (form.getAttribute('aria-label') || form.id || form.getAttribute('name'));
-                recordAdminActivity('Mengirim formulir: ' + String(label || 'formulir dashboard').replace(/[-_]/g, ' '));
-            }, true);
-
-            document.addEventListener('input', event => {
-                if (!appState.isAdminLoggedIn) return;
-                const target = event.target;
-                if (!target || !target.matches('input, textarea') || target.type === 'password' || target.type === 'file') return;
-                const key = target.id || target.name || target.placeholder || 'field';
-                const now = Date.now();
-                if (now - (adminActivityInputThrottle.get(key) || 0) < 15000) return;
-                adminActivityInputThrottle.set(key, now);
-                const label = target.getAttribute('aria-label') ||
-                    (target.id ? target.id.replace(/[-_]/g, ' ') : target.placeholder) || 'kolom formulir';
-                recordAdminActivity('Mengisi/mengubah kolom: ' + String(label).slice(0, 100));
-            }, true);
-        }
-
-        async function loadAdminActivityLogs() {
-            if (!ensureAdminAuthenticated() || appState.adminUser?.role !== 'super_admin') {
-                showToast('Log aktivitas hanya dapat dilihat Super Admin.', 'error');
-                return;
-            }
-            const body = document.getElementById('admin-activity-log-body');
-            const filter = document.getElementById('activity-admin-filter');
-            if (!body || !filter) return;
-            body.innerHTML = '<tr><td colspan="4" class="px-4 py-8 text-center text-slate-400">Memuat log aktivitas...</td></tr>';
-            try {
-                const accountResult = await adminRpc('kadrida_admin_list_accounts', {
-                    p_session_id: getValidAdminSession().session_id,
-                    p_device_id: getDeviceId()
-                });
-                if (!accountResult || !accountResult.ok) throw new Error('Daftar akun tidak dapat dimuat.');
-                const previous = filter.value || 'all';
-                filter.replaceChildren();
-                const allOption = document.createElement('option');
-                allOption.value = 'all';
-                allOption.textContent = 'Semua akun';
-                filter.appendChild(allOption);
-                (accountResult.accounts || []).forEach(account => {
-                    const option = document.createElement('option');
-                    option.value = account.id;
-                    option.textContent = (account.role === 'super_admin' ? 'Super Admin — ' : 'Admin — ') +
-                        (account.display_name || account.username) + ' (@' + account.username + ')';
-                    filter.appendChild(option);
-                });
-                filter.value = [...filter.options].some(option => option.value === previous) ? previous : 'all';
-
-                const result = await adminRpc('kadrida_admin_get_activity_logs', {
-                    p_session_id: getValidAdminSession().session_id,
-                    p_device_id: getDeviceId(),
-                    p_account_id: filter.value === 'all' ? null : filter.value,
-                    p_limit: 300
-                });
-                if (!result || !result.ok) throw new Error('Log aktivitas tidak dapat dimuat.');
-                const logs = result.logs || [];
-                body.replaceChildren();
-                if (!logs.length) {
-                    const row = document.createElement('tr');
-                    const cell = document.createElement('td');
-                    cell.colSpan = 4;
-                    cell.className = 'px-4 py-8 text-center text-slate-400';
-                    cell.textContent = 'Belum ada aktivitas yang tercatat untuk akun ini.';
-                    row.appendChild(cell);
-                    body.appendChild(row);
-                    return;
-                }
-                logs.forEach(log => {
-                    const row = document.createElement('tr');
-                    row.className = 'hover:bg-slate-50';
-                    const dateCell = document.createElement('td');
-                    dateCell.className = 'px-4 py-3 whitespace-nowrap text-slate-600';
-                    const date = new Date(log.created_at);
-                    dateCell.textContent = isNaN(date.getTime()) ? '-' :
-                        new Intl.DateTimeFormat('id-ID', {
-                            timeZone: 'Asia/Makassar', day: '2-digit', month: 'short',
-                            year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit',
-                            hour12: false
-                        }).format(date) + ' WITA';
-                    const nameCell = document.createElement('td');
-                    nameCell.className = 'px-4 py-3';
-                    nameCell.textContent = (log.actor_name || '-') + ' / @' + (log.actor_username || '-');
-                    const roleCell = document.createElement('td');
-                    roleCell.className = 'px-4 py-3 text-slate-600';
-                    roleCell.textContent = log.actor_role === 'super_admin' ? 'Super Admin' : 'Admin';
-                    const activityCell = document.createElement('td');
-                    activityCell.className = 'px-4 py-3 min-w-56 text-slate-700';
-                    activityCell.textContent = log.activity || '-';
-                    row.append(dateCell, nameCell, roleCell, activityCell);
-                    body.appendChild(row);
-                });
-            } catch (error) {
-                body.innerHTML = '';
-                const row = document.createElement('tr');
-                const cell = document.createElement('td');
-                cell.colSpan = 4;
-                cell.className = 'px-4 py-8 text-center text-rose-600';
-                cell.textContent = 'Gagal memuat log. Pastikan SQL migrasi log aktivitas sudah dijalankan. ' + (error.message || '');
-                row.appendChild(cell);
-                body.appendChild(row);
-            }
-        }
-
         function switchAdminTab(tabName) {
             if (!ensureAdminAuthenticated()) return;
-            if ((tabName === 'settings' || tabName === 'activity') && appState.adminUser?.role !== 'super_admin') {
-                showToast(tabName === 'activity' ? 'Log aktivitas hanya dapat diakses Super Admin.' : 'Pengaturan akun dan sistem hanya dapat diakses Super Admin.', 'error');
+            if (tabName === 'settings' && appState.adminUser?.role !== 'super_admin') {
+                showToast('Pengaturan akun dan sistem hanya dapat diakses Super Admin.', 'error');
                 return;
             }
             refreshAdminSessionExpiry();
 
-            ['dashboard', 'vouchers', 'settings', 'activity'].forEach(t => {
+            ['dashboard', 'vouchers', 'settings'].forEach(t => {
                 const el = document.getElementById(`admin-tab-${t}`);
                 if (t === tabName) el.classList.remove('hidden');
                 else el.classList.add('hidden');
@@ -2941,7 +2761,6 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
             if (tabName === 'dashboard') renderAdminDashboard();
             if (tabName === 'vouchers') renderAdminVoucherList();
             if (tabName === 'settings') loadSettingsFormValues();
-            if (tabName === 'activity') loadAdminActivityLogs();
             lucide.createIcons();
             applyBrandAssets();
         }
@@ -3433,7 +3252,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
             const sessionMinutes = document.getElementById('setting-session-minutes');
             const sloganInput = document.getElementById('setting-store-slogan');
             if (sessionMinutes) sessionMinutes.value = appState.settings.session_minutes || 10;
-            if (sloganInput) sloganInput.value = appState.settings.store_slogan || 'Kami siap melayani.';
+            if (sloganInput) sloganInput.value = appState.settings.store_slogan || '';
             if (user?.role === 'super_admin') loadAdminAccounts();
             document.getElementById('setting-qris-url').value = (appState.settings.qris_image && !appState.settings.qris_image.startsWith('data:')) ? appState.settings.qris_image : '';
             document.getElementById('setting-qris-payload').value = appState.settings.qris_payload || '';
@@ -3579,7 +3398,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
         }
 
         function applyStoreSlogan() {
-            const slogan = appState.settings.store_slogan || 'Kami siap melayani.';
+            const slogan = appState.settings.store_slogan || '';
             const header = document.getElementById('header-store-slogan');
             if (header) header.textContent = slogan;
             document.querySelectorAll('[data-store-slogan]').forEach(el => el.textContent = slogan);
@@ -3702,7 +3521,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                         qris_image: appState.settings.qris_image || null,
                         qris_payload: appState.settings.qris_payload || null,
                         bank_info: appState.settings.bank_info,
-                        store_slogan: appState.settings.store_slogan || 'Kami siap melayani.',
+                        store_slogan: appState.settings.store_slogan || '',
                         store_logo: appState.settings.store_logo || null,
                         favicon_logo: appState.settings.favicon_logo || null
                     }]);
