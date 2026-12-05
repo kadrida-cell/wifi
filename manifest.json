@@ -1,12 +1,12 @@
 {
-  "name": "Kadrida Cell Voucher WiFi",
-  "short_name": "Kadrida Cell",
-  "description": "Layanan Pembelian Voucher WiFi Kadrida Cell",
+  "id": "/wifi/",
+  "name": "KADRIDA CELL",
+  "short_name": "KADRIDA CELL",
   "start_url": "/wifi/",
   "scope": "/wifi/",
   "display": "standalone",
-  "background_color": "#121212",
-  "theme_color": "#1a56db",
+  "background_color": "#ffffff",
+  "theme_color": "#071b49",
   "icons": [
     {
       "src": "/wifi/icon-192.png",
