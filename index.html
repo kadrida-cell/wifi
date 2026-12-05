@@ -3859,5 +3859,14 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
         // Jalankan Aplikasi saat DOM siap
         window.addEventListener('DOMContentLoaded', initApp);
     </script>
+    <script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/wifi/sw.js")
+      .then(reg => console.log("SW aktif:", reg.scope))
+      .catch(err => console.error("SW gagal:", err));
+  });
+}
+</script>
 </body>
 </html>
