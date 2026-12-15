@@ -288,6 +288,8 @@
                         </div>
                         <p id="stat-revenue" class="text-lg sm:text-2xl font-extrabold text-slate-900">Rp0</p>
                         <p class="text-[11px] text-emerald-600 font-medium mt-1">Transaksi disetujui</p>
+                        <p class="text-[11px] text-slate-500 font-semibold mt-2">Total Keuntungan</p>
+                        <p id="stat-profit" class="text-base font-extrabold text-emerald-700">Rp0</p>
                     </div>
                     <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
                         <div class="flex items-center justify-between text-slate-500 mb-2">
@@ -388,6 +390,7 @@
                                     <th class="py-3 px-4 font-bold text-center">Stok Tersedia</th>
                                     <th class="py-3 px-4 font-bold text-center">Terjual</th>
                                     <th class="py-3 px-4 font-bold text-right">Omzet</th>
+                                    <th class="py-3 px-4 font-bold text-right">Income</th>
                                 </tr>
                             </thead>
                             <tbody id="admin-package-summary-body" class="divide-y divide-slate-100 text-sm">
@@ -925,6 +928,90 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
 DROP TRIGGER IF EXISTS kadrida_store_settings_notify_change ON public.store_settings;
 CREATE TRIGGER kadrida_store_settings_notify_change AFTER INSERT OR UPDATE OR DELETE ON public.store_settings
 FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
+
+-- Hapus transaksi disetujui/ditolak. Voucher dari transaksi disetujui dikembalikan ke stok
+-- dengan ID baru paling akhir, sehingga tidak mengambil prioritas FIFO voucher lama.
+CREATE OR REPLACE FUNCTION public.kadrida_delete_transactions(p_tx_ids JSONB, p_session_id UUID, p_device_id TEXT)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+DECLARE
+  v_session JSONB;
+  v_tx public.transactions%ROWTYPE;
+  v_cfg public.store_settings%ROWTYPE;
+  v_old_id TEXT;
+  v_old_code TEXT;
+  v_new_id TEXT;
+  v_next BIGINT;
+  v_prefix TEXT;
+  v_padding INTEGER;
+  v_recycled INTEGER := 0;
+  v_deleted INTEGER := 0;
+  v_row_count INTEGER;
+BEGIN
+  v_session := public.kadrida_admin_heartbeat(p_session_id, p_device_id);
+  IF COALESCE((v_session->>'ok')::BOOLEAN, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'Sesi admin tidak valid atau telah berakhir.';
+  END IF;
+  IF jsonb_typeof(p_tx_ids) <> 'array' OR jsonb_array_length(p_tx_ids) = 0 THEN
+    RAISE EXCEPTION 'Pilih minimal satu transaksi.';
+  END IF;
+  SELECT * INTO v_cfg FROM public.store_settings WHERE id = 1 FOR UPDATE;
+  IF NOT FOUND THEN
+    INSERT INTO public.store_settings(id) VALUES (1);
+    SELECT * INTO v_cfg FROM public.store_settings WHERE id = 1 FOR UPDATE;
+  END IF;
+  v_next := GREATEST(COALESCE(v_cfg.voucher_id_next, 1), 1);
+  v_prefix := COALESCE(v_cfg.voucher_id_prefix, 'VCH-');
+  v_padding := GREATEST(1, LEAST(12, COALESCE(v_cfg.voucher_id_padding, 6)));
+
+  FOR v_tx IN
+    SELECT t.* FROM public.transactions t
+    WHERE t.id IN (SELECT jsonb_array_elements_text(p_tx_ids))
+    ORDER BY t.created_at, t.id
+    FOR UPDATE
+  LOOP
+    IF v_tx.status = 'menunggu_persetujuan' THEN
+      RAISE EXCEPTION 'Transaksi % masih menunggu persetujuan dan tidak dapat dihapus melalui aksi ini.', v_tx.id;
+    END IF;
+    IF v_tx.status = 'berhasil' THEN
+      IF jsonb_typeof(COALESCE(v_tx.voucher_ids, '[]'::jsonb)) = 'array'
+         AND jsonb_array_length(COALESCE(v_tx.voucher_ids, '[]'::jsonb)) > 0 THEN
+        FOR v_old_id IN SELECT jsonb_array_elements_text(v_tx.voucher_ids)
+        LOOP
+          v_new_id := v_prefix || lpad(v_next::TEXT, v_padding, '0');
+          UPDATE public.vouchers
+          SET status = 'tersedia', sold_at = NULL, voucher_number = v_next, voucher_id = v_new_id
+          WHERE voucher_id = v_old_id AND status = 'terjual';
+          GET DIAGNOSTICS v_row_count = ROW_COUNT;
+          IF v_row_count > 0 THEN v_next := v_next + 1; v_recycled := v_recycled + v_row_count; END IF;
+        END LOOP;
+      ELSE
+        FOR v_old_code IN SELECT jsonb_array_elements_text(COALESCE(v_tx.voucher_codes, '[]'::jsonb))
+        LOOP
+          v_new_id := v_prefix || lpad(v_next::TEXT, v_padding, '0');
+          UPDATE public.vouchers
+          SET status = 'tersedia', sold_at = NULL, voucher_number = v_next, voucher_id = v_new_id
+          WHERE code = v_old_code AND status = 'terjual';
+          GET DIAGNOSTICS v_row_count = ROW_COUNT;
+          IF v_row_count > 0 THEN v_next := v_next + 1; v_recycled := v_recycled + v_row_count; END IF;
+        END LOOP;
+      END IF;
+    END IF;
+  END LOOP;
+
+  DELETE FROM public.transactions
+  WHERE id IN (SELECT jsonb_array_elements_text(p_tx_ids))
+    AND status IN ('berhasil', 'ditolak');
+  GET DIAGNOSTICS v_deleted = ROW_COUNT;
+  UPDATE public.store_settings SET voucher_id_next = v_next WHERE id = 1;
+  RETURN jsonb_build_object('ok', true, 'deleted', v_deleted, 'recycled_vouchers', v_recycled, 'next_voucher_number', v_next);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) TO anon, authenticated;
 
 -- RLS tidak diubah oleh migrasi ini. Pertahankan kebijakan keamanan yang sudah dikonfigurasi.</pre>
                         </div>
@@ -3169,19 +3256,39 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
             }
         }
 
+        function getApprovedTransactionItems(tx) {
+            const items = Array.isArray(tx.order_items) ? tx.order_items : [];
+            if (items.length) return items.map(item => ({
+                package_id: item.package_id || tx.package_id,
+                quantity: Math.max(1, Number(item.quantity || 1)),
+                unit_price: Number(item.unit_price || item.price || appState.packages.find(p => p.id === (item.package_id || tx.package_id))?.price || 0)
+            }));
+            const qty = Array.isArray(tx.voucher_codes) && tx.voucher_codes.length ? tx.voucher_codes.length : 1;
+            return [{ package_id: tx.package_id, quantity: qty, unit_price: Number(appState.packages.find(p => p.id === tx.package_id)?.price || tx.amount || 0) }];
+        }
+
+        function getVoucherIncomePerUnit(price) {
+            const incomeMap = { 1000: 100, 2000: 250, 3000: 250, 5000: 500, 20000: 1000, 35000: 1000, 65000: 2000, 135000: 2000 };
+            return Number(incomeMap[Number(price)] || 0);
+        }
+
         function renderAdminDashboard() {
             const approvedTx = appState.transactions.filter(tx => tx.status === 'berhasil');
             const pendingCount = appState.transactions.filter(tx => tx.status === 'menunggu_persetujuan').length;
             const totalRevenue = approvedTx.reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
-            const totalSold = approvedTx.length;
+            const totalProfit = approvedTx.reduce((sum, tx) => sum + getApprovedTransactionItems(tx).reduce((lineSum, item) => lineSum + item.quantity * getVoucherIncomePerUnit(item.unit_price), 0), 0);
+            const totalSold = approvedTx.reduce((sum, tx) => sum + getApprovedTransactionItems(tx).reduce((n, item) => n + item.quantity, 0), 0);
             const totalAvail = appState.vouchers.filter(v => v.status === 'tersedia').length;
 
             const summaryRows = appState.packages.map(pkg => {
                 const avail = appState.vouchers.filter(v => v.package_id === pkg.id && v.status === 'tersedia').length;
                 const soldVouchers = appState.vouchers.filter(v => v.package_id === pkg.id && v.status === 'terjual').length;
-                const pkgRevenue = approvedTx
-                    .filter(t => t.package_id === pkg.id)
-                    .reduce((s, t) => s + Number(t.amount || 0), 0);
+                let pkgRevenue = 0;
+                let pkgIncome = 0;
+                approvedTx.forEach(tx => getApprovedTransactionItems(tx).filter(item => item.package_id === pkg.id).forEach(item => {
+                    pkgRevenue += item.quantity * item.unit_price;
+                    pkgIncome += item.quantity * getVoucherIncomePerUnit(item.unit_price);
+                }));
 
                 return `
                     <tr class="hover:bg-slate-50/70">
@@ -3189,17 +3296,17 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                         <td class="py-3 px-4 text-slate-600">${pkg.duration}</td>
                         <td class="py-3 px-4 font-medium text-slate-700">${formatRupiah(pkg.price)}</td>
                         <td class="py-3 px-4 text-center">
-                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${avail === 0 ? 'bg-rose-100 text-rose-700' : avail < 5 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'}">
-                                ${avail}
-                            </span>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${avail === 0 ? 'bg-rose-100 text-rose-700' : avail < 5 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'}">${avail}</span>
                         </td>
                         <td class="py-3 px-4 text-center font-semibold text-slate-700">${soldVouchers}</td>
                         <td class="py-3 px-4 text-right font-bold text-slate-900">${formatRupiah(pkgRevenue)}</td>
-                    </tr>
-                `;
+                        <td class="py-3 px-4 text-right font-bold text-emerald-700">${formatRupiah(pkgIncome)}</td>
+                    </tr>`;
             }).join('');
 
             document.getElementById('stat-revenue').textContent = formatRupiah(totalRevenue);
+            const profitNode = document.getElementById('stat-profit');
+            if (profitNode) profitNode.textContent = formatRupiah(totalProfit);
             document.getElementById('stat-sold').textContent = totalSold;
             document.getElementById('stat-available').textContent = totalAvail;
             document.getElementById('stat-pending-orders').textContent = pendingCount;
@@ -3227,49 +3334,25 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                 txBody.innerHTML = filteredTx.map(tx => {
                     const isPending = tx.status === 'menunggu_persetujuan';
                     const isRejected = tx.status === 'ditolak';
-
                     let actionCell = '';
                     if (isPending) {
-                        actionCell = `
-                            <div class="flex items-center justify-center gap-1.5">
-                                <button onclick="approveTransaction('${tx.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-sm transition">
-                                    Setujui
-                                </button>
-                                <button onclick="openRejectTransactionModal('${tx.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold shadow-sm transition">
-                                    Tolak
-                                </button>
-                            </div>
-                        `;
+                        actionCell = `<div class="flex items-center justify-center gap-1.5"><button onclick="approveTransaction('${tx.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-sm transition">Setujui</button><button onclick="openRejectTransactionModal('${tx.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold shadow-sm transition">Tolak</button></div>`;
                     } else if (isRejected) {
-                        actionCell = `<div class="flex items-center justify-center gap-1"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">Ditolak</span><button onclick="deleteTransaction('${tx.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50" title="Hapus transaksi"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>`;
+                        actionCell = `<div class="flex items-center justify-center gap-1"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">Ditolak</span><button onclick="deleteTransaction('${tx.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50" title="Hapus transaksi"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>`;
                     } else {
-                        actionCell = `<div class="flex items-center justify-center gap-1"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">Disetujui</span><button onclick="editApprovedTransaction('${tx.id}')" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50" title="Edit rincian voucher"><i data-lucide="pencil" class="w-4 h-4"></i></button><button onclick="deleteTransaction('${tx.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50" title="Hapus transaksi"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>`;
+                        actionCell = `<div class="flex items-center justify-center gap-1"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">Disetujui</span><button onclick="editApprovedTransaction('${tx.id}')" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50" title="Edit rincian voucher"><i data-lucide="pencil" class="w-4 h-4"></i></button><button onclick="deleteTransaction('${tx.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50" title="Hapus transaksi dan kembalikan voucher ke stok"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>`;
                     }
-
+                    const codes = Array.isArray(tx.voucher_codes) && tx.voucher_codes.length ? tx.voucher_codes : (tx.voucher_code && tx.voucher_code !== '-' ? [tx.voucher_code] : []);
                     return `
                     <tr class="${isPending ? 'bg-amber-50/50' : 'hover:bg-slate-50/70'}">
                         <td class="py-3 px-3"><input type="checkbox" class="tx-row-select w-4 h-4 accent-rose-600" value="${escapeHtml(tx.id)}" ${isPending ? 'disabled title="Pesanan menunggu persetujuan tidak dapat dihapus massal"' : ''} onchange="updateTransactionSelectionCount()" aria-label="Pilih transaksi ${escapeHtml(tx.id)}"></td>
-                        <td class="py-3 px-4">
-                            <span class="font-mono font-bold text-slate-800 block">${tx.id}</span>
-                            <span class="text-[11px] text-slate-400">${formatDateTime(tx.created_at)}</span>
-                        </td>
-                        <td class="py-3 px-4">
-                            <span class="font-bold text-slate-900 block">${tx.customer_name}</span>
-                            <span class="text-[11px] text-slate-500">${tx.customer_wa}</span>
-                        </td>
-                        <td class="py-3 px-4">
-                            <span class="text-slate-800 font-medium block">${tx.package_name}</span>
-                            <span class="text-[11px] font-semibold text-blue-600">${tx.payment_method}</span>
-                        </td>
-                        <td class="py-3 px-4">
-                            ${tx.voucher_code && tx.voucher_code !== '-'
-                                ? `<span class="font-mono font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-100">${escapeHtml((Array.isArray(tx.voucher_codes) && tx.voucher_codes.length ? tx.voucher_codes : [tx.voucher_code]).join(', '))}</span>`
-                                : `<span class="text-[11px] text-slate-400 italic">${isRejected ? 'Dibatalkan' : 'Menunggu ACC'}</span>`}
-                        </td>
+                        <td class="py-3 px-4"><span class="font-mono font-bold text-slate-800 block">${escapeHtml(tx.id)}</span><span class="text-[11px] text-slate-400">${formatDateTime(tx.created_at)}</span></td>
+                        <td class="py-3 px-4"><span class="font-bold text-slate-900 block">${escapeHtml(tx.customer_name || '')}</span><span class="text-[11px] text-slate-500">${escapeHtml(tx.customer_wa || '')}</span></td>
+                        <td class="py-3 px-4"><span class="text-slate-800 font-medium block">${escapeHtml(tx.package_name || '')}</span><span class="text-[11px] font-semibold text-blue-600">${escapeHtml(tx.payment_method || '')}</span></td>
+                        <td class="py-3 px-4">${codes.length ? `<span class="font-mono font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-100">${escapeHtml(codes.join(', '))}</span>` : `<span class="text-[11px] text-slate-400 italic">${isRejected ? 'Dibatalkan' : 'Menunggu ACC'}</span>`}</td>
                         <td class="py-3 px-4 text-right font-bold text-slate-900">${formatRupiah(tx.amount)}</td>
                         <td class="py-3 px-4 text-center">${actionCell}</td>
-                    </tr>
-                    `;
+                    </tr>`;
                 }).join('');
             }
             const txSelectAll = document.getElementById('tx-select-all');
@@ -3289,17 +3372,23 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
         }
         async function deleteSelectedTransactions() {
             if (!ensureAdminAuthenticated()) return;
+            refreshAdminSessionExpiry();
             const ids = [...document.querySelectorAll('.tx-row-select:checked:not(:disabled)')].map(el => el.value);
             if (!ids.length) { showToast('Pilih transaksi disetujui atau ditolak terlebih dahulu.', 'info'); return; }
-            if (!confirm(`Hapus ${ids.length} transaksi terpilih? Voucher yang sudah terjual tetap berstatus terjual.`)) return;
+            if (!confirm(`Hapus ${ids.length} transaksi terpilih? Voucher dari transaksi yang disetujui akan dikembalikan ke stok dengan ID voucher baru.`)) return;
             try {
-                const { error } = await appState.supabaseClient.from('transactions').delete().in('id', ids);
-                if (error) throw error;
-                appState.transactions = appState.transactions.filter(tx => !ids.includes(String(tx.id)));
-                renderAdminDashboard();
-                showToast(`${ids.length} transaksi berhasil dihapus.`, 'success');
+                const result = await adminRpc('kadrida_delete_transactions', {
+                    p_tx_ids: ids,
+                    p_session_id: appState.adminSession.session_id,
+                    p_device_id: getDeviceId()
+                });
+                if (!result || result.ok !== true) throw new Error(result?.message || 'Gagal menghapus transaksi.');
+                await Promise.all([syncAdminTransactionsFromSupabase(), syncAdminVouchersFromSupabase()]);
+                renderAdminDashboard(); renderAdminVoucherList(); renderStorePackages();
+                showToast(`${result.deleted || ids.length} transaksi dihapus; ${result.recycled_vouchers || 0} voucher kembali ke stok dengan ID baru.`, 'success');
             } catch (err) { showToast('Gagal menghapus transaksi: ' + err.message, 'error'); }
         }
+
         async function editApprovedTransaction(txId) {
             if (!ensureAdminAuthenticated()) return;
             const tx = appState.transactions.find(item => String(item.id) === String(txId));
@@ -3327,13 +3416,25 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
 
         async function deleteTransaction(txId) {
             if (!ensureAdminAuthenticated()) return;
-            const tx = appState.transactions.find(t => String(t.id) === String(txId)); if (!tx || tx.status === 'menunggu_persetujuan') return;
-            if (!confirm(`Hapus transaksi ${txId}? Voucher yang sudah terjual tetap berstatus terjual dan tidak dikembalikan ke stok.`)) return;
+            refreshAdminSessionExpiry();
+            const tx = appState.transactions.find(t => String(t.id) === String(txId));
+            if (!tx || tx.status === 'menunggu_persetujuan') return;
+            const approved = tx.status === 'berhasil';
+            if (!confirm(approved
+                ? `Hapus transaksi ${txId}? Voucher yang terkait akan dikembalikan menjadi tersedia dan memperoleh ID voucher baru paling akhir.`
+                : `Hapus transaksi ditolak ${txId}?`)) return;
             try {
-                const { error } = await appState.supabaseClient.from('transactions').delete().eq('id', txId);
-                if (error) throw error;
-                appState.transactions = appState.transactions.filter(t => String(t.id) !== String(txId));
-                renderAdminDashboard(); showToast(`Transaksi ${txId} berhasil dihapus.`, 'success');
+                const result = await adminRpc('kadrida_delete_transactions', {
+                    p_tx_ids: [String(txId)],
+                    p_session_id: appState.adminSession.session_id,
+                    p_device_id: getDeviceId()
+                });
+                if (!result || result.ok !== true) throw new Error(result?.message || 'Gagal menghapus transaksi.');
+                await Promise.all([syncAdminTransactionsFromSupabase(), syncAdminVouchersFromSupabase()]);
+                renderAdminDashboard(); renderAdminVoucherList(); renderStorePackages();
+                showToast(approved
+                    ? `Transaksi dihapus. ${result.recycled_vouchers || 0} voucher kembali tersedia dengan ID baru.`
+                    : `Transaksi ${txId} berhasil dihapus.`, 'success');
             } catch (err) { showToast('Gagal menghapus transaksi: ' + err.message, 'error'); }
         }
 
