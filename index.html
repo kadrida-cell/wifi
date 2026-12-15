@@ -449,7 +449,7 @@ KDR-2J-8844"
                             <table class="w-full text-left border-collapse">
                                 <thead class="sticky top-0 bg-slate-50 border-b border-slate-200 z-10">
                                     <tr class="text-slate-500 text-[11px] uppercase tracking-wider">
-                                        <th class="py-2.5 px-4 font-bold">Kode Voucher</th>
+                                        <th class="py-2.5 px-4 font-bold">ID / Kode Voucher</th>
                                         <th class="py-2.5 px-4 font-bold">Paket</th>
                                         <th class="py-2.5 px-4 font-bold">Waktu (UTC+08:00)</th>
                                         <th class="py-2.5 px-4 font-bold">Status</th>
@@ -547,6 +547,12 @@ KDR-2J-8844"
                                 <p id="setting-qris-empty-note" class="text-[11px] text-slate-400 italic py-6">Belum ada gambar QRIS statis yang diupload.</p>
                             </div>
 
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl border border-indigo-200 bg-indigo-50">
+                                <div class="sm:col-span-2"><h4 class="text-xs font-extrabold text-indigo-900">Format Identitas Voucher & Transaksi</h4><p class="text-[10px] text-slate-600 mt-1">ID voucher dibuat berurutan saat stok ditambahkan. Angka yang lebih kecil menjadi voucher yang lebih lama (FIFO).</p></div>
+                                <div><label class="block text-xs font-bold text-slate-700 mb-1">Awalan ID Voucher</label><input id="setting-voucher-id-prefix" maxlength="20" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono" placeholder="VCH-"></div>
+                                <div><label class="block text-xs font-bold text-slate-700 mb-1">Jumlah digit angka ID</label><input id="setting-voucher-id-padding" type="number" min="1" max="12" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="6"></div>
+                                <div class="sm:col-span-2"><label class="block text-xs font-bold text-slate-700 mb-1">Awalan ID Transaksi</label><input id="setting-transaction-id-prefix" maxlength="20" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono" placeholder="KDR-"></div>
+                            </div>
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1">Informasi Rekening Transfer / E-Wallet</label>
                                 <textarea id="setting-bank-info" rows="7" placeholder="Contoh: DANA / GoPay: 087841962805 a.n. KADRIDA CELL
@@ -555,7 +561,7 @@ BRI: 1234-01-000123-50-1 a.n. KADRIDA CELL"
                             </div>
 
                             <button onclick="saveStoreSettings()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow transition">
-                                Simpan Pengaturan Logo & QRIS
+                                Simpan Pengaturan Toko
                             </button>
                         </div>
                     </div>
@@ -664,10 +670,23 @@ CREATE TABLE IF NOT EXISTS vouchers (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   package_id TEXT REFERENCES packages(id) ON DELETE CASCADE,
   code TEXT UNIQUE NOT NULL,
+  voucher_id TEXT,
+  voucher_number BIGINT,
   status TEXT DEFAULT 'tersedia',
   created_at TIMESTAMPTZ DEFAULT (now() AT TIME ZONE 'Asia/Makassar'),
   sold_at TIMESTAMPTZ
 );
+
+ALTER TABLE public.vouchers ADD COLUMN IF NOT EXISTS voucher_id TEXT;
+ALTER TABLE public.vouchers ADD COLUMN IF NOT EXISTS voucher_number BIGINT;
+WITH numbered AS (
+  SELECT id, (SELECT COALESCE(MAX(voucher_number), 0) FROM public.vouchers WHERE voucher_id IS NOT NULL) + ROW_NUMBER() OVER (ORDER BY created_at ASC NULLS FIRST, id ASC) AS seq
+  FROM public.vouchers WHERE voucher_id IS NULL
+)
+UPDATE public.vouchers v SET voucher_number = n.seq, voucher_id = 'VCH-' || LPAD(n.seq::TEXT, 6, '0')
+FROM numbered n WHERE v.id = n.id;
+CREATE UNIQUE INDEX IF NOT EXISTS vouchers_voucher_id_unique ON public.vouchers(voucher_id) WHERE voucher_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS vouchers_fifo_id_idx ON public.vouchers(package_id, voucher_number ASC, created_at ASC, id ASC) WHERE status = 'tersedia';
 
 CREATE TABLE IF NOT EXISTS transactions (
   id TEXT PRIMARY KEY,
@@ -686,7 +705,8 @@ CREATE TABLE IF NOT EXISTS transactions (
 ALTER TABLE transactions ADD COLUMN IF NOT EXISTS rejection_reason TEXT;
 ALTER TABLE transactions ADD COLUMN IF NOT EXISTS order_items JSONB NOT NULL DEFAULT '[]'::jsonb;
 ALTER TABLE transactions ADD COLUMN IF NOT EXISTS voucher_codes JSONB NOT NULL DEFAULT '[]'::jsonb;
-CREATE INDEX IF NOT EXISTS vouchers_fifo_available_idx ON public.vouchers (package_id, created_at ASC, id ASC) WHERE status = 'tersedia';
+ALTER TABLE transactions ADD COLUMN IF NOT EXISTS voucher_ids JSONB NOT NULL DEFAULT '[]'::jsonb;
+CREATE INDEX IF NOT EXISTS vouchers_fifo_available_idx ON public.vouchers (package_id, voucher_number ASC, created_at ASC, id ASC) WHERE status = 'tersedia';
 CREATE INDEX IF NOT EXISTS transactions_status_created_idx ON public.transactions (status, created_at DESC);
 
 -- Persetujuan atomik: satu transaksi mengunci baris transaksi dan seluruh stok yang dibutuhkan.
@@ -704,6 +724,9 @@ DECLARE
   v_qty INTEGER;
   v_codes JSONB := '[]'::jsonb;
   v_code TEXT;
+  v_voucher_id TEXT;
+  v_rec RECORD;
+  v_ids JSONB := '[]'::jsonb;
   v_taken INTEGER;
   v_sold_at TIMESTAMPTZ := now();
   v_session JSONB;
@@ -713,7 +736,7 @@ BEGIN
   SELECT * INTO v_tx FROM public.transactions WHERE id = p_tx_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Pesanan tidak ditemukan.'; END IF;
   IF v_tx.status = 'berhasil' THEN
-    RETURN jsonb_build_object('ok', true, 'already_approved', true, 'voucher_codes', COALESCE(v_tx.voucher_codes, '[]'::jsonb));
+    RETURN jsonb_build_object('ok', true, 'already_approved', true, 'voucher_codes', COALESCE(v_tx.voucher_codes, '[]'::jsonb), 'voucher_ids', COALESCE(v_tx.voucher_ids, '[]'::jsonb));
   END IF;
   IF v_tx.status <> 'menunggu_persetujuan' THEN RAISE EXCEPTION 'Pesanan bukan dalam status menunggu persetujuan.'; END IF;
   IF jsonb_typeof(COALESCE(v_tx.order_items, '[]'::jsonb)) = 'array' AND jsonb_array_length(COALESCE(v_tx.order_items, '[]'::jsonb)) > 0 THEN
@@ -723,18 +746,19 @@ BEGIN
       v_taken := 0;
       -- Serialisasi persetujuan per paket; permintaan kedua menunggu, bukan mengambil stok yang sama.
       PERFORM pg_advisory_xact_lock(hashtextextended(v_package_id, 0));
-      FOR v_code IN
+      FOR v_rec IN
         WITH picked AS (
-          SELECT id, code FROM public.vouchers
+          SELECT id, code, voucher_id FROM public.vouchers
           WHERE package_id = v_package_id AND status = 'tersedia'
-          ORDER BY created_at ASC NULLS FIRST, id ASC
+          ORDER BY voucher_number ASC NULLS LAST, created_at ASC NULLS FIRST, id ASC
           LIMIT v_qty FOR UPDATE
         ), updated AS (
           UPDATE public.vouchers AS v SET status = 'terjual', sold_at = v_sold_at
-          FROM picked p WHERE v.id = p.id RETURNING v.code
-        ) SELECT code FROM updated
+          FROM picked p WHERE v.id = p.id RETURNING v.code, v.voucher_id, v.voucher_number
+        ) SELECT code, voucher_id FROM updated ORDER BY voucher_number ASC
       LOOP
-        v_codes := v_codes || jsonb_build_array(v_code);
+        v_codes := v_codes || jsonb_build_array(v_rec.code);
+        v_ids := v_ids || jsonb_build_array(v_rec.voucher_id);
         v_taken := v_taken + 1;
       END LOOP;
       IF v_taken <> v_qty THEN RAISE EXCEPTION 'Stok paket % tidak mencukupi. Dibutuhkan %, tersedia kurang dari jumlah tersebut.', v_package_id, v_qty; END IF;
@@ -742,19 +766,19 @@ BEGIN
   ELSE
     v_qty := 1;
     PERFORM pg_advisory_xact_lock(hashtextextended(v_tx.package_id, 0));
-    FOR v_code IN
+    FOR v_rec IN
       WITH picked AS (
-        SELECT id, code FROM public.vouchers WHERE package_id = v_tx.package_id AND status = 'tersedia'
-        ORDER BY created_at ASC NULLS FIRST, id ASC LIMIT 1 FOR UPDATE
+        SELECT id, code, voucher_id FROM public.vouchers WHERE package_id = v_tx.package_id AND status = 'tersedia'
+        ORDER BY voucher_number ASC NULLS LAST, created_at ASC NULLS FIRST, id ASC LIMIT 1 FOR UPDATE
       ), updated AS (
         UPDATE public.vouchers AS v SET status = 'terjual', sold_at = v_sold_at FROM picked p
-        WHERE v.id = p.id RETURNING v.code
-      ) SELECT code FROM updated
-    LOOP v_codes := v_codes || jsonb_build_array(v_code); END LOOP;
+        WHERE v.id = p.id RETURNING v.code, v.voucher_id, v.voucher_number
+      ) SELECT code, voucher_id FROM updated ORDER BY voucher_number ASC
+    LOOP v_codes := v_codes || jsonb_build_array(v_rec.code); v_ids := v_ids || jsonb_build_array(v_rec.voucher_id); END LOOP;
     IF jsonb_array_length(v_codes) <> 1 THEN RAISE EXCEPTION 'Stok voucher untuk paket ini kosong.'; END IF;
   END IF;
-  UPDATE public.transactions SET status = 'berhasil', voucher_codes = v_codes, voucher_code = COALESCE(v_codes->>0, '-') WHERE id = p_tx_id;
-  RETURN jsonb_build_object('ok', true, 'voucher_codes', v_codes);
+  UPDATE public.transactions SET status = 'berhasil', voucher_codes = v_codes, voucher_ids = v_ids, voucher_code = COALESCE(v_codes->>0, '-') WHERE id = p_tx_id;
+  RETURN jsonb_build_object('ok', true, 'voucher_codes', v_codes, 'voucher_ids', v_ids);
 END;
 $$;
 REVOKE ALL ON FUNCTION public.kadrida_approve_transaction(TEXT, UUID, TEXT) FROM PUBLIC;
@@ -766,12 +790,49 @@ CREATE TABLE IF NOT EXISTS store_settings (
   qris_payload TEXT,
   bank_info TEXT,
   store_logo TEXT,
-  favicon_logo TEXT
+  favicon_logo TEXT,
+  voucher_id_prefix TEXT DEFAULT 'VCH-',
+  voucher_id_next BIGINT DEFAULT 1,
+  voucher_id_padding INTEGER DEFAULT 6,
+  transaction_id_prefix TEXT DEFAULT 'KDR-'
 );
 
 ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS qris_payload TEXT;
+ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS voucher_id_prefix TEXT DEFAULT 'VCH-';
+ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS voucher_id_next BIGINT DEFAULT 1;
+ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS voucher_id_padding INTEGER DEFAULT 6;
+ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS transaction_id_prefix TEXT DEFAULT 'KDR-';
+INSERT INTO public.store_settings(id, voucher_id_prefix, voucher_id_next, voucher_id_padding, transaction_id_prefix)
+VALUES (1, 'VCH-', (SELECT COALESCE(MAX(voucher_number),0)+1 FROM public.vouchers), 6, 'KDR-')
+ON CONFLICT (id) DO NOTHING;
+UPDATE public.store_settings SET voucher_id_next = GREATEST(COALESCE(voucher_id_next, 1), (SELECT COALESCE(MAX(voucher_number), 0) + 1 FROM public.vouchers)) WHERE id = 1;
 ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS store_logo TEXT;
 ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS favicon_logo TEXT;
+
+-- Impor stok dengan ID voucher unik dan berurutan; penguncian baris pengaturan mencegah nomor ganda.
+CREATE OR REPLACE FUNCTION public.kadrida_import_vouchers(p_session_id UUID, p_device_id TEXT, p_package_id TEXT, p_codes JSONB)
+RETURNS JSONB LANGUAGE plpgsql SECURITY INVOKER SET search_path = '' AS $$
+DECLARE v_session JSONB; v_cfg public.store_settings%ROWTYPE; v_code TEXT; v_id TEXT; v_num BIGINT; v_inserted INTEGER := 0;
+BEGIN
+  v_session := public.kadrida_admin_heartbeat(p_session_id, p_device_id);
+  IF COALESCE((v_session->>'ok')::BOOLEAN, false) IS NOT TRUE THEN RAISE EXCEPTION 'Sesi admin tidak valid.'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.packages WHERE id = p_package_id) THEN RAISE EXCEPTION 'Paket tidak ditemukan.'; END IF;
+  IF jsonb_typeof(p_codes) <> 'array' OR jsonb_array_length(p_codes) = 0 THEN RAISE EXCEPTION 'Daftar kode kosong.'; END IF;
+  SELECT * INTO v_cfg FROM public.store_settings WHERE id = 1 FOR UPDATE;
+  IF NOT FOUND THEN INSERT INTO public.store_settings(id) VALUES (1); SELECT * INTO v_cfg FROM public.store_settings WHERE id = 1 FOR UPDATE; END IF;
+  v_num := GREATEST(1, COALESCE(v_cfg.voucher_id_next, 1));
+  FOR v_code IN SELECT DISTINCT BTRIM(value #>> '{}') FROM jsonb_array_elements(p_codes) WHERE BTRIM(value #>> '{}') <> '' LOOP
+    IF EXISTS (SELECT 1 FROM public.vouchers WHERE LOWER(code) = LOWER(v_code)) THEN CONTINUE; END IF;
+    v_id := COALESCE(v_cfg.voucher_id_prefix, 'VCH-') || LPAD(v_num::TEXT, GREATEST(1, LEAST(12, COALESCE(v_cfg.voucher_id_padding, 6))), '0');
+    INSERT INTO public.vouchers(package_id, code, voucher_id, voucher_number, status, created_at)
+    VALUES (p_package_id, v_code, v_id, v_num, 'tersedia', now());
+    v_num := v_num + 1; v_inserted := v_inserted + 1;
+  END LOOP;
+  UPDATE public.store_settings SET voucher_id_next = v_num WHERE id = 1;
+  RETURN jsonb_build_object('ok', true, 'inserted', v_inserted, 'next_number', v_num);
+END; $$;
+REVOKE ALL ON FUNCTION public.kadrida_import_vouchers(UUID, TEXT, TEXT, JSONB) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.kadrida_import_vouchers(UUID, TEXT, TEXT, JSONB) TO anon, authenticated;
 
 -- Ringkasan stok publik: hanya jumlah voucher tersedia per paket, tanpa kode voucher.
 CREATE OR REPLACE FUNCTION public.kadrida_get_public_stock_summary()
@@ -854,6 +915,14 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
         </div>
 
     </main>
+
+    <!-- Keranjang mengambang: muncul setelah judul Pilih Paket WiFi keluar dari layar -->
+    <div id="floating-cart-bar" class="hidden fixed z-40 bottom-3 left-3 right-3 sm:left-auto sm:right-6 sm:w-[360px] bg-white border border-blue-200 shadow-2xl rounded-2xl p-3">
+        <div class="flex items-center justify-between gap-3">
+            <div class="min-w-0"><p class="text-xs font-extrabold text-slate-900">Keranjang Pesanan</p><p id="floating-cart-summary" class="text-[11px] text-slate-500">0 voucher • Rp0</p></div>
+            <button type="button" onclick="openCartCheckout()" id="floating-cart-checkout" class="shrink-0 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Lanjutkan</button>
+        </div>
+    </div>
 
     <!-- Footer -->
     <footer class="bg-white border-t border-slate-200 mt-12 py-6">
@@ -1044,7 +1113,8 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                     <div class="p-4 rounded-2xl bg-slate-900 text-white space-y-2 relative overflow-hidden">
                         <span class="text-[10px] uppercase tracking-widest text-blue-300 font-bold">KODE VOUCHER WIFI ANDA</span>
                         <div class="flex items-center justify-center gap-2">
-                            <span id="delivered-voucher-code" class="font-mono text-2xl sm:text-3xl font-extrabold tracking-wider text-emerald-400 select-all">
+                            <span id="delivered-voucher-id" class="font-mono text-xs sm:text-sm font-bold tracking-wider text-blue-300 select-all">ID: -</span>
+                        <span id="delivered-voucher-code" class="font-mono text-2xl sm:text-3xl font-extrabold tracking-wider text-emerald-400 select-all">
                                 KDR-XXXX
                             </span>
                         </div>
@@ -1190,7 +1260,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                     <p class="text-[10px] text-slate-500 mt-1">Gunakan kode di bawah ini pada halaman login WiFi KADRIDA CELL</p>
                 </div>
                 <div class="p-4 rounded-2xl bg-slate-900 text-white space-y-2">
-                    <span class="text-[9px] uppercase tracking-widest text-blue-300 font-bold">Kode Voucher WiFi Anda</span>
+                    <span class="text-[9px] uppercase tracking-widest text-blue-300 font-bold">ID & Kode Voucher WiFi Anda</span>
                     <p id="lookup-detail-code" class="font-mono text-2xl sm:text-3xl font-extrabold tracking-wider text-emerald-400 select-all">-</p>
                     <button onclick="copyLookupVoucherCode()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-semibold text-white transition">
                         <i data-lucide="copy" class="w-3 h-3"></i> Salin Kode Voucher
@@ -1387,7 +1457,10 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                 store_slogan: "",
                 session_minutes: 10,
                 store_logo: "",
-                favicon_logo: ""
+                favicon_logo: "",
+                voucher_id_prefix: "VCH-",
+                voucher_id_padding: 6,
+                transaction_id_prefix: "KDR-"
             },
             supabaseUrl: localStorage.getItem('kadrida_sb_url') || DEFAULT_SUPABASE_URL,
             supabaseKey: localStorage.getItem('kadrida_sb_key') || DEFAULT_SUPABASE_KEY,
@@ -1852,7 +1925,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
         // Data voucher lengkap hanya diambil ketika dashboard admin membutuhkannya.
         async function syncAdminVouchersFromSupabase() {
             const { data, error } = await appState.supabaseClient
-                .from('vouchers').select('id,package_id,code,status,created_at,sold_at').order('created_at', { ascending: false });
+                .from('vouchers').select('id,package_id,code,voucher_id,voucher_number,status,created_at,sold_at').order('voucher_number', { ascending: true, nullsFirst: false }).order('created_at', { ascending: true });
             if (error) throw error;
             appState.vouchers = data || [];
             appState.storeVoucherCounts = {};
@@ -1863,7 +1936,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
 
         async function syncAdminTransactionsFromSupabase() {
             const { data, error } = await appState.supabaseClient
-                .from('transactions').select('id,customer_name,customer_wa,package_id,package_name,amount,payment_method,voucher_code,voucher_codes,order_items,status,rejection_reason,created_at').order('created_at', { ascending: false });
+                .from('transactions').select('id,customer_name,customer_wa,package_id,package_name,amount,payment_method,voucher_code,voucher_codes,voucher_ids,order_items,status,rejection_reason,created_at').order('created_at', { ascending: false });
             if (error) throw error;
             appState.transactions = data || [];
         }
@@ -1872,7 +1945,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
             const now = Date.now();
             if (!force && appState.lastSettingsSyncAt && now - appState.lastSettingsSyncAt < 300000) return;
             const { data, error } = await appState.supabaseClient
-                .from('store_settings').select('id,qris_image,qris_payload,bank_info,store_logo,favicon_logo').eq('id', 1).maybeSingle();
+                .from('store_settings').select('id,qris_image,qris_payload,bank_info,store_logo,favicon_logo,voucher_id_prefix,voucher_id_padding,transaction_id_prefix').eq('id', 1).maybeSingle();
             if (error) throw error;
             if (data) {
                 appState.settings = {
@@ -1881,7 +1954,10 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                     qris_payload: data.qris_payload ?? appState.settings.qris_payload ?? '',
                     bank_info: data.bank_info || appState.settings.bank_info,
                     store_logo: data.store_logo || '',
-                    favicon_logo: data.favicon_logo || ''
+                    favicon_logo: data.favicon_logo || '',
+                    voucher_id_prefix: data.voucher_id_prefix ?? appState.settings.voucher_id_prefix,
+                    voucher_id_padding: data.voucher_id_padding ?? appState.settings.voucher_id_padding,
+                    transaction_id_prefix: data.transaction_id_prefix ?? appState.settings.transaction_id_prefix
                 };
                 saveToLocalStorage();
                 applyBrandAssets();
@@ -2191,8 +2267,10 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                         </div>
                     </div>
 
-                    <div class="flex gap-2 items-center">
-                        <input id="cart-qty-${pkg.id}" type="number" min="1" max="${Math.max(1, stock)}" value="1" ${isOutOfStock ? 'disabled' : ''} class="w-16 px-2 py-2.5 rounded-xl border border-slate-300 text-center text-sm font-bold" aria-label="Jumlah ${pkg.name}">
+                    <div class="flex gap-1.5 items-center">
+                        <button type="button" onclick="adjustPackageQty('${pkg.id}',-1)" ${isOutOfStock ? 'disabled' : ''} class="w-9 h-10 rounded-xl border border-slate-300 text-slate-700 font-extrabold disabled:opacity-40" aria-label="Kurangi jumlah">−</button>
+                        <input id="cart-qty-${pkg.id}" type="number" min="1" max="${Math.max(1, stock)}" value="1" ${isOutOfStock ? 'disabled' : ''} class="w-14 px-1 py-2.5 rounded-xl border border-slate-300 text-center text-sm font-bold" aria-label="Jumlah ${pkg.name}">
+                        <button type="button" onclick="adjustPackageQty('${pkg.id}',1)" ${isOutOfStock ? 'disabled' : ''} class="w-9 h-10 rounded-xl border border-slate-300 text-slate-700 font-extrabold disabled:opacity-40" aria-label="Tambah jumlah">+</button>
                         <button onclick="addPackageToCart('${pkg.id}')" ${isOutOfStock ? 'disabled' : ''}
                             class="flex-1 py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 ${isOutOfStock ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 text-white shadow-sm'}">
                             <i data-lucide="${isOutOfStock ? 'x-circle' : 'cart-plus'}" class="w-4 h-4"></i>${isOutOfStock ? 'Stok Kosong' : 'Tambah Pesanan'}
@@ -2222,7 +2300,29 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
             const countEl = document.getElementById('cart-item-count'); if (countEl) countEl.textContent = `${count} voucher`;
             const totalEl = document.getElementById('cart-total'); if (totalEl) totalEl.textContent = formatRupiah(total);
             const checkout = document.getElementById('btn-checkout-cart'); if (checkout) checkout.disabled = !cart.length;
+            const floating = document.getElementById('floating-cart-bar');
+            const floatingSummary = document.getElementById('floating-cart-summary');
+            if (floatingSummary) floatingSummary.textContent = `${count} voucher • ${formatRupiah(total)}`;
+            if (floating) floating.classList.toggle('hidden', !cart.length || !shouldShowFloatingCart());
         }
+        function adjustPackageQty(packageId, delta) {
+            const pkg = appState.packages.find(p => p.id === packageId); if (!pkg) return;
+            const input = document.getElementById(`cart-qty-${packageId}`); if (!input) return;
+            const max = Math.max(1, getAvailableStockCount(packageId));
+            input.value = Math.max(1, Math.min(max, Number(input.value || 1) + delta));
+        }
+        function shouldShowFloatingCart() {
+            const heading = document.querySelector('#daftar-paket h3');
+            if (!heading) return false;
+            const rect = heading.getBoundingClientRect();
+            return rect.bottom < 0;
+        }
+        function updateFloatingCartVisibility() {
+            const floating = document.getElementById('floating-cart-bar');
+            if (floating) floating.classList.toggle('hidden', !getOrderCart().length || !shouldShowFloatingCart());
+        }
+        window.addEventListener('scroll', updateFloatingCartVisibility, { passive: true });
+        window.addEventListener('resize', updateFloatingCartVisibility);
         function addPackageToCart(packageId) {
             const pkg = appState.packages.find(p => p.id === packageId); if (!pkg) return;
             const qtyInput = document.getElementById(`cart-qty-${packageId}`);
@@ -2352,7 +2452,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                 }
 
                 await syncGlobalTime();
-                const txId = 'KDR-' + getSyncedNowMs().toString().slice(-6);
+                const txId = (appState.settings.transaction_id_prefix || 'KDR-') + getSyncedNowMs().toString() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
                 const nowUtc8 = getNowUtc8ISO();
                 const newTx = {
                     id: txId,
@@ -2432,7 +2532,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
             let tx = appState.transactions.find(t => t.id === txId);
             if (appState.isConnectedSupabase && appState.supabaseClient) {
                 const { data, error } = await appState.supabaseClient.from('transactions')
-                    .select('id,customer_name,customer_wa,package_id,package_name,amount,payment_method,voucher_code,voucher_codes,order_items,status,rejection_reason,created_at')
+                    .select('id,customer_name,customer_wa,package_id,package_name,amount,payment_method,voucher_code,voucher_codes,voucher_ids,order_items,status,rejection_reason,created_at')
                     .eq('id', txId).maybeSingle();
                 if (error) throw error;
                 tx = data || tx;
@@ -2469,7 +2569,9 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
             document.getElementById('checkout-step-3').classList.remove('hidden');
 
             const deliveredCodes = Array.isArray(tx.voucher_codes) && tx.voucher_codes.length ? tx.voucher_codes : [tx.voucher_code];
+            const deliveredIds = Array.isArray(tx.voucher_ids) ? tx.voucher_ids : [];
             document.getElementById('delivered-voucher-code').textContent = deliveredCodes.join(' · ');
+            const idNode = document.getElementById('delivered-voucher-id'); if (idNode) idNode.textContent = 'ID: ' + (deliveredIds.join(' · ') || '-');
             document.getElementById('receipt-tx-id').textContent = tx.id;
             document.getElementById('receipt-pkg-name').textContent = tx.package_name;
             document.getElementById('receipt-cust-name').textContent = tx.customer_name;
@@ -2484,6 +2586,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                 `Harga: ${formatRupiah(tx.amount)}\n` +
                 `Metode: ${tx.payment_method}\n` +
                 `-------------------------\n` +
+                `*ID VOUCHER:*\n${deliveredIds.join('\n') || '-'}\n` +
                 `*KODE VOUCHER:*\n${deliveredCodes.join('\n')}\n` +
                 `-------------------------\n` +
                 `Terima kasih telah berlangganan! Bantuan Admin: 087841962805`
@@ -2499,7 +2602,8 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
 
         function copyDeliveredVoucher() {
             const code = document.getElementById('delivered-voucher-code').textContent;
-            copyTextToClipboard(code, `Kode ${code} berhasil disalin!`);
+            const voucherId = document.getElementById('delivered-voucher-id')?.textContent || '';
+            copyTextToClipboard(`${voucherId}\nKode: ${code}`, 'ID dan kode voucher berhasil disalin!');
         }
 
         // Menampilkan detail voucher dari hasil pencarian riwayat dengan tampilan struk yang sama.
@@ -2514,7 +2618,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
             const durationMatch = String(tx.package_name || '').match(/\(([^)]+)\)/);
             document.getElementById('lookup-detail-duration').textContent = `Durasi Aktif: ${durationMatch ? durationMatch[1] : '-'}`;
             document.getElementById('lookup-detail-amount').textContent = formatRupiah(tx.amount || 0);
-            document.getElementById('lookup-detail-code').textContent = Array.isArray(tx.voucher_codes) && tx.voucher_codes.length ? tx.voucher_codes.join(' · ') : tx.voucher_code;
+            document.getElementById('lookup-detail-code').textContent = (Array.isArray(tx.voucher_ids) && tx.voucher_ids.length ? tx.voucher_ids.map((id,i) => `${id}: ${tx.voucher_codes?.[i] || ''}`).join(' · ') : (Array.isArray(tx.voucher_codes) && tx.voucher_codes.length ? tx.voucher_codes.join(' · ') : tx.voucher_code));
             document.getElementById('lookup-detail-tx-id').textContent = tx.id || '-';
             document.getElementById('lookup-detail-package-name').textContent = tx.package_name || '-';
             document.getElementById('lookup-detail-customer').textContent = tx.customer_name || '-';
@@ -2529,6 +2633,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                 `Harga: ${formatRupiah(tx.amount || 0)}\n` +
                 `Metode: ${tx.payment_method || '-'}\n` +
                 `-------------------------\n` +
+                `*ID VOUCHER:*\n${(Array.isArray(tx.voucher_ids) && tx.voucher_ids.length ? tx.voucher_ids : []).join('\n') || '-'}\n` +
                 `*KODE VOUCHER:*\n${(Array.isArray(tx.voucher_codes) && tx.voucher_codes.length ? tx.voucher_codes : [tx.voucher_code]).join('\n')}\n` +
                 `-------------------------\n` +
                 `Terima kasih telah berlangganan! Bantuan Admin: 087841962805`
@@ -2629,7 +2734,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
             let matches = [];
             if (appState.isConnectedSupabase && appState.supabaseClient) {
                 let queryBuilder = appState.supabaseClient.from('transactions')
-                    .select('id,customer_name,customer_wa,package_id,package_name,amount,payment_method,voucher_code,voucher_codes,order_items,status,rejection_reason,created_at')
+                    .select('id,customer_name,customer_wa,package_id,package_name,amount,payment_method,voucher_code,voucher_codes,voucher_ids,order_items,status,rejection_reason,created_at')
                     .order('created_at', { ascending: false }).limit(50);
                 if (mode === 'transaction') {
                     queryBuilder = queryBuilder.eq('id', rawQuery.toUpperCase());
@@ -3061,6 +3166,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                 (tx.customer_name || '').toLowerCase().includes(searchQuery) ||
                 (tx.customer_wa || '').toLowerCase().includes(searchQuery) ||
                 (tx.voucher_code || '').toLowerCase().includes(searchQuery) ||
+                (Array.isArray(tx.voucher_ids) && tx.voucher_ids.join(' ').toLowerCase().includes(searchQuery)) ||
                 (tx.id || '').toLowerCase().includes(searchQuery)
             );
 
@@ -3085,9 +3191,9 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                             </div>
                         `;
                     } else if (isRejected) {
-                        actionCell = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">Ditolak</span>`;
+                        actionCell = `<div class="flex flex-col items-center gap-1"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">Ditolak</span><button onclick="deleteTransaction('${tx.id}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 text-[10px] font-bold">Hapus</button></div>`;
                     } else {
-                        actionCell = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">Disetujui</span>`;
+                        actionCell = `<div class="flex flex-col items-center gap-1"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">Disetujui</span><button onclick="deleteTransaction('${tx.id}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 text-[10px] font-bold">Hapus</button></div>`;
                     }
 
                     return `
@@ -3106,7 +3212,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                         </td>
                         <td class="py-3 px-4">
                             ${tx.voucher_code && tx.voucher_code !== '-'
-                                ? `<span class="font-mono font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-100">${escapeHtml(Array.isArray(tx.voucher_codes) && tx.voucher_codes.length ? tx.voucher_codes.join(', ') : tx.voucher_code)}</span>`
+                                ? `<span class="font-mono font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-100">${escapeHtml((Array.isArray(tx.voucher_ids) && tx.voucher_ids.length ? tx.voucher_ids.join(', ') + ' • ' : '') + (Array.isArray(tx.voucher_codes) && tx.voucher_codes.length ? tx.voucher_codes.join(', ') : tx.voucher_code))}</span>`
                                 : `<span class="text-[11px] text-slate-400 italic">${isRejected ? 'Dibatalkan' : 'Menunggu ACC'}</span>`}
                         </td>
                         <td class="py-3 px-4 text-right font-bold text-slate-900">${formatRupiah(tx.amount)}</td>
@@ -3115,6 +3221,18 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                     `;
                 }).join('');
             }
+        }
+
+        async function deleteTransaction(txId) {
+            if (!ensureAdminAuthenticated()) return;
+            const tx = appState.transactions.find(t => String(t.id) === String(txId)); if (!tx || tx.status === 'menunggu_persetujuan') return;
+            if (!confirm(`Hapus transaksi ${txId}? Voucher yang sudah terjual tetap berstatus terjual dan tidak dikembalikan ke stok.`)) return;
+            try {
+                const { error } = await appState.supabaseClient.from('transactions').delete().eq('id', txId);
+                if (error) throw error;
+                appState.transactions = appState.transactions.filter(t => String(t.id) !== String(txId));
+                renderAdminDashboard(); showToast(`Transaksi ${txId} berhasil dihapus.`, 'success');
+            } catch (err) { showToast('Gagal menghapus transaksi: ' + err.message, 'error'); }
         }
 
         function exportTransactionsExcel() {
@@ -3142,6 +3260,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                     'Nama Pelanggan': t.customer_name || '-',
                     'No WhatsApp': t.customer_wa || '-',
                     'Paket': t.package_name || '-',
+                    'ID Voucher': Array.isArray(t.voucher_ids) ? t.voucher_ids.join(', ') : '-',
                     'Kode Voucher': t.voucher_code || '-',
                     'Metode Pembayaran': t.payment_method || '-',
                     'Nominal (Rp)': Number(t.amount || 0),
@@ -3176,6 +3295,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                         <td>${t.customer_name || '-'}</td>
                         <td>'${t.customer_wa || '-'}</td>
                         <td>${t.package_name || '-'}</td>
+                        <td>${Array.isArray(t.voucher_ids) ? t.voucher_ids.join(', ') : '-'}</td>
                         <td>${t.voucher_code || '-'}</td>
                         <td>${t.payment_method || '-'}</td>
                         <td>${Number(t.amount || 0)}</td>
@@ -3196,7 +3316,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                                     <th>Nama Pelanggan</th>
                                     <th>No WhatsApp</th>
                                     <th>Paket</th>
-                                    <th>Kode Voucher</th>
+                                    <th>ID Voucher</th><th>Kode Voucher</th>
                                     <th>Metode Pembayaran</th>
                                     <th>Nominal (Rp)</th>
                                     <th>Status</th>
@@ -3268,29 +3388,16 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
             }
 
             const nowUtc8 = getNowUtc8ISO();
-            const newVoucherObjects = uniqueNewCodes.map((code, idx) => ({
-                id: `v-${Date.now()}-${idx}`,
-                package_id: pkgId,
-                code: code,
-                status: 'tersedia',
-                created_at: nowUtc8,
-                sold_at: null
-            }));
-
             try {
                 if (appState.isConnectedSupabase && appState.supabaseClient) {
-                    const payload = uniqueNewCodes.map(code => ({
-                        package_id: pkgId,
-                        code: code,
-                        status: 'tersedia',
-                        created_at: nowUtc8
-                    }));
-                    const { error } = await appState.supabaseClient.from('vouchers').insert(payload);
-                    if (error) throw error;
+                    const result = await adminRpc('kadrida_import_vouchers', {
+                        p_session_id: appState.adminSession.session_id, p_device_id: getDeviceId(),
+                        p_package_id: pkgId, p_codes: uniqueNewCodes
+                    });
+                    if (!result || result.ok !== true) throw new Error(result?.message || 'Gagal membuat ID voucher.');
                     await syncAdminVouchersFromSupabase();
                 } else {
-                    appState.vouchers = [...newVoucherObjects, ...appState.vouchers];
-                    saveToLocalStorage();
+                    throw new Error('Database Supabase harus terhubung untuk membuat ID voucher berurutan.');
                 }
 
                 document.getElementById('bulk-codes-textarea').value = '';
@@ -3328,7 +3435,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
 
                 return `
                     <tr class="hover:bg-slate-50/70">
-                        <td class="py-2.5 px-4 font-mono font-bold text-slate-900">${v.code}</td>
+                        <td class="py-2.5 px-4"><span class="block font-mono font-bold text-indigo-700">${escapeHtml(v.voucher_id || '-')}</span><span class="block text-[10px] text-slate-500">${escapeHtml(v.code)}</span></td>
                         <td class="py-2.5 px-4 text-slate-600">${pkg ? `${pkg.name} (${pkg.duration})` : v.package_id}</td>
                         <td class="py-2.5 px-4">${timeInfo}</td>
                         <td class="py-2.5 px-4">
@@ -3336,12 +3443,9 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                                 ${isAvail ? 'Tersedia' : 'Terjual'}
                             </span>
                         </td>
-                        <td class="py-2.5 px-4 text-right">
-                            ${isAvail ? `
-                                <button onclick="deleteVoucherItem('${v.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50" title="Hapus kode">
-                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                </button>
-                            ` : '<span class="text-[11px] text-slate-400">-</span>'}
+                        <td class="py-2.5 px-4 text-right whitespace-nowrap">
+                            <button onclick="editVoucherItem('${v.id}')" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50" title="Edit ID dan kode voucher"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                            <button onclick="deleteVoucherItem('${v.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50" title="Hapus voucher"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                         </td>
                     </tr>
                 `;
@@ -3350,10 +3454,35 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
             applyBrandAssets();
         }
 
+        async function editVoucherItem(voucherId) {
+            if (!ensureAdminAuthenticated()) return;
+            const voucher = appState.vouchers.find(v => String(v.id) === String(voucherId)); if (!voucher) return;
+            const nextId = prompt('Ubah ID voucher:', voucher.voucher_id || ''); if (nextId === null) return;
+            const nextCode = prompt('Ubah kode voucher WiFi:', voucher.code || ''); if (nextCode === null) return;
+            if (!nextId.trim() || !nextCode.trim()) { showToast('ID dan kode voucher tidak boleh kosong.', 'error'); return; }
+            try {
+                const numberMatch = nextId.match(/(\d+)$/);
+                const patch = { voucher_id: nextId.trim(), code: nextCode.trim(), voucher_number: numberMatch ? Number(numberMatch[1]) : voucher.voucher_number };
+                const { error } = await appState.supabaseClient.from('vouchers').update(patch).eq('id', voucherId);
+                if (error) throw error;
+                if (numberMatch) {
+                    const { data: cfg, error: cfgError } = await appState.supabaseClient.from('store_settings').select('voucher_id_next').eq('id', 1).maybeSingle();
+                    if (cfgError) throw cfgError;
+                    const nextNumber = Math.max(Number(cfg?.voucher_id_next || 1), Number(numberMatch[1]) + 1);
+                    const { error: seqError } = await appState.supabaseClient.from('store_settings').update({ voucher_id_next: nextNumber }).eq('id', 1);
+                    if (seqError) throw seqError;
+                }
+                await syncAdminVouchersFromSupabase(); renderAdminVoucherList(); renderStorePackages();
+                showToast('ID dan kode voucher berhasil diperbarui.', 'success');
+            } catch (err) { showToast('Gagal mengubah voucher: ' + err.message, 'error'); }
+        }
+
         async function deleteVoucherItem(voucherId) {
             if (!ensureAdminAuthenticated()) return;
             refreshAdminSessionExpiry();
 
+            const voucher = appState.vouchers.find(v => String(v.id) === String(voucherId));
+            if (!confirm(`Hapus voucher ${voucher?.voucher_id || voucher?.code || voucherId}?${voucher?.status === 'terjual' ? ' Voucher ini sudah terjual; penghapusan tidak mengembalikan transaksi atau stok.' : ''}`)) return;
             try {
                 if (appState.isConnectedSupabase && appState.supabaseClient) {
                     const { error } = await appState.supabaseClient.from('vouchers').delete().eq('id', voucherId);
@@ -3426,6 +3555,12 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
             const sloganInput = document.getElementById('setting-store-slogan');
             if (sessionMinutes) sessionMinutes.value = appState.settings.session_minutes || 10;
             if (sloganInput) sloganInput.value = appState.settings.store_slogan || '';
+            const voucherPrefix = document.getElementById('setting-voucher-id-prefix');
+            const voucherPadding = document.getElementById('setting-voucher-id-padding');
+            const transactionPrefix = document.getElementById('setting-transaction-id-prefix');
+            if (voucherPrefix) voucherPrefix.value = appState.settings.voucher_id_prefix || 'VCH-';
+            if (voucherPadding) voucherPadding.value = appState.settings.voucher_id_padding || 6;
+            if (transactionPrefix) transactionPrefix.value = appState.settings.transaction_id_prefix || 'KDR-';
             if (user?.role === 'super_admin') loadAdminAccounts();
             document.getElementById('setting-qris-url').value = (appState.settings.qris_image && !appState.settings.qris_image.startsWith('data:')) ? appState.settings.qris_image : '';
             document.getElementById('setting-qris-payload').value = appState.settings.qris_payload || '';
@@ -3763,9 +3898,17 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
 
             const bankInfo = document.getElementById('setting-bank-info').value.trim();
             const qrisPayload = document.getElementById('setting-qris-payload').value.trim();
-
+            const voucherPrefix = (document.getElementById('setting-voucher-id-prefix')?.value || 'VCH-').trim();
+            const voucherPadding = Number(document.getElementById('setting-voucher-id-padding')?.value || 6);
+            const transactionPrefix = (document.getElementById('setting-transaction-id-prefix')?.value || 'KDR-').trim();
+            if (!voucherPrefix || !transactionPrefix || !Number.isInteger(voucherPadding) || voucherPadding < 1 || voucherPadding > 12) {
+                showToast('Format ID voucher/transaksi tidak valid. Jumlah digit ID voucher harus 1–12.', 'error'); return;
+            }
             appState.settings.bank_info = bankInfo;
             appState.settings.qris_payload = qrisPayload;
+            appState.settings.voucher_id_prefix = voucherPrefix;
+            appState.settings.voucher_id_padding = voucherPadding;
+            appState.settings.transaction_id_prefix = transactionPrefix;
 
             saveToLocalStorage();
             applyBrandAssets();
@@ -3778,7 +3921,10 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                         qris_payload: appState.settings.qris_payload || null,
                         bank_info: appState.settings.bank_info,
                         store_logo: appState.settings.store_logo || null,
-                        favicon_logo: appState.settings.favicon_logo || null
+                        favicon_logo: appState.settings.favicon_logo || null,
+                        voucher_id_prefix: appState.settings.voucher_id_prefix,
+                        voucher_id_padding: appState.settings.voucher_id_padding,
+                        transaction_id_prefix: appState.settings.transaction_id_prefix
                     }]);
                     if (error) throw error;
                 }
