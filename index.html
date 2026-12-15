@@ -1132,12 +1132,10 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
 
                     <!-- Kotak Kode Voucher Besar -->
                     <div class="p-4 rounded-2xl bg-slate-900 text-white space-y-2 relative overflow-hidden">
-                        <span class="text-[10px] uppercase tracking-widest text-blue-300 font-bold">KODE VOUCHER WIFI ANDA</span>
+                        <span id="delivered-voucher-id" class="block font-mono text-xs sm:text-sm font-bold tracking-wider text-blue-300 select-all">ID VOUCHER: -</span>
+                        <span class="block text-[10px] uppercase tracking-widest text-blue-300 font-bold">KODE VOUCHER WIFI ANDA</span>
                         <div class="flex items-center justify-center gap-2">
-                            <span id="delivered-voucher-id" class="font-mono text-xs sm:text-sm font-bold tracking-wider text-blue-300 select-all">ID: -</span>
-                        <span id="delivered-voucher-code" class="font-mono text-2xl sm:text-3xl font-extrabold tracking-wider text-emerald-400 select-all">
-                                KDR-XXXX
-                            </span>
+                            <span id="delivered-voucher-code" class="font-mono text-2xl sm:text-3xl font-extrabold tracking-wider text-emerald-400 select-all">KDR-XXXX</span>
                         </div>
                         <button onclick="copyDeliveredVoucher()" class="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition">
                             <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Kode Voucher
@@ -1281,7 +1279,8 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                     <p class="text-[10px] text-slate-500 mt-1">Gunakan kode di bawah ini pada halaman login WiFi KADRIDA CELL</p>
                 </div>
                 <div class="p-4 rounded-2xl bg-slate-900 text-white space-y-2">
-                    <span class="text-[9px] uppercase tracking-widest text-blue-300 font-bold">ID & Kode Voucher WiFi Anda</span>
+                    <p id="lookup-detail-voucher-id" class="font-mono text-xs sm:text-sm font-bold tracking-wider text-blue-300 select-all">ID VOUCHER: -</p>
+                    <span class="block text-[9px] uppercase tracking-widest text-blue-300 font-bold">KODE VOUCHER WIFI ANDA</span>
                     <p id="lookup-detail-code" class="font-mono text-2xl sm:text-3xl font-extrabold tracking-wider text-emerald-400 select-all">-</p>
                     <button onclick="copyLookupVoucherCode()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-semibold text-white transition">
                         <i data-lucide="copy" class="w-3 h-3"></i> Salin Kode Voucher
@@ -2436,6 +2435,16 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
             document.getElementById('checkout-step-1').classList.remove('hidden');
         }
 
+        function generateTransactionId() {
+            const rawPrefix = String(appState.settings.transaction_id_prefix || 'KDR-').trim();
+            const prefix = rawPrefix.endsWith('-') ? rawPrefix : `${rawPrefix}-`;
+            const random = new Uint32Array(1);
+            if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(random);
+            else random[0] = Math.floor(Math.random() * 0xFFFFFFFF);
+            const number = 10000000 + (random[0] % 90000000);
+            return `${prefix}${String(number).padStart(8, '0')}`;
+        }
+
         async function submitOrderForApproval() {
             const btn = document.getElementById('btn-confirm-payment');
             btn.disabled = true;
@@ -2466,7 +2475,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                 }
 
                 await syncGlobalTime();
-                const txId = (appState.settings.transaction_id_prefix || 'KDR-') + getSyncedNowMs().toString() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+                let txId = generateTransactionId();
                 const nowUtc8 = getNowUtc8ISO();
                 const newTx = {
                     id: txId,
@@ -2484,8 +2493,19 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                 };
 
                 if (appState.isConnectedSupabase && appState.supabaseClient) {
-                    const { error } = await appState.supabaseClient.from('transactions').insert([newTx]);
-                    if (error) throw error;
+                    let inserted = false;
+                    let lastInsertError = null;
+                    for (let attempt = 0; attempt < 5; attempt++) {
+                        if (attempt > 0) {
+                            txId = generateTransactionId();
+                            newTx.id = txId;
+                        }
+                        const { error } = await appState.supabaseClient.from('transactions').insert([newTx]);
+                        if (!error) { inserted = true; break; }
+                        lastInsertError = error;
+                        if (error.code !== '23505') throw error;
+                    }
+                    if (!inserted) throw lastInsertError || new Error('Tidak dapat membuat ID transaksi unik. Silakan coba kembali.');
                     appState.transactions.unshift(newTx);
                 } else {
                     appState.transactions.unshift(newTx);
@@ -2585,7 +2605,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
             const deliveredCodes = Array.isArray(tx.voucher_codes) && tx.voucher_codes.length ? tx.voucher_codes : [tx.voucher_code];
             const deliveredIds = Array.isArray(tx.voucher_ids) ? tx.voucher_ids : [];
             document.getElementById('delivered-voucher-code').textContent = deliveredCodes.join(' · ');
-            const idNode = document.getElementById('delivered-voucher-id'); if (idNode) idNode.textContent = 'ID: ' + (deliveredIds.join(' · ') || '-');
+            const idNode = document.getElementById('delivered-voucher-id'); if (idNode) idNode.textContent = 'ID VOUCHER: ' + (deliveredIds.join(' · ') || '-');
             document.getElementById('receipt-tx-id').textContent = tx.id;
             document.getElementById('receipt-pkg-name').textContent = tx.package_name;
             document.getElementById('receipt-cust-name').textContent = tx.customer_name;
@@ -2615,9 +2635,8 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
         }
 
         function copyDeliveredVoucher() {
-            const code = document.getElementById('delivered-voucher-code').textContent;
-            const voucherId = document.getElementById('delivered-voucher-id')?.textContent || '';
-            copyTextToClipboard(`${voucherId}\nKode: ${code}`, 'ID dan kode voucher berhasil disalin!');
+            const code = document.getElementById('delivered-voucher-code').textContent.trim();
+            if (code && code !== '-') copyTextToClipboard(code, 'Kode voucher berhasil disalin!');
         }
 
         // Menampilkan detail voucher dari hasil pencarian riwayat dengan tampilan struk yang sama.
@@ -2632,7 +2651,10 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
             const durationMatch = String(tx.package_name || '').match(/\(([^)]+)\)/);
             document.getElementById('lookup-detail-duration').textContent = `Durasi Aktif: ${durationMatch ? durationMatch[1] : '-'}`;
             document.getElementById('lookup-detail-amount').textContent = formatRupiah(tx.amount || 0);
-            document.getElementById('lookup-detail-code').textContent = (Array.isArray(tx.voucher_ids) && tx.voucher_ids.length ? tx.voucher_ids.map((id,i) => `${id}: ${tx.voucher_codes?.[i] || ''}`).join(' · ') : (Array.isArray(tx.voucher_codes) && tx.voucher_codes.length ? tx.voucher_codes.join(' · ') : tx.voucher_code));
+            const lookupVoucherIds = Array.isArray(tx.voucher_ids) ? tx.voucher_ids : [];
+            const lookupVoucherCodes = Array.isArray(tx.voucher_codes) && tx.voucher_codes.length ? tx.voucher_codes : [tx.voucher_code];
+            document.getElementById('lookup-detail-voucher-id').textContent = 'ID VOUCHER: ' + (lookupVoucherIds.join(' · ') || '-');
+            document.getElementById('lookup-detail-code').textContent = lookupVoucherCodes.join(' · ');
             document.getElementById('lookup-detail-tx-id').textContent = tx.id || '-';
             document.getElementById('lookup-detail-package-name').textContent = tx.package_name || '-';
             document.getElementById('lookup-detail-customer').textContent = tx.customer_name || '-';
@@ -3241,7 +3263,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                         </td>
                         <td class="py-3 px-4">
                             ${tx.voucher_code && tx.voucher_code !== '-'
-                                ? `<span class="font-mono font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-100">${escapeHtml((Array.isArray(tx.voucher_ids) && tx.voucher_ids.length ? tx.voucher_ids.join(', ') + ' • ' : '') + (Array.isArray(tx.voucher_codes) && tx.voucher_codes.length ? tx.voucher_codes.join(', ') : tx.voucher_code))}</span>`
+                                ? `<span class="font-mono font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-100">${escapeHtml((Array.isArray(tx.voucher_codes) && tx.voucher_codes.length ? tx.voucher_codes : [tx.voucher_code]).join(', '))}</span>`
                                 : `<span class="text-[11px] text-slate-400 italic">${isRejected ? 'Dibatalkan' : 'Menunggu ACC'}</span>`}
                         </td>
                         <td class="py-3 px-4 text-right font-bold text-slate-900">${formatRupiah(tx.amount)}</td>
@@ -3283,28 +3305,24 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
             const tx = appState.transactions.find(item => String(item.id) === String(txId));
             if (!tx || tx.status !== 'berhasil') return;
             const oldCodes = Array.isArray(tx.voucher_codes) ? tx.voucher_codes : (tx.voucher_code && tx.voucher_code !== '-' ? [tx.voucher_code] : []);
-            const oldIds = Array.isArray(tx.voucher_ids) ? tx.voucher_ids : [];
             if (!oldCodes.length) { showToast('Voucher transaksi ini tidak memiliki kode yang dapat diedit.', 'info'); return; }
-            const nextIdsRaw = prompt('Edit ID voucher (pisahkan dengan koma, urut sesuai kode):', oldIds.join(', '));
-            if (nextIdsRaw === null) return;
-            const nextCodesRaw = prompt('Edit kode voucher (pisahkan dengan koma, urut sesuai ID):', oldCodes.join(', '));
+            const nextCodesRaw = prompt('Ubah kode voucher WiFi (pisahkan dengan koma, urut sesuai ID voucher):', oldCodes.join(', '));
             if (nextCodesRaw === null) return;
-            const nextIds = nextIdsRaw.split(',').map(v => v.trim());
             const nextCodes = nextCodesRaw.split(',').map(v => v.trim());
-            if (nextIds.length !== oldCodes.length || nextCodes.length !== oldCodes.length || nextIds.some(v => !v) || nextCodes.some(v => !v)) {
-                showToast(`Jumlah ID dan kode harus masing-masing ${oldCodes.length} item.`, 'error'); return;
+            if (nextCodes.length !== oldCodes.length || nextCodes.some(v => !v)) {
+                showToast(`Masukkan tepat ${oldCodes.length} kode voucher. ID voucher tidak diubah.`, 'error'); return;
             }
             try {
                 for (let i = 0; i < oldCodes.length; i++) {
-                    const { error } = await appState.supabaseClient.from('vouchers').update({ voucher_id: nextIds[i], code: nextCodes[i] }).eq('code', oldCodes[i]);
+                    const { error } = await appState.supabaseClient.from('vouchers').update({ code: nextCodes[i] }).eq('code', oldCodes[i]);
                     if (error) throw error;
                 }
-                const { error: txError } = await appState.supabaseClient.from('transactions').update({ voucher_ids: nextIds, voucher_codes: nextCodes, voucher_code: nextCodes[0] }).eq('id', txId);
+                const { error: txError } = await appState.supabaseClient.from('transactions').update({ voucher_codes: nextCodes, voucher_code: nextCodes[0] }).eq('id', txId);
                 if (txError) throw txError;
                 await Promise.all([syncAdminVouchersFromSupabase(), syncAdminTransactionsFromSupabase()]);
                 renderAdminDashboard(); renderAdminVoucherList();
-                showToast('Rincian ID dan kode voucher transaksi berhasil diperbarui.', 'success');
-            } catch (err) { showToast('Gagal mengedit rincian voucher: ' + err.message, 'error'); }
+                showToast('Kode voucher berhasil diperbarui. ID voucher tetap.', 'success');
+            } catch (err) { showToast('Gagal mengedit kode voucher: ' + err.message, 'error'); }
         }
 
         async function deleteTransaction(txId) {
@@ -3345,7 +3363,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                     'No WhatsApp': t.customer_wa || '-',
                     'Paket': t.package_name || '-',
                     'ID Voucher': Array.isArray(t.voucher_ids) ? t.voucher_ids.join(', ') : '-',
-                    'Kode Voucher': t.voucher_code || '-',
+                    'Kode Voucher': Array.isArray(t.voucher_codes) && t.voucher_codes.length ? t.voucher_codes.join(', ') : (t.voucher_code || '-'),
                     'Metode Pembayaran': t.payment_method || '-',
                     'Nominal (Rp)': Number(t.amount || 0),
                     'Status': statusMap[t.status] || t.status || '-'
@@ -3380,7 +3398,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                         <td>'${t.customer_wa || '-'}</td>
                         <td>${t.package_name || '-'}</td>
                         <td>${Array.isArray(t.voucher_ids) ? t.voucher_ids.join(', ') : '-'}</td>
-                        <td>${t.voucher_code || '-'}</td>
+                        <td>${Array.isArray(t.voucher_codes) && t.voucher_codes.length ? t.voucher_codes.join(', ') : (t.voucher_code || '-')}</td>
                         <td>${t.payment_method || '-'}</td>
                         <td>${Number(t.amount || 0)}</td>
                         <td>${statusMap[t.status] || t.status || '-'}</td>
@@ -3538,7 +3556,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
                             </span>
                         </td>
                         <td class="py-2.5 px-4 text-right whitespace-nowrap">
-                            ${isAvail ? `<button onclick="editVoucherItem('${v.id}')" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50" title="Edit ID dan kode voucher"><i data-lucide="pencil" class="w-4 h-4"></i></button>` : ''}
+                            ${isAvail ? `<button onclick="editVoucherItem('${v.id}')" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50" title="Edit kode voucher"><i data-lucide="pencil" class="w-4 h-4"></i></button>` : ''}
                             <button onclick="deleteVoucherItem('${v.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50" title="Hapus voucher"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                         </td>
                     </tr>
@@ -3577,25 +3595,18 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
 
         async function editVoucherItem(voucherId) {
             if (!ensureAdminAuthenticated()) return;
-            const voucher = appState.vouchers.find(v => String(v.id) === String(voucherId)); if (!voucher) return;
-            const nextId = prompt('Ubah ID voucher:', voucher.voucher_id || ''); if (nextId === null) return;
-            const nextCode = prompt('Ubah kode voucher WiFi:', voucher.code || ''); if (nextCode === null) return;
-            if (!nextId.trim() || !nextCode.trim()) { showToast('ID dan kode voucher tidak boleh kosong.', 'error'); return; }
+            const voucher = appState.vouchers.find(v => String(v.id) === String(voucherId));
+            if (!voucher) return;
+            const nextCode = prompt('Ubah kode voucher WiFi:', voucher.code || '');
+            if (nextCode === null) return;
+            if (!nextCode.trim()) { showToast('Kode voucher tidak boleh kosong.', 'error'); return; }
             try {
-                const numberMatch = nextId.match(/(\d+)$/);
-                const patch = { voucher_id: nextId.trim(), code: nextCode.trim(), voucher_number: numberMatch ? Number(numberMatch[1]) : voucher.voucher_number };
-                const { error } = await appState.supabaseClient.from('vouchers').update(patch).eq('id', voucherId);
+                const { error } = await appState.supabaseClient.from('vouchers').update({ code: nextCode.trim() }).eq('id', voucherId);
                 if (error) throw error;
-                if (numberMatch) {
-                    const { data: cfg, error: cfgError } = await appState.supabaseClient.from('store_settings').select('voucher_id_next').eq('id', 1).maybeSingle();
-                    if (cfgError) throw cfgError;
-                    const nextNumber = Math.max(Number(cfg?.voucher_id_next || 1), Number(numberMatch[1]) + 1);
-                    const { error: seqError } = await appState.supabaseClient.from('store_settings').update({ voucher_id_next: nextNumber }).eq('id', 1);
-                    if (seqError) throw seqError;
-                }
-                await syncAdminVouchersFromSupabase(); renderAdminVoucherList(); renderStorePackages();
-                showToast('ID dan kode voucher berhasil diperbarui.', 'success');
-            } catch (err) { showToast('Gagal mengubah voucher: ' + err.message, 'error'); }
+                await syncAdminVouchersFromSupabase();
+                renderAdminVoucherList(); renderStorePackages(); renderAdminDashboard();
+                showToast('Kode voucher berhasil diperbarui. ID voucher tetap.', 'success');
+            } catch (err) { showToast('Gagal mengubah kode voucher: ' + err.message, 'error'); }
         }
 
         async function deleteVoucherItem(voucherId) {
