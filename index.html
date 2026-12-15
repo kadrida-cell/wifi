@@ -2745,19 +2745,20 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) 
                 if (!grouped.has(pair.packageName)) grouped.set(pair.packageName, []);
                 grouped.get(pair.packageName).push(pair);
             });
-            let number = 0;
+            let packageNumber = 0;
             const voucherLines = [];
             grouped.forEach((list, packageName) => {
-                voucherLines.push(`_${packageName}_`);
+                packageNumber++;
+                voucherLines.push(`${packageNumber}. _${packageName}_`);
                 list.forEach(pair => {
-                    number++;
-                    voucherLines.push(`${number}. ID: *${pair.id}*  KODE VOUCHER: *${pair.code}*`);
+                    voucherLines.push(`- ID VOUCHER: *${pair.id}*`);
+                    voucherLines.push(`- KODE VOUCHER: *${pair.code}*`);
                 });
                 voucherLines.push('');
             });
             const waText = encodeURIComponent(
                 `*STRUK VOUCHER WIFI*\n` +
-                `${appState.settings.store_slogan || ''}${appState.settings.store_slogan ? '\n\n' : ''}` +
+                `${appState.settings.store_slogan || '#SalamInternetCepat'}\n\n` +
                 `ID Transaksi: ${tx.id}\n` +
                 `Waktu: ${formatDateTime(tx.created_at)} WITA\n` +
                 `Nama: *${tx.customer_name}*\n` +
@@ -2802,8 +2803,8 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) 
             document.getElementById('lookup-detail-customer').textContent = tx.customer_name || '-';
 
             const waText = encodeURIComponent(
-                `*STRUK VOUCHER WIFI KADRIDA CELL*\n` +
-                `${appState.settings.store_slogan || ''}${appState.settings.store_slogan ? '\n\n' : ''}` +
+                `*STRUK VOUCHER WIFI*\n` +
+                `${appState.settings.store_slogan || '#SalamInternetCepat'}\n\n` +
                 `ID Transaksi: ${tx.id}\n` +
                 `Waktu: ${formatDateTime(tx.created_at)} WITA\n` +
                 `Nama: ${tx.customer_name || '-'}\n` +
@@ -2811,9 +2812,27 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) 
                 `Harga: ${formatRupiah(tx.amount || 0)}\n` +
                 `Metode: ${tx.payment_method || '-'}\n` +
                 `-------------------------\n` +
-                `${lookupPairs.map((pair, index) => `${index + 1}. ID: *${pair.id}*  KODE VOUCHER: *${pair.code}*`).join('\n')}\n` +
-                `-------------------------\n` +
-                `Terima kasih telah berlangganan! Bantuan Admin: 087841962805`
+                `${(() => {
+                    const groupedLookup = new Map();
+                    lookupPairs.forEach(pair => {
+                        if (!groupedLookup.has(pair.packageName)) groupedLookup.set(pair.packageName, []);
+                        groupedLookup.get(pair.packageName).push(pair);
+                    });
+                    let packageNumber = 0;
+                    const lines = [];
+                    groupedLookup.forEach((list, packageName) => {
+                        packageNumber++;
+                        lines.push(`${packageNumber}. _${packageName}_`);
+                        list.forEach(pair => {
+                            lines.push(`- ID VOUCHER: *${pair.id}*`);
+                            lines.push(`- KODE VOUCHER: *${pair.code}*`);
+                        });
+                        lines.push('');
+                    });
+                    return lines.join('\n').trimEnd();
+                })()}\n` +
+                `-------------------------\n\n` +
+                `Terima kasih telah berlangganan!\n\nBantuan Admin: 087841962805`
             );
             let cleanWa = String(tx.customer_wa || '').replace(/\D/g, '');
             if (cleanWa.startsWith('0')) cleanWa = '62' + cleanWa.slice(1);
