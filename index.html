@@ -1214,18 +1214,11 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) 
                     </div>
                     <div>
                         <h4 class="font-extrabold text-lg text-slate-900">Pesanan Disetujui!</h4>
-                        <p class="text-xs text-slate-500">Gunakan kode di bawah ini pada halaman login WiFi KADRIDA CELL</p>
+                        <p class="text-xs text-slate-500">Gunakan kode di bawah ini pada halaman login WiFi</p>
                     </div>
 
-                    <!-- Setiap voucher ditampilkan dalam kotak hitam tersendiri -->
-                    <div id="delivered-voucher-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[55vh] overflow-y-auto overscroll-contain p-1 justify-items-center">
-                        <div class="p-4 rounded-2xl bg-slate-900 text-white space-y-2">
-                            <span class="block font-mono text-xs font-bold tracking-wider text-blue-300">ID VOUCHER: -</span>
-                            <span class="block text-[10px] uppercase tracking-widest text-blue-300 font-bold">KODE VOUCHER WIFI ANDA</span>
-                            <span class="block font-mono text-2xl font-extrabold tracking-wider text-emerald-400">-</span>
-                            <button type="button" disabled class="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 text-xs font-semibold text-white"><i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Kode Voucher</button>
-                        </div>
-                    </div>
+                    <!-- Setiap voucher ditampilkan dalam kartu hitam tersendiri -->
+                    <div id="delivered-voucher-cards" class="voucher-card-grid max-h-[38vh] overflow-y-auto overflow-x-hidden pr-1" aria-live="polite"></div>
 
                     <div class="text-left p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1 text-slate-600">
                         <div class="flex justify-between"><span>ID Transaksi:</span> <strong id="receipt-tx-id" class="font-mono text-slate-900">-</strong></div>
@@ -1335,8 +1328,8 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) 
 
     <!-- MODAL DETAIL VOUCHER DARI HASIL PENCARIAN RIWAYAT -->
     <div id="modal-lookup-voucher-detail" class="fixed inset-0 z-[60] hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
                 <div>
                     <span class="inline-block px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 font-bold text-[9px] uppercase tracking-wide">Transaksi Disetujui</span>
                     <h3 class="font-extrabold text-slate-900 text-base mt-1">Voucher Siap Digunakan</h3>
@@ -1345,7 +1338,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) 
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
-            <div class="p-4 sm:p-5 space-y-3.5 text-center">
+            <div class="p-4 sm:p-5 space-y-3.5 text-center overflow-y-auto">
                 <div class="p-3 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-between gap-3 text-left">
                     <div>
                         <p id="lookup-detail-package" class="font-bold text-slate-900 text-xs">Paket</p>
@@ -1361,16 +1354,9 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) 
                 </div>
                 <div>
                     <h4 class="font-extrabold text-base text-slate-900">Pesanan Disetujui!</h4>
-                    <p class="text-[10px] text-slate-500 mt-1">Gunakan kode di bawah ini pada halaman login WiFi KADRIDA CELL</p>
+                    <p class="text-[10px] text-slate-500 mt-1">Gunakan kode di bawah ini pada halaman login WiFi</p>
                 </div>
-                <div id="lookup-detail-voucher-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[55vh] overflow-y-auto overscroll-contain p-1 justify-items-center">
-                    <div class="p-4 rounded-2xl bg-slate-900 text-white space-y-2">
-                        <p class="font-mono text-xs font-bold tracking-wider text-blue-300">ID VOUCHER: -</p>
-                        <span class="block text-[9px] uppercase tracking-widest text-blue-300 font-bold">KODE VOUCHER WIFI ANDA</span>
-                        <p class="font-mono text-2xl font-extrabold tracking-wider text-emerald-400">-</p>
-                        <button type="button" disabled class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 text-[10px] font-semibold text-white"><i data-lucide="copy" class="w-3 h-3"></i> Salin Kode Voucher</button>
-                    </div>
-                </div>
+                <div id="lookup-voucher-cards" class="voucher-card-grid max-h-[38vh] overflow-y-auto overflow-x-hidden pr-1" aria-live="polite"></div>
                 <div class="text-left p-3 rounded-xl bg-slate-50 border border-slate-200 text-[10px] space-y-1 text-slate-600">
                     <div class="flex justify-between gap-3"><span>ID Transaksi:</span><strong id="lookup-detail-tx-id" class="font-mono text-slate-900 text-right">-</strong></div>
                     <div class="flex justify-between gap-3"><span>Paket:</span><strong id="lookup-detail-package-name" class="text-slate-900 text-right">-</strong></div>
@@ -1385,6 +1371,20 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) 
             </div>
         </div>
     </div>
+
+    <style>
+        .voucher-card-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; width:100%; }
+        .voucher-card-grid.multiple { grid-template-columns:repeat(2,minmax(0,1fr)); }
+        .voucher-card { width:100%; min-width:0; padding:14px 10px; border-radius:16px; background:#0f172a; color:#fff; text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; }
+        .voucher-card-grid:not(.multiple) .voucher-card { max-width:360px; margin-inline:auto; }
+        .voucher-card-id { font:700 clamp(10px,2.6vw,13px)/1.35 ui-monospace,SFMono-Regular,Menlo,monospace; color:#93c5fd; overflow-wrap:anywhere; }
+        .voucher-card-label { font-size:clamp(8px,2vw,10px); font-weight:800; letter-spacing:.12em; color:#93c5fd; }
+        .voucher-card-code { font:800 clamp(17px,4vw,28px)/1.2 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.08em; color:#34d399; overflow-wrap:anywhere; }
+        .voucher-card-grid.multiple .voucher-card { padding:11px 7px; gap:6px; }
+        .voucher-card-grid.multiple .voucher-card-code { font-size:clamp(13px,2.8vw,19px); }
+        .voucher-card-copy { display:inline-flex; align-items:center; gap:6px; border-radius:8px; background:rgba(255,255,255,.12); padding:6px 10px; color:#fff; font-size:10px; font-weight:700; }
+        .voucher-card-copy:hover { background:rgba(255,255,255,.22); }
+    </style>
 
     <!-- JAVASCRIPT APPLICATION LOGIC -->
     <script>
@@ -2679,27 +2679,51 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) 
             }
         }
 
-        function buildVoucherCards(containerId, ids, codes, copyHandler) {
-            const host = document.getElementById(containerId);
-            if (!host) return;
-            const safeCodes = Array.isArray(codes) && codes.length ? codes : ['-'];
-            const safeIds = Array.isArray(ids) ? ids : [];
-            host.innerHTML = safeCodes.map((code, index) => {
-                const voucherId = safeIds[index] || '-';
-                return `<div class="w-full max-w-[320px] min-w-0 p-4 rounded-2xl bg-slate-900 text-white space-y-2 relative overflow-hidden text-center">
-                    <span class="block font-mono text-xs sm:text-sm font-bold tracking-wider text-blue-300 select-all">ID VOUCHER: ${escapeHtml(voucherId)}</span>
-                    <span class="block text-[10px] uppercase tracking-widest text-blue-300 font-bold">KODE VOUCHER WIFI ANDA</span>
-                    <div class="flex items-center justify-center gap-2"><span class="font-mono text-2xl sm:text-3xl font-extrabold tracking-wider text-emerald-400 select-all">${escapeHtml(code)}</span></div>
-                    <button type="button" onclick="${copyHandler}(${index})" class="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition"><i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Kode Voucher</button>
-                </div>`;
-            }).join('');
+        function buildVoucherPairs(tx) {
+            const codes = Array.isArray(tx.voucher_codes) && tx.voucher_codes.length ? tx.voucher_codes : (tx.voucher_code && tx.voucher_code !== '-' ? [tx.voucher_code] : []);
+            const ids = Array.isArray(tx.voucher_ids) ? tx.voucher_ids : [];
+            const items = Array.isArray(tx.order_items) ? [...tx.order_items].sort((a,b) => String(a.package_id || '').localeCompare(String(b.package_id || ''))) : [];
+            const pairs = [];
+            let cursor = 0;
+            if (items.length) {
+                items.forEach(item => {
+                    const qty = Math.max(1, Number(item.quantity || 1));
+                    const pkg = appState.packages.find(p => p.id === item.package_id);
+                    const packageName = pkg?.name || item.package_name || item.name || tx.package_name || 'Voucher WiFi';
+                    for (let n = 0; n < qty && cursor < codes.length; n++, cursor++) {
+                        pairs.push({ id: ids[cursor] || '-', code: codes[cursor], packageName, packageId: item.package_id || '' });
+                    }
+                });
+            }
+            while (cursor < codes.length) {
+                pairs.push({ id: ids[cursor] || '-', code: codes[cursor], packageName: tx.package_name || 'Voucher WiFi', packageId: tx.package_id || '' });
+                cursor++;
+            }
+            return pairs;
+        }
+
+        function renderVoucherCards(containerId, pairs, scope) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            container.classList.toggle('multiple', pairs.length > 1);
+            container.innerHTML = pairs.map((item, index) => `
+                <div class="voucher-card">
+                    <span class="voucher-card-id">ID VOUCHER: ${escapeHtml(String(item.id || '-'))}</span>
+                    <span class="voucher-card-label">KODE VOUCHER WIFI ANDA</span>
+                    <span class="voucher-card-code">${escapeHtml(String(item.code || '-'))}</span>
+                    <button type="button" class="voucher-card-copy" onclick="copyVoucherCard('${scope}',${index})">
+                        <i data-lucide="copy" class="w-3 h-3"></i> Salin Kode Voucher
+                    </button>
+                </div>`).join('');
+            if (scope === 'checkout') window.deliveredVoucherPairs = pairs;
+            else window.lookupVoucherPairs = pairs;
             if (window.lucide) lucide.createIcons();
         }
 
-        function formatVoucherReceiptLines(ids, codes) {
-            const safeCodes = Array.isArray(codes) && codes.length ? codes : [];
-            const safeIds = Array.isArray(ids) ? ids : [];
-            return safeCodes.map((code, index) => `${index + 1}. ID VOUCHER: ${safeIds[index] || '-'}  KODE VOUCHER: ${code}`).join('\n') || '-';
+        function copyVoucherCard(scope, index) {
+            const list = scope === 'lookup' ? window.lookupVoucherPairs : window.deliveredVoucherPairs;
+            const item = Array.isArray(list) ? list[index] : null;
+            if (item?.code) copyTextToClipboard(item.code, 'Kode voucher berhasil disalin!');
         }
 
         function showApprovedVoucherScreen(tx) {
@@ -2710,26 +2734,40 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) 
             document.getElementById('checkout-step-pending').classList.add('hidden');
             document.getElementById('checkout-step-3').classList.remove('hidden');
 
-            const deliveredCodes = Array.isArray(tx.voucher_codes) && tx.voucher_codes.length ? tx.voucher_codes : [tx.voucher_code];
-            const deliveredIds = Array.isArray(tx.voucher_ids) ? tx.voucher_ids : [];
-            appState.deliveredVoucherCodes = deliveredCodes;
-            buildVoucherCards('delivered-voucher-cards', deliveredIds, deliveredCodes, 'copyDeliveredVoucher');
+            const pairs = buildVoucherPairs(tx);
+            renderVoucherCards('delivered-voucher-cards', pairs, 'checkout');
             document.getElementById('receipt-tx-id').textContent = tx.id;
             document.getElementById('receipt-pkg-name').textContent = tx.package_name;
             document.getElementById('receipt-cust-name').textContent = tx.customer_name;
 
+            const grouped = new Map();
+            pairs.forEach(pair => {
+                if (!grouped.has(pair.packageName)) grouped.set(pair.packageName, []);
+                grouped.get(pair.packageName).push(pair);
+            });
+            let number = 0;
+            const voucherLines = [];
+            grouped.forEach((list, packageName) => {
+                voucherLines.push(`_${packageName}_`);
+                list.forEach(pair => {
+                    number++;
+                    voucherLines.push(`${number}. ID: *${pair.id}*  KODE VOUCHER: *${pair.code}*`);
+                });
+                voucherLines.push('');
+            });
             const waText = encodeURIComponent(
                 `*STRUK VOUCHER WIFI*\n` +
                 `${appState.settings.store_slogan || ''}${appState.settings.store_slogan ? '\n\n' : ''}` +
                 `ID Transaksi: ${tx.id}\n` +
                 `Waktu: ${formatDateTime(tx.created_at)} WITA\n` +
-                `Nama: ${tx.customer_name}\n` +
+                `Nama: *${tx.customer_name}*\n` +
                 `Paket: ${tx.package_name}\n` +
-                `Harga: ${formatRupiah(tx.amount)}\n` +
+                `Harga: *${formatRupiah(tx.amount)}*\n` +
                 `Metode: ${tx.payment_method}\n` +
                 `-------------------------\n` +
-                `${formatVoucherReceiptLines(deliveredIds, deliveredCodes)}\n` +
-                `Terima kasih telah berlangganan! Bantuan Admin: 087841962805`
+                `${voucherLines.join('\n')}\n` +
+                `-------------------------\n\n` +
+                `Terima kasih telah berlangganan!\n\nBantuan Admin: 087841962805`
             );
             let cleanWa = (tx.customer_wa || '').replace(/\D/g, '');
             if (cleanWa.startsWith('0')) cleanWa = '62' + cleanWa.slice(1);
@@ -2740,9 +2778,9 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) 
             applyBrandAssets();
         }
 
-        function copyDeliveredVoucher(index = 0) {
-            const code = (appState.deliveredVoucherCodes || [])[index];
-            if (code && code !== '-') copyTextToClipboard(code, 'Kode voucher berhasil disalin!');
+        function copyDeliveredVoucher() {
+            const first = (window.deliveredVoucherPairs || [])[0];
+            if (first?.code) copyTextToClipboard(first.code, 'Kode voucher berhasil disalin!');
         }
 
         // Menampilkan detail voucher dari hasil pencarian riwayat dengan tampilan struk yang sama.
@@ -2757,16 +2795,14 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) 
             const durationMatch = String(tx.package_name || '').match(/\(([^)]+)\)/);
             document.getElementById('lookup-detail-duration').textContent = `Durasi Aktif: ${durationMatch ? durationMatch[1] : '-'}`;
             document.getElementById('lookup-detail-amount').textContent = formatRupiah(tx.amount || 0);
-            const lookupVoucherIds = Array.isArray(tx.voucher_ids) ? tx.voucher_ids : [];
-            const lookupVoucherCodes = Array.isArray(tx.voucher_codes) && tx.voucher_codes.length ? tx.voucher_codes : [tx.voucher_code];
-            appState.lookupVoucherCodes = lookupVoucherCodes;
-            buildVoucherCards('lookup-detail-voucher-cards', lookupVoucherIds, lookupVoucherCodes, 'copyLookupVoucherCode');
+            const lookupPairs = buildVoucherPairs(tx);
+            renderVoucherCards('lookup-voucher-cards', lookupPairs, 'lookup');
             document.getElementById('lookup-detail-tx-id').textContent = tx.id || '-';
             document.getElementById('lookup-detail-package-name').textContent = tx.package_name || '-';
             document.getElementById('lookup-detail-customer').textContent = tx.customer_name || '-';
 
             const waText = encodeURIComponent(
-                `*STRUK VOUCHER WIFI*\n` +
+                `*STRUK VOUCHER WIFI KADRIDA CELL*\n` +
                 `${appState.settings.store_slogan || ''}${appState.settings.store_slogan ? '\n\n' : ''}` +
                 `ID Transaksi: ${tx.id}\n` +
                 `Waktu: ${formatDateTime(tx.created_at)} WITA\n` +
@@ -2775,7 +2811,8 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) 
                 `Harga: ${formatRupiah(tx.amount || 0)}\n` +
                 `Metode: ${tx.payment_method || '-'}\n` +
                 `-------------------------\n` +
-                `${formatVoucherReceiptLines(lookupVoucherIds, lookupVoucherCodes)}\n` +
+                `${lookupPairs.map((pair, index) => `${index + 1}. ID: *${pair.id}*  KODE VOUCHER: *${pair.code}*`).join('\n')}\n` +
+                `-------------------------\n` +
                 `Terima kasih telah berlangganan! Bantuan Admin: 087841962805`
             );
             let cleanWa = String(tx.customer_wa || '').replace(/\D/g, '');
@@ -2794,9 +2831,9 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) 
             document.getElementById('modal-lookup').classList.remove('hidden');
         }
 
-        function copyLookupVoucherCode(index = 0) {
-            const code = (appState.lookupVoucherCodes || [])[index];
-            if (code && code !== '-') copyTextToClipboard(code, 'Kode voucher berhasil disalin!');
+        function copyLookupVoucherCode() {
+            const first = (window.lookupVoucherPairs || [])[0];
+            if (first?.code) copyTextToClipboard(first.code, 'Kode voucher berhasil disalin!');
         }
 
         // ==================== 6. CEK RIWAYAT VOUCHER PELANGGAN ====================
