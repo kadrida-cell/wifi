@@ -2766,7 +2766,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) 
                 `Harga: *${formatRupiah(tx.amount)}*\n` +
                 `Metode: ${tx.payment_method}\n` +
                 `-------------------------\n` +
-                `${voucherLines.join('\n')}\n` +
+                `${voucherLines.join('\n')}` +
                 `-------------------------\n\n` +
                 `Terima kasih telah berlangganan!\n` +
                 `Bantuan Admin: 087841962805`
