@@ -2764,7 +2764,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) 
                 `Nama: *${tx.customer_name}*\n` +
                 `Paket: ${tx.package_name}\n` +
                 `Harga: *${formatRupiah(tx.amount)}*\n` +
-                `Metode: ${tx.payment_method}\n` +
+                `Metode: ${tx.payment_method}\n\n` +
                 `-------------------------\n` +
                 `${voucherLines.join('\n')}` +
                 `-------------------------\n\n` +
