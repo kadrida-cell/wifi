@@ -2768,7 +2768,8 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) 
                 `-------------------------\n` +
                 `${voucherLines.join('\n')}\n` +
                 `-------------------------\n\n` +
-                `Terima kasih telah berlangganan!\nBantuan Admin: 087841962805`
+                `Terima kasih telah berlangganan!\n` +
+                `Bantuan Admin: 087841962805`
             );
             let cleanWa = (tx.customer_wa || '').replace(/\D/g, '');
             if (cleanWa.startsWith('0')) cleanWa = '62' + cleanWa.slice(1);
