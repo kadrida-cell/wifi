@@ -2610,8 +2610,8 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) 
                 document.getElementById('pending-method').textContent = paymentMethod;
 
                 const adminWaText = encodeURIComponent(
-                    `Halo Admin KADRIDA CELL, ada pesanan voucher WiFi baru masuk:\n\n` +
-                    `ID Pesanan: *${txId}*\n` +
+                    `Halo Admin, ada pesanan voucher WiFi baru masuk:\n\n` +
+                    `ID Transaksi: *${txId}*\n` +
                     `Nama: ${customerName}\n` +
                     `No WA: ${customerWa}\n` +
                     `Paket: ${newTx.package_name}\n` +
