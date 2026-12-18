@@ -4282,7 +4282,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) 
                 const { error } = await appState.supabaseClient.from('packages').upsert(payload);
                 if (error) throw error;
                 await syncPackagesFromSupabase();
-                showToast('8 Paket KADRIDA CELL berhasil disinkronkan ke Supabase!', 'success');
+                showToast('8 Paket berhasil disinkronkan ke Supabase!', 'success');
             } catch (err) {
                 showToast('Gagal sinkron paket: ' + err.message, 'error');
             }
