@@ -8,6 +8,7 @@
     <meta name="theme-color" content="#071b49">
     <meta name="mobile-web-app-capable" content="yes">
     <title>KADRIDA CELL | Voucher WiFi</title>
+    <!-- Revisi antarmuka v3.0 berbasis index v2.9.9 -->
     <link id="app-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M8 14a12 12 0 0 1 16 0M11.5 17.5a7 7 0 0 1 9 0M16 21h.01' stroke='white' stroke-width='2.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -84,6 +85,21 @@
         html[data-has-custom-logo="true"] #header-default-icon {
             display: none !important;
         }
+    
+        /* KADRIDA CELL v3.0 responsive layout */
+        #packages-grid > div { min-width: 0; }
+        #packages-grid button { white-space: normal; line-height: 1.2; text-align: center; }
+        #packages-grid input { min-width: 0; }
+        #view-store, #view-admin { min-width: 0; width: 100%; }
+        #admin-transactions-body td { vertical-align: middle; }
+        @media (max-width: 640px) {
+            #packages-grid > div { padding: 1rem; }
+            #packages-grid h4 { overflow-wrap: anywhere; }
+            #packages-grid .text-2xl { font-size: 1.25rem; }
+            #cart-items > div { min-width: 0; }
+            #admin-transactions-body td { padding-left: .55rem; padding-right: .55rem; }
+        }
+
     </style>
     <script>
         // Terapkan logo & favicon tersimpan secepat mungkin sebelum render pertama agar tidak bentrok dengan ikon bawaan
@@ -114,7 +130,7 @@
 
     <!-- Header / Navbar -->
     <header class="glass-header sticky top-0 z-40 border-b border-slate-200/80 shadow-sm w-full overflow-hidden">
-        <div class="max-w-5xl mx-auto px-3 sm:px-4 py-3 flex items-center justify-between gap-2 w-full">
+        <div class="max-w-screen-2xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2 w-full">
             <!-- Brand Logo & Slogan -->
             <div onclick="switchMainView('store')" class="flex items-center gap-2 sm:gap-3 cursor-pointer group min-w-0 flex-1">
                 <div id="header-logo-wrapper" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-md shadow-blue-600/20 group-hover:scale-105 transition-transform overflow-hidden shrink-0">
@@ -150,7 +166,7 @@
     </header>
 
     <!-- MAIN CONTENT AREA -->
-    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
+    <main class="flex-1 w-full max-w-screen-2xl mx-auto px-3 sm:px-6 lg:px-8 py-6">
 
         <!-- ==================== VIEW 1: STOREFRONT (PELANGGAN) ==================== -->
         <div id="view-store" class="space-y-6">
@@ -158,9 +174,9 @@
             <!-- Hero Banner -->
             <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-800 text-white p-6 sm:p-8 shadow-lg shadow-blue-900/10">
                 <div class="relative z-10 max-w-2xl space-y-3">
-                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-xs font-semibold text-blue-100">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                        Pengiriman Kode Otomatis 24 Jam
+                    <div id="hero-db-status" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/15 backdrop-blur-sm text-xs font-semibold text-white" role="status" aria-live="polite">
+                        <span id="hero-db-status-icon" class="relative flex h-2.5 w-2.5"><span class="absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75 animate-ping"></span><span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span></span>
+                        <span id="hero-db-status-text">Menghubungkan ke server...</span>
                     </div>
                     <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
                         Internet Cepat & Stabil Tanpa Ribet
@@ -182,7 +198,9 @@
             </section>
 
             <!-- Panduan Singkat & Kontak -->
-            <section class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+            <section class="space-y-3 pt-2">
+                <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">Cara Pemesanan Voucher WiFi</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
                 <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-start gap-3">
                     <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 font-bold">1</div>
                     <div>
@@ -210,6 +228,7 @@
                         <h4 class="font-bold text-sm text-slate-900">Kode Voucher Siap Digunakan</h4>
                         <p class="text-xs text-slate-500 mt-1">Jika pesanan sudah disetujui admin, buka Cek Riwayat / Voucher Saya untuk melihat kode voucher, lalu gunakan kode tersebut untuk login WiFi.</p>
                     </div>
+                </div>
                 </div>
             </section>
 
@@ -326,15 +345,15 @@
                         </div>
                         <div class="flex flex-col sm:items-end gap-2">
                             <div class="flex flex-wrap items-center gap-2">
-                                <input type="text" id="tx-search-input" onkeyup="renderAdminDashboard()" placeholder="Cari nama / WA / ID..."
+                                <input type="text" id="tx-search-input" onkeyup="appState.txPage=1; renderAdminDashboard()" placeholder="Cari nama / WA / ID..."
                                        class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
-                                <select id="tx-filter-status" onchange="renderAdminDashboard()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs bg-white">
+                                <select id="tx-filter-status" onchange="appState.txPage=1; renderAdminDashboard()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs bg-white">
                                     <option value="all">Semua Status</option>
                                     <option value="menunggu_persetujuan">Menunggu Persetujuan</option>
                                     <option value="berhasil">Disetujui</option>
                                     <option value="ditolak">Ditolak</option>
                                 </select>
-                                <select id="tx-filter-package" onchange="renderAdminDashboard()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs bg-white">
+                                <select id="tx-filter-package" onchange="appState.txPage=1; renderAdminDashboard()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs bg-white">
                                     <option value="all">Semua Paket</option>
                                 </select>
                                 <button onclick="exportTransactionsExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0">
@@ -349,7 +368,13 @@
                             </div>
                         </div>
                     </div>
-                    <div class="overflow-x-auto">
+                    <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-slate-100 bg-slate-50/60">
+                        <label class="text-xs text-slate-600 flex items-center gap-2">Tampilkan
+                            <select id="tx-page-size" onchange="changeTransactionPageSize(this.value)" class="px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs"><option value="10" selected>10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option></select> baris
+                        </label>
+                        <div class="flex items-center gap-2 text-xs"><span id="tx-page-info" class="text-slate-500">Halaman 1</span><button type="button" onclick="changeTransactionPage(-1)" class="w-8 h-8 rounded-lg border border-slate-200 bg-white" aria-label="Halaman sebelumnya">‹</button><span id="tx-page-current" class="font-bold min-w-5 text-center">1</span><button type="button" onclick="changeTransactionPage(1)" class="w-8 h-8 rounded-lg border border-slate-200 bg-white" aria-label="Halaman berikutnya">›</button></div>
+                    </div>
+                    <div class="overflow-x-auto max-h-[620px] overflow-y-auto">
                         <table class="w-full text-left border-collapse">
                             <thead>
                                 <tr class="bg-slate-50/80 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
@@ -931,7 +956,8 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.kadrida_notify_data_change();
 
 -- Hapus transaksi disetujui/ditolak. Voucher dari transaksi disetujui dikembalikan ke stok
 -- dengan ID baru paling akhir, sehingga tidak mengambil prioritas FIFO voucher lama.
-CREATE OR REPLACE FUNCTION public.kadrida_delete_transactions(p_tx_ids JSONB, p_session_id UUID, p_device_id TEXT)
+DROP FUNCTION IF EXISTS public.kadrida_delete_transactions(JSONB, UUID, TEXT);
+CREATE OR REPLACE FUNCTION public.kadrida_delete_transactions(p_tx_ids JSONB, p_session_id UUID, p_device_id TEXT, p_voucher_action TEXT DEFAULT 'recycle')
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY INVOKER
@@ -951,6 +977,7 @@ DECLARE
   v_deleted INTEGER := 0;
   v_row_count INTEGER;
 BEGIN
+  IF p_voucher_action NOT IN ('recycle', 'delete') THEN RAISE EXCEPTION 'Pilihan tindakan voucher tidak valid.'; END IF;
   v_session := public.kadrida_admin_heartbeat(p_session_id, p_device_id);
   IF COALESCE((v_session->>'ok')::BOOLEAN, false) IS NOT TRUE THEN
     RAISE EXCEPTION 'Sesi admin tidak valid atau telah berakhir.';
@@ -976,7 +1003,7 @@ BEGIN
     IF v_tx.status = 'menunggu_persetujuan' THEN
       RAISE EXCEPTION 'Transaksi % masih menunggu persetujuan dan tidak dapat dihapus melalui aksi ini.', v_tx.id;
     END IF;
-    IF v_tx.status = 'berhasil' THEN
+    IF v_tx.status = 'berhasil' AND p_voucher_action = 'recycle' THEN
       IF jsonb_typeof(COALESCE(v_tx.voucher_ids, '[]'::jsonb)) = 'array'
          AND jsonb_array_length(COALESCE(v_tx.voucher_ids, '[]'::jsonb)) > 0 THEN
         FOR v_old_id IN SELECT jsonb_array_elements_text(v_tx.voucher_ids)
@@ -999,6 +1026,12 @@ BEGIN
           IF v_row_count > 0 THEN v_next := v_next + 1; v_recycled := v_recycled + v_row_count; END IF;
         END LOOP;
       END IF;
+    ELSIF v_tx.status = 'berhasil' AND p_voucher_action = 'delete' THEN
+      IF jsonb_typeof(COALESCE(v_tx.voucher_ids, '[]'::jsonb)) = 'array' AND jsonb_array_length(COALESCE(v_tx.voucher_ids, '[]'::jsonb)) > 0 THEN
+        DELETE FROM public.vouchers WHERE voucher_id IN (SELECT jsonb_array_elements_text(v_tx.voucher_ids));
+      ELSE
+        DELETE FROM public.vouchers WHERE code IN (SELECT jsonb_array_elements_text(COALESCE(v_tx.voucher_codes, '[]'::jsonb)));
+      END IF;
     END IF;
   END LOOP;
 
@@ -1010,8 +1043,8 @@ BEGIN
   RETURN jsonb_build_object('ok', true, 'deleted', v_deleted, 'recycled_vouchers', v_recycled, 'next_voucher_number', v_next);
 END;
 $$;
-REVOKE ALL ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) TO anon, authenticated;
+REVOKE ALL ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, TEXT) TO anon, authenticated;
 
 -- RLS tidak diubah oleh migrasi ini. Pertahankan kebijakan keamanan yang sudah dikonfigurasi.</pre>
                         </div>
@@ -1032,9 +1065,31 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) 
         </div>
     </div>
 
+
+    <div id="modal-delete-transaction" class="fixed inset-0 z-[100] hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="delete-transaction-title">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+            <div class="p-5 border-b border-slate-100"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="alert-triangle" class="w-5 h-5"></i></div><div><h3 id="delete-transaction-title" class="font-extrabold text-slate-900">Tindakan untuk Voucher Terjual</h3><p id="delete-transaction-desc" class="text-xs text-slate-500 mt-1">Pilih tindakan sebelum menghapus transaksi.</p></div></div></div>
+            <div class="p-5 space-y-3">
+                <button type="button" onclick="confirmDeleteTransactionAction('recycle')" class="w-full text-left p-3 rounded-xl border border-emerald-200 hover:bg-emerald-50"><span class="block text-sm font-bold text-emerald-800">Kembalikan ke Stok Tersedia</span><span class="block text-xs text-slate-500 mt-1">Voucher tidak dihapus. Status menjadi tersedia dan ID voucher diperbarui ke nomor paling akhir.</span></button>
+                <button type="button" onclick="confirmDeleteTransactionAction('delete')" class="w-full text-left p-3 rounded-xl border border-rose-200 hover:bg-rose-50"><span class="block text-sm font-bold text-rose-800">Hapus Voucher Permanen</span><span class="block text-xs text-slate-500 mt-1">Voucher terkait dihapus dari database dan tidak dapat dipulihkan.</span></button>
+                <button type="button" onclick="closeDeleteTransactionModal()" class="w-full py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">Batal</button>
+            </div>
+        </div>
+    </div>
+
+
+    <div id="modal-delete-final-confirm" class="fixed inset-0 z-[110] hidden bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="delete-final-title">
+        <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-5">
+            <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3"><i data-lucide="shield-alert" class="w-5 h-5"></i></div>
+            <h3 id="delete-final-title" class="font-extrabold text-slate-900">Konfirmasi Tindakan</h3>
+            <p id="delete-final-message" class="text-sm text-slate-600 mt-2">Pastikan pilihan Anda sudah benar.</p>
+            <div class="grid grid-cols-2 gap-2 mt-5"><button type="button" onclick="cancelFinalDelete()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">Kembali</button><button type="button" onclick="executeFinalDelete()" class="py-2.5 rounded-xl bg-rose-600 text-white text-sm font-bold">Ya, Lanjutkan</button></div>
+        </div>
+    </div>
+
     <!-- Footer -->
     <footer class="bg-white border-t border-slate-200 mt-12 py-6">
-        <div class="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+        <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
             <div>
                 <p class="font-extrabold text-slate-900 text-sm">KADRIDA CELL</p>
                 <p class="text-xs text-slate-500"><span data-store-slogan></span> • Layanan Voucher WiFi</p>
@@ -1589,7 +1644,9 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) 
             lastPublicSettingsSyncAt: 0,
             lastStoreSyncAt: 0,
             storeVoucherCounts: null,
-            lookupTransactions: []
+            lookupTransactions: [],
+            txPage: 1,
+            txPageSize: 10
         };
 
         // ==================== QRIS STATIS KE DINAMIS (SESUAI NOMINAL) ====================
@@ -2227,18 +2284,25 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) 
 
         function updateDbStatusBadge(state) {
             const badge = document.getElementById('db-status-badge');
-            if (!badge) return;
-            badge.classList.add('hidden');
+            if (badge) badge.classList.add('hidden');
+            const wrap = document.getElementById('hero-db-status');
+            const label = document.getElementById('hero-db-status-text');
+            const icon = document.getElementById('hero-db-status-icon');
+            if (!wrap || !label || !icon) return;
             if (state === 'online') {
-                badge.textContent = 'online';
-                badge.className = 'text-[9px] sm:text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0 whitespace-nowrap';
+                label.textContent = 'Online';
+                icon.innerHTML = '<span class="absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75 animate-ping"></span><span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>';
+                wrap.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/20 backdrop-blur-sm text-xs font-semibold text-white';
             } else if (state === 'connecting') {
-                badge.textContent = 'menghubungkan...';
-                badge.className = 'text-[9px] sm:text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200 shrink-0 whitespace-nowrap';
+                label.textContent = 'Menghubungkan ke server...';
+                icon.innerHTML = '<i data-lucide="loader-circle" class="w-4 h-4 text-blue-100 animate-spin"></i>';
+                wrap.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/15 backdrop-blur-sm text-xs font-semibold text-white';
             } else {
-                badge.textContent = 'offline';
-                badge.className = 'text-[9px] sm:text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 shrink-0 whitespace-nowrap';
+                label.textContent = 'Offline — koneksi server terputus';
+                icon.innerHTML = '<i data-lucide="alert-triangle" class="w-4 h-4 text-amber-300"></i>';
+                wrap.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-500/25 backdrop-blur-sm text-xs font-semibold text-white';
             }
+            if (window.lucide) lucide.createIcons();
         }
 
         // ==================== 3. HELPERS & FORMATTER ====================
@@ -2401,7 +2465,8 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) 
             const host = document.getElementById('cart-items');
             const count = cart.reduce((n, x) => n + x.quantity, 0);
             const total = cart.reduce((n, x) => n + x.price * x.quantity, 0);
-            if (host) host.innerHTML = cart.length ? cart.map(x => `<div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-50"><div class="min-w-0"><strong class="block text-xs text-slate-800">${escapeHtml(x.name)}</strong><span class="text-[10px] text-slate-500">${x.quantity} × ${formatRupiah(x.price)}</span></div><div class="flex items-center gap-2"><strong class="text-xs">${formatRupiah(x.price*x.quantity)}</strong><button onclick="removePackageFromCart('${x.package_id}')" class="text-rose-600 text-xs font-bold" aria-label="Hapus">Hapus</button></div></div>`).join('') : '<p class="text-xs text-slate-400">Belum ada paket dipilih.</p>';
+            if (host) host.innerHTML = cart.length ? cart.map(x => `<div class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 p-2.5 rounded-xl bg-slate-50"><div class="min-w-0"><strong class="block text-xs sm:text-sm text-slate-800 break-words">${escapeHtml(x.name)}</strong><span class="text-[10px] sm:text-xs text-slate-500">${x.quantity} × ${formatRupiah(x.price)}</span></div><strong class="text-xs sm:text-sm text-right whitespace-nowrap">${formatRupiah(x.price*x.quantity)}</strong><button onclick="removePackageFromCart('${x.package_id}')" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-rose-600 hover:bg-rose-100" aria-label="Hapus paket ${escapeHtml(x.name)}" title="Hapus paket"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>`).join('') : '<p class="text-xs text-slate-400">Belum ada paket dipilih.</p>';
+            if (host && window.lucide) lucide.createIcons();
             const countEl = document.getElementById('cart-item-count'); if (countEl) countEl.textContent = `${count} voucher`;
             const totalEl = document.getElementById('cart-total'); if (totalEl) totalEl.textContent = formatRupiah(total);
             const checkout = document.getElementById('btn-checkout-cart'); if (checkout) checkout.disabled = !cart.length;
@@ -2429,6 +2494,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) 
             const cart = getOrderCart(); const existing = cart.find(x => x.package_id === packageId);
             if (qty + (existing?.quantity || 0) > stock) { showToast(`Jumlah melebihi stok tersedia (${stock}).`, 'error'); return; }
             if (existing) existing.quantity += qty; else cart.push({ package_id: pkg.id, name: pkg.name, duration: pkg.duration, price: Number(pkg.price), quantity: qty });
+            if (qtyInput) qtyInput.value = 1;
             renderOrderCart(); showToast(`${qty} ${pkg.name} ditambahkan ke keranjang.`, 'success');
         }
         function removePackageFromCart(packageId) { appState.orderCart = getOrderCart().filter(x => x.package_id !== packageId); renderOrderCart(); }
@@ -3401,11 +3467,21 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) 
                 return packageMatches && statusMatches && searchMatches;
             });
 
+            const pageSize = Math.max(1, Number(appState.txPageSize || 10));
+            const pageCount = Math.max(1, Math.ceil(filteredTx.length / pageSize));
+            appState.txPage = Math.min(Math.max(1, Number(appState.txPage || 1)), pageCount);
+            const pageRows = filteredTx.slice((appState.txPage - 1) * pageSize, appState.txPage * pageSize);
+            const pageInfo = document.getElementById('tx-page-info');
+            const pageCurrent = document.getElementById('tx-page-current');
+            if (pageInfo) pageInfo.textContent = filteredTx.length ? `${filteredTx.length} pesanan • ${pageCount} halaman` : '0 pesanan';
+            if (pageCurrent) pageCurrent.textContent = appState.txPage;
+            const sizeSelect = document.getElementById('tx-page-size');
+            if (sizeSelect) sizeSelect.value = String(pageSize);
             const txBody = document.getElementById('admin-transactions-body');
             if (filteredTx.length === 0) {
                 txBody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 text-xs">Belum ada riwayat transaksi.</td></tr>`;
             } else {
-                txBody.innerHTML = filteredTx.map(tx => {
+                txBody.innerHTML = pageRows.map(tx => {
                     const isPending = tx.status === 'menunggu_persetujuan';
                     const isRejected = tx.status === 'ditolak';
                     let actionCell = '';
@@ -3435,6 +3511,12 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) 
             lucide.createIcons();
         }
 
+        function changeTransactionPageSize(value) {
+            appState.txPageSize = Math.max(1, Number(value) || 10); appState.txPage = 1; renderAdminDashboard();
+        }
+        function changeTransactionPage(delta) {
+            appState.txPage = Math.max(1, Number(appState.txPage || 1) + Number(delta || 0)); renderAdminDashboard();
+        }
         function updateTransactionSelectionCount() {
             const selected = document.querySelectorAll('.tx-row-select:checked').length;
             const label = document.getElementById('tx-selected-count');
@@ -3444,23 +3526,64 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) 
             document.querySelectorAll('.tx-row-select:not(:disabled)').forEach(el => { el.checked = checked; });
             updateTransactionSelectionCount();
         }
+        let pendingDeleteTransactionIds = [];
+        function openDeleteTransactionModal(ids) {
+            pendingDeleteTransactionIds = (Array.isArray(ids) ? ids : [ids]).map(String);
+            const approvedCount = pendingDeleteTransactionIds.filter(id => appState.transactions.some(t => String(t.id) === id && t.status === 'berhasil')).length;
+            const desc = document.getElementById('delete-transaction-desc');
+            if (desc) desc.textContent = `${pendingDeleteTransactionIds.length} transaksi akan dihapus. ${approvedCount} transaksi memiliki voucher terjual. Tentukan nasib voucher tersebut.`;
+            document.getElementById('modal-delete-transaction').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+        function closeDeleteTransactionModal() {
+            document.getElementById('modal-delete-transaction').classList.add('hidden');
+            pendingDeleteTransactionIds = [];
+        }
+        let pendingVoucherDeleteAction = null;
+        function confirmDeleteTransactionAction(action) {
+            if (!pendingDeleteTransactionIds.length) return;
+            pendingVoucherDeleteAction = action;
+            const count = pendingDeleteTransactionIds.filter(id => appState.transactions.some(t => String(t.id) === id && t.status === 'berhasil')).length;
+            document.getElementById('delete-final-message').textContent = action === 'recycle'
+                ? `${count} transaksi disetujui akan dihapus. Voucher terkait dikembalikan ke stok tersedia dengan ID baru.`
+                : `PERINGATAN: ${count} transaksi disetujui akan dihapus dan voucher terkait dihapus permanen dari database. Tindakan ini tidak dapat dipulihkan.`;
+            document.getElementById('modal-delete-final-confirm').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+        function cancelFinalDelete() {
+            document.getElementById('modal-delete-final-confirm').classList.add('hidden');
+            pendingVoucherDeleteAction = null;
+            showToast('Tindakan dibatalkan. Tidak ada data yang diubah.', 'info');
+        }
+        async function executeFinalDelete() {
+            const action = pendingVoucherDeleteAction;
+            const ids = [...pendingDeleteTransactionIds];
+            if (!action || !ids.length) return;
+            document.getElementById('modal-delete-final-confirm').classList.add('hidden');
+            closeDeleteTransactionModal();
+            pendingVoucherDeleteAction = null;
+            const approvedCount = ids.filter(id => appState.transactions.some(t => String(t.id) === id && t.status === 'berhasil')).length;
+            try {
+                const result = await adminRpc('kadrida_delete_transactions', {
+                    p_tx_ids: ids,
+                    p_session_id: appState.adminSession.session_id,
+                    p_device_id: getDeviceId(),
+                    p_voucher_action: action
+                });
+                if (!result || result.ok !== true) throw new Error(result?.message || 'Gagal menghapus transaksi.');
+                await Promise.all([syncAdminTransactionsFromSupabase(), syncAdminVouchersFromSupabase()]);
+                renderAdminDashboard(); renderAdminVoucherList(); renderStorePackages();
+                showToast(action === 'recycle'
+                    ? `${result.deleted || ids.length} transaksi dihapus. ${result.recycled_vouchers || 0} voucher dikembalikan ke stok dengan ID baru.`
+                    : `${result.deleted || ids.length} transaksi dan ${approvedCount ? 'voucher terkait' : 'data transaksi'} berhasil dihapus permanen.`, 'success');
+            } catch (err) { showToast('Gagal menghapus data: ' + err.message, 'error'); }
+        }
         async function deleteSelectedTransactions() {
             if (!ensureAdminAuthenticated()) return;
             refreshAdminSessionExpiry();
             const ids = [...document.querySelectorAll('.tx-row-select:checked:not(:disabled)')].map(el => el.value);
             if (!ids.length) { showToast('Pilih transaksi disetujui atau ditolak terlebih dahulu.', 'info'); return; }
-            if (!confirm(`Hapus ${ids.length} transaksi terpilih? Voucher dari transaksi yang disetujui akan dikembalikan ke stok dengan ID voucher baru.`)) return;
-            try {
-                const result = await adminRpc('kadrida_delete_transactions', {
-                    p_tx_ids: ids,
-                    p_session_id: appState.adminSession.session_id,
-                    p_device_id: getDeviceId()
-                });
-                if (!result || result.ok !== true) throw new Error(result?.message || 'Gagal menghapus transaksi.');
-                await Promise.all([syncAdminTransactionsFromSupabase(), syncAdminVouchersFromSupabase()]);
-                renderAdminDashboard(); renderAdminVoucherList(); renderStorePackages();
-                showToast(`${result.deleted || ids.length} transaksi dihapus; ${result.recycled_vouchers || 0} voucher kembali ke stok dengan ID baru.`, 'success');
-            } catch (err) { showToast('Gagal menghapus transaksi: ' + err.message, 'error'); }
+            openDeleteTransactionModal(ids);
         }
 
         async function editApprovedTransaction(txId) {
@@ -3493,23 +3616,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT) 
             refreshAdminSessionExpiry();
             const tx = appState.transactions.find(t => String(t.id) === String(txId));
             if (!tx || tx.status === 'menunggu_persetujuan') return;
-            const approved = tx.status === 'berhasil';
-            if (!confirm(approved
-                ? `Hapus transaksi ${txId}? Voucher yang terkait akan dikembalikan menjadi tersedia dan memperoleh ID voucher baru paling akhir.`
-                : `Hapus transaksi ditolak ${txId}?`)) return;
-            try {
-                const result = await adminRpc('kadrida_delete_transactions', {
-                    p_tx_ids: [String(txId)],
-                    p_session_id: appState.adminSession.session_id,
-                    p_device_id: getDeviceId()
-                });
-                if (!result || result.ok !== true) throw new Error(result?.message || 'Gagal menghapus transaksi.');
-                await Promise.all([syncAdminTransactionsFromSupabase(), syncAdminVouchersFromSupabase()]);
-                renderAdminDashboard(); renderAdminVoucherList(); renderStorePackages();
-                showToast(approved
-                    ? `Transaksi dihapus. ${result.recycled_vouchers || 0} voucher kembali tersedia dengan ID baru.`
-                    : `Transaksi ${txId} berhasil dihapus.`, 'success');
-            } catch (err) { showToast('Gagal menghapus transaksi: ' + err.message, 'error'); }
+            openDeleteTransactionModal([String(txId)]);
         }
 
         function exportTransactionsExcel() {
