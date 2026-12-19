@@ -21,6 +21,11 @@
     <!-- jsQR & QRCode Generator untuk Konversi QRIS Statis ke Nominal Otomatis -->
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
     <!-- SheetJS (XLSX) untuk Export Tabel Excel -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script>
@@ -46,6 +51,8 @@
         }
     </script>
     <style>
+        .marquee-track { display:inline-block; min-width:100%; animation: kadrida-marquee 24s linear infinite; padding-left:100%; }
+        @keyframes kadrida-marquee { from { transform:translateX(0); } to { transform:translateX(-100%); } }
         /* Custom Scrollbar & Subtle Animations */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #f1f5f9; }
@@ -126,6 +133,23 @@
 <body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col overflow-x-hidden">
 
     <!-- Toast Notification Container (Layer Paling Depan) -->
+    <!-- Modal edit kode voucher -->
+    <div id="modal-voucher-edit" class="fixed inset-0 z-[90] hidden bg-slate-950/60 backdrop-blur-sm items-center justify-center p-3 sm:p-4">
+      <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between"><div><h3 class="font-extrabold text-slate-900">Ubah Kode Voucher</h3><p class="text-xs text-slate-500">Pastikan ID voucher sesuai sebelum menyimpan.</p></div><button onclick="closeVoucherEditModal()" class="p-2 rounded-lg hover:bg-slate-100" aria-label="Tutup">✕</button></div>
+        <div id="voucher-edit-fields" class="p-5 space-y-3 max-h-[60vh] overflow-y-auto"></div>
+        <div class="p-4 border-t border-slate-100 flex gap-2"><button onclick="closeVoucherEditModal()" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-bold">Batal</button><button onclick="saveVoucherEditModal()" class="flex-1 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold">Simpan Perubahan</button></div>
+      </div>
+    </div>
+    <!-- Modal impor voucher -->
+    <div id="modal-voucher-import" class="fixed inset-0 z-[90] hidden bg-slate-950/60 backdrop-blur-sm items-center justify-center p-3 sm:p-4">
+      <div class="w-full max-w-xl bg-white rounded-2xl shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between"><div><h3 class="font-extrabold text-slate-900">Impor Berkas Voucher</h3><p class="text-xs text-slate-500">PDF/foto dibaca otomatis; Excel dan dokumen dapat diunduh.</p></div><button onclick="closeVoucherImportModal()" class="p-2 rounded-lg hover:bg-slate-100">✕</button></div>
+        <div class="p-5 space-y-3"><div id="voucher-import-drop" class="border-2 border-dashed border-blue-300 rounded-xl p-6 text-center bg-blue-50"><i data-lucide="cloud-upload" class="w-8 h-8 mx-auto text-blue-600"></i><p class="font-bold text-sm text-slate-800 mt-2">Tarik dan letakkan berkas di sini</p><p class="text-xs text-slate-500">atau pilih dari perangkat</p><input id="voucher-import-file" type="file" accept=".pdf,.xlsx,.xls,.csv,.doc,.docx,.txt,image/*" class="block w-full mt-3 text-xs" onchange="handleVoucherImportFiles(this.files)"></div><div id="voucher-import-progress" class="text-xs text-slate-500" aria-live="polite"></div><div id="voucher-import-downloads" class="space-y-2"></div></div>
+        <div class="p-4 border-t border-slate-100 flex justify-end"><button onclick="closeVoucherImportModal()" class="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold">Tutup</button></div>
+      </div>
+    </div>
+
     <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-[9999] flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- Header / Navbar -->
@@ -164,6 +188,7 @@
             </div>
         </div>
     </header>
+    <div id="store-marquee-wrap" class="hidden w-full bg-slate-900 text-white border-b border-slate-700 overflow-hidden" aria-label="Informasi toko berjalan"><div class="marquee-track py-2 whitespace-nowrap text-xs sm:text-sm font-semibold"><span id="store-marquee-text"></span></div></div>
 
     <!-- MAIN CONTENT AREA -->
     <main class="flex-1 w-full max-w-screen-2xl mx-auto px-3 sm:px-6 lg:px-8 py-6">
@@ -356,9 +381,10 @@
                                 <select id="tx-filter-package" onchange="appState.txPage=1; renderAdminDashboard()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs bg-white">
                                     <option value="all">Semua Paket</option>
                                 </select>
-                                <button onclick="exportTransactionsExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0">
-                                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Excel
-                                </button>
+                                <label class="text-[10px] text-slate-500">Dari <input type="date" id="tx-report-start" class="px-2 py-1.5 rounded-lg border border-slate-200 text-xs"></label>
+                                <label class="text-[10px] text-slate-500">Sampai <input type="date" id="tx-report-end" class="px-2 py-1.5 rounded-lg border border-slate-200 text-xs"></label>
+                                <button onclick="exportTransactionsExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"><i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Excel</button>
+                                <button onclick="exportTransactionsPDF()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> PDF</button>
                             </div>
                             <div class="flex items-center gap-2">
                                 <span id="tx-selected-count" class="text-[11px] text-slate-500">0 dipilih</span>
@@ -437,7 +463,7 @@
                             </div>
                             <div>
                                 <h3 class="font-bold text-slate-900 text-base">Input Kode Voucher Massal</h3>
-                                <p class="text-xs text-slate-500">Salin kode dari kertas voucher reseller Anda</p>
+                                <p class="text-xs text-slate-500">Tambahkan stok voucher melalui teks atau berkas.</p>
                             </div>
                         </div>
 
@@ -449,6 +475,7 @@
                                 </select>
                             </div>
 
+                            <button type="button" onclick="openVoucherImportModal()" class="w-full py-2.5 rounded-xl border-2 border-dashed border-blue-300 bg-blue-50 text-blue-700 text-xs font-bold hover:bg-blue-100"><i data-lucide="upload-cloud" class="w-4 h-4 inline mr-1"></i> Upload PDF, Excel, Foto, atau Dokumen</button>
                             <div>
                                 <div class="flex items-center justify-between mb-1">
                                     <label class="block text-xs font-bold text-slate-700">2. Masukkan Daftar Kode (1 Baris = 1 Kode)</label>
@@ -609,6 +636,14 @@ BRI: 1234-01-000123-50-1 a.n. KADRIDA CELL"
                                           class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
                             </div>
 
+                            <div class="p-3 rounded-xl border border-indigo-200 bg-indigo-50 space-y-2">
+                                <h4 class="text-xs font-extrabold text-indigo-900">Teks Berjalan di Bawah Header</h4>
+                                <label class="block text-xs font-semibold text-slate-700">Isi informasi / pengumuman</label>
+                                <textarea id="setting-marquee-text" rows="2" maxlength="500" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="Contoh: Promo voucher WiFi hari ini..."></textarea>
+                                <label class="block text-xs font-semibold text-slate-700">Kecepatan teks berjalan</label>
+                                <input id="setting-marquee-speed" type="range" min="20" max="160" step="5" value="60" class="w-full">
+                                <p class="text-[10px] text-slate-500">Angka lebih kecil = lebih lambat. Angka lebih besar = lebih cepat.</p>
+                            </div>
                             <button onclick="saveStoreSettings()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow transition">
                                 Simpan Pengaturan Toko
                             </button>
@@ -694,6 +729,15 @@ BRI: 1234-01-000123-50-1 a.n. KADRIDA CELL"
                                     Sinkron 8 Paket
                                 </button>
                             </div>
+                        </div>
+
+                        <div class="p-3 rounded-xl border border-emerald-200 bg-emerald-50 space-y-2">
+                            <h4 class="text-xs font-extrabold text-emerald-900">Identitas Aplikasi</h4>
+                            <label class="block text-xs font-semibold text-slate-700">Versi aplikasi</label>
+                            <input id="setting-app-version" maxlength="30" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="V3.0.1">
+                            <label class="block text-xs font-semibold text-slate-700">Hak cipta</label>
+                            <input id="setting-copyright" maxlength="160" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="© KADRIDA CELL. Hak cipta dilindungi.">
+                            <button type="button" onclick="saveAppIdentitySettings()" class="w-full py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">Simpan Versi & Hak Cipta</button>
                         </div>
 
                         <!-- SQL Setup Helper -->
@@ -1620,7 +1664,8 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
                 favicon_logo: "",
                 voucher_id_prefix: "VCH-",
                 voucher_id_padding: 6,
-                transaction_id_prefix: "KDR-"
+                transaction_id_prefix: "KDR-",
+                marquee_text: "", marquee_speed: 60, app_version: "V3.0.1", copyright_text: "© KADRIDA CELL. Hak cipta dilindungi."
             },
             supabaseUrl: localStorage.getItem('kadrida_sb_url') || DEFAULT_SUPABASE_URL,
             supabaseKey: localStorage.getItem('kadrida_sb_key') || DEFAULT_SUPABASE_KEY,
@@ -2119,7 +2164,8 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
                     favicon_logo: data.favicon_logo || '',
                     voucher_id_prefix: data.voucher_id_prefix ?? appState.settings.voucher_id_prefix,
                     voucher_id_padding: data.voucher_id_padding ?? appState.settings.voucher_id_padding,
-                    transaction_id_prefix: data.transaction_id_prefix ?? appState.settings.transaction_id_prefix
+                    transaction_id_prefix: data.transaction_id_prefix ?? appState.settings.transaction_id_prefix,
+                    marquee_text: data.marquee_text ?? appState.settings.marquee_text, marquee_speed: data.marquee_speed ?? appState.settings.marquee_speed, app_version: data.app_version ?? appState.settings.app_version, copyright_text: data.copyright_text ?? appState.settings.copyright_text
                 };
                 saveToLocalStorage();
                 applyBrandAssets();
@@ -2134,7 +2180,8 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             if (!error && data) {
                 appState.settings.store_slogan = data.store_slogan || '';
                 appState.settings.session_minutes = data.session_minutes || 10;
-                applyStoreSlogan();
+                appState.settings.marquee_text = data.marquee_text ?? appState.settings.marquee_text; appState.settings.marquee_speed = data.marquee_speed ?? appState.settings.marquee_speed; appState.settings.app_version = data.app_version ?? appState.settings.app_version; appState.settings.copyright_text = data.copyright_text ?? appState.settings.copyright_text;
+                applyStoreSlogan(); applyStoreMarquee(); applyAppIdentity();
             }
             appState.lastPublicSettingsSyncAt = now;
         }
@@ -2292,17 +2339,18 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             if (state === 'online') {
                 label.textContent = 'Online';
                 icon.innerHTML = '<span class="absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75 animate-ping"></span><span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>';
-                wrap.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/20 backdrop-blur-sm text-xs font-semibold text-white';
+                wrap.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-extrabold';
             } else if (state === 'connecting') {
                 label.textContent = 'Menghubungkan ke server...';
                 icon.innerHTML = '<i data-lucide="loader-circle" class="w-4 h-4 text-blue-100 animate-spin"></i>';
-                wrap.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/15 backdrop-blur-sm text-xs font-semibold text-white';
+                wrap.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-100 text-amber-800 border border-amber-300 text-xs font-extrabold';
             } else {
                 label.textContent = 'Offline — koneksi server terputus';
                 icon.innerHTML = '<i data-lucide="alert-triangle" class="w-4 h-4 text-amber-300"></i>';
-                wrap.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-500/25 backdrop-blur-sm text-xs font-semibold text-white';
+                wrap.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-rose-100 text-rose-800 border border-rose-300 text-xs font-extrabold';
             }
             if (window.lucide) lucide.createIcons();
+            applyAppIdentity();
         }
 
         // ==================== 3. HELPERS & FORMATTER ====================
@@ -3586,29 +3634,32 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             openDeleteTransactionModal(ids);
         }
 
+        let voucherEditTargets = [];
+        function openVoucherEditModal(targets) {
+            voucherEditTargets = (Array.isArray(targets) ? targets : [targets]).filter(Boolean);
+            const fields = document.getElementById('voucher-edit-fields');
+            fields.innerHTML = voucherEditTargets.map((v, i) => `<div class="rounded-xl border border-slate-200 p-3 space-y-2"><div class="text-xs font-bold text-indigo-700">Voucher ${i+1}</div><label class="block text-[11px] font-semibold text-slate-600">ID Voucher</label><input readonly class="w-full px-3 py-2 rounded-lg bg-slate-100 border border-slate-200 text-xs font-mono" value="${escapeHtml(v.voucher_id || '-')}"><label class="block text-[11px] font-semibold text-slate-600">Kode Saat Ini</label><input readonly class="w-full px-3 py-2 rounded-lg bg-slate-100 border border-slate-200 text-xs font-mono" value="${escapeHtml(v.code || '')}"><label class="block text-[11px] font-semibold text-slate-600">Kode Voucher Baru</label><input data-new-voucher-code="${i}" class="w-full px-3 py-2 rounded-lg border border-blue-300 text-xs font-mono focus:ring-2 focus:ring-blue-500" value="${escapeHtml(v.code || '')}" placeholder="Masukkan kode baru"></div>`).join('');
+            const modal = document.getElementById('modal-voucher-edit'); modal.classList.remove('hidden'); modal.classList.add('flex');
+        }
+        function closeVoucherEditModal() { const m=document.getElementById('modal-voucher-edit');m.classList.add('hidden');m.classList.remove('flex');voucherEditTargets=[]; }
+        async function saveVoucherEditModal() {
+            if (!ensureAdminAuthenticated()) return;
+            const next = voucherEditTargets.map((v,i)=>({voucher:v,code:document.querySelector(`[data-new-voucher-code="${i}"]`)?.value.trim()||''}));
+            if (next.some(x=>!x.code)) { showToast('Kode voucher baru tidak boleh kosong.','error'); return; }
+            if (new Set(next.map(x=>x.code.toUpperCase())).size !== next.length) { showToast('Kode voucher baru tidak boleh duplikat dalam daftar ini.','error'); return; }
+            try {
+                for (const item of next) { const {error}=await appState.supabaseClient.from('vouchers').update({code:item.code}).eq('id',item.voucher.id); if(error) throw error; }
+                const txIds = [...new Set(next.map(x=>x.voucher.__txId).filter(Boolean))];
+                for (const txId of txIds) { const tx=appState.transactions.find(t=>String(t.id)===String(txId)); if(!tx) continue; const newCodes=(tx.voucher_codes||[]).map(code=>{const found=next.find(x=>x.voucher.__txId===txId && x.voucher.code===code);return found?found.code:code;}); const {error}=await appState.supabaseClient.from('transactions').update({voucher_codes:newCodes,voucher_code:newCodes[0]||'-'}).eq('id',txId); if(error) throw error; }
+                await Promise.all([syncAdminVouchersFromSupabase(),syncAdminTransactionsFromSupabase()]); renderAdminVoucherList();renderAdminDashboard();renderStorePackages();closeVoucherEditModal();showToast('Kode voucher berhasil diperbarui. ID voucher tetap.','success');
+            } catch(err) { showToast('Gagal mengubah kode voucher: '+err.message,'error'); }
+        }
         async function editApprovedTransaction(txId) {
             if (!ensureAdminAuthenticated()) return;
-            const tx = appState.transactions.find(item => String(item.id) === String(txId));
-            if (!tx || tx.status !== 'berhasil') return;
-            const oldCodes = Array.isArray(tx.voucher_codes) ? tx.voucher_codes : (tx.voucher_code && tx.voucher_code !== '-' ? [tx.voucher_code] : []);
-            if (!oldCodes.length) { showToast('Voucher transaksi ini tidak memiliki kode yang dapat diedit.', 'info'); return; }
-            const nextCodesRaw = prompt('Ubah kode voucher WiFi (pisahkan dengan koma, urut sesuai ID voucher):', oldCodes.join(', '));
-            if (nextCodesRaw === null) return;
-            const nextCodes = nextCodesRaw.split(',').map(v => v.trim());
-            if (nextCodes.length !== oldCodes.length || nextCodes.some(v => !v)) {
-                showToast(`Masukkan tepat ${oldCodes.length} kode voucher. ID voucher tidak diubah.`, 'error'); return;
-            }
-            try {
-                for (let i = 0; i < oldCodes.length; i++) {
-                    const { error } = await appState.supabaseClient.from('vouchers').update({ code: nextCodes[i] }).eq('code', oldCodes[i]);
-                    if (error) throw error;
-                }
-                const { error: txError } = await appState.supabaseClient.from('transactions').update({ voucher_codes: nextCodes, voucher_code: nextCodes[0] }).eq('id', txId);
-                if (txError) throw txError;
-                await Promise.all([syncAdminVouchersFromSupabase(), syncAdminTransactionsFromSupabase()]);
-                renderAdminDashboard(); renderAdminVoucherList();
-                showToast('Kode voucher berhasil diperbarui. ID voucher tetap.', 'success');
-            } catch (err) { showToast('Gagal mengedit kode voucher: ' + err.message, 'error'); }
+            const tx=appState.transactions.find(item=>String(item.id)===String(txId)); if(!tx||tx.status!=='berhasil') return;
+            const codes=Array.isArray(tx.voucher_codes)?tx.voucher_codes:(tx.voucher_code&&tx.voucher_code!=='-'?[tx.voucher_code]:[]);
+            const targets=codes.map(code=>{const v=appState.vouchers.find(item=>item.code===code);return v?{...v,__txId:String(txId)}:null;}).filter(Boolean);
+            if(!targets.length){showToast('Data ID voucher tidak ditemukan untuk transaksi ini.','error');return;} openVoucherEditModal(targets);
         }
 
         async function deleteTransaction(txId) {
@@ -3619,11 +3670,16 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             openDeleteTransactionModal([String(txId)]);
         }
 
+        function getReportTransactions(){const start=document.getElementById('tx-report-start')?.value||'',end=document.getElementById('tx-report-end')?.value||'';if(start&&end&&start>end){showToast('Tanggal awal tidak boleh melebihi tanggal akhir.','error');return null;}return appState.transactions.filter(t=>{const d=new Date(t.created_at);if(Number.isNaN(d.getTime()))return false;const day=new Date(d.getTime()+8*3600000).toISOString().slice(0,10);return(!start||day>=start)&&(!end||day<=end);});}
+        function exportTransactionsPDF(){if(!ensureAdminAuthenticated())return;refreshAdminSessionExpiry();const rows=getReportTransactions();if(!rows)return;if(!rows.length){showToast('Tidak ada transaksi pada rentang tanggal tersebut.','info');return;}if(!window.jspdf?.jsPDF){showToast('Komponen PDF belum termuat. Periksa koneksi internet.','error');return;}const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});const start=document.getElementById('tx-report-start')?.value||'Semua',end=document.getElementById('tx-report-end')?.value||'Semua';doc.setFontSize(15);doc.text('LAPORAN TRANSAKSI KADRIDA CELL',14,15);doc.setFontSize(9);doc.text(`Periode: ${start} s.d. ${end}`,14,22);doc.autoTable({startY:27,head:[['No','ID Transaksi','Waktu','Pelanggan','WhatsApp','Paket','ID Voucher','Kode Voucher','Pembayaran','Nominal','Status']],body:rows.map((t,i)=>[i+1,t.id||'-',formatDateTime(t.created_at),t.customer_name||'-',t.customer_wa||'-',t.package_name||'-',(t.voucher_ids||[]).join(', ')||'-',(t.voucher_codes||[]).join(', ')||t.voucher_code||'-',t.payment_method||'-',formatRupiah(t.amount),t.status==='berhasil'?'Disetujui':t.status==='ditolak'?'Ditolak':'Menunggu ACC']),styles:{fontSize:7,cellPadding:2},headStyles:{fillColor:[30,41,59]},theme:'grid'});doc.save(`Laporan_KadridaCell_${start}_${end}.pdf`);showToast('Laporan PDF berhasil diunduh.','success');}
+
         function exportTransactionsExcel() {
             if (!ensureAdminAuthenticated()) return;
             refreshAdminSessionExpiry();
 
-            if (appState.transactions.length === 0) {
+            const reportTransactions = getReportTransactions();
+            if (!reportTransactions) return;
+            if (reportTransactions.length === 0) {
                 showToast('Belum ada data transaksi untuk diekspor.', 'error');
                 return;
             }
@@ -3637,7 +3693,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             const fileName = `Laporan_KadridaCell_${getNowUtc8ISO().slice(0, 10)}.xlsx`;
 
             if (typeof XLSX !== 'undefined') {
-                const tableData = appState.transactions.map((t, index) => ({
+                const tableData = reportTransactions.map((t, index) => ({
                     'No': index + 1,
                     'ID Transaksi': t.id || '-',
                     'Waktu (UTC+08:00)': formatDateTime(t.created_at),
@@ -3848,7 +3904,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             if (voucherSelectAll) voucherSelectAll.checked = false;
             updateVoucherSelectionCount();
             lucide.createIcons();
-            applyBrandAssets();
+            applyBrandAssets(); initVoucherImportDrop();
         }
 
         function updateVoucherSelectionCount() {
@@ -3877,18 +3933,9 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
 
         async function editVoucherItem(voucherId) {
             if (!ensureAdminAuthenticated()) return;
-            const voucher = appState.vouchers.find(v => String(v.id) === String(voucherId));
-            if (!voucher) return;
-            const nextCode = prompt('Ubah kode voucher WiFi:', voucher.code || '');
-            if (nextCode === null) return;
-            if (!nextCode.trim()) { showToast('Kode voucher tidak boleh kosong.', 'error'); return; }
-            try {
-                const { error } = await appState.supabaseClient.from('vouchers').update({ code: nextCode.trim() }).eq('id', voucherId);
-                if (error) throw error;
-                await syncAdminVouchersFromSupabase();
-                renderAdminVoucherList(); renderStorePackages(); renderAdminDashboard();
-                showToast('Kode voucher berhasil diperbarui. ID voucher tetap.', 'success');
-            } catch (err) { showToast('Gagal mengubah kode voucher: ' + err.message, 'error'); }
+            const voucher=appState.vouchers.find(v=>String(v.id)===String(voucherId)); if(!voucher) return;
+            if (voucher.status !== 'tersedia') { showToast('Voucher ini tidak berstatus tersedia.','error'); return; }
+            openVoucherEditModal(voucher);
         }
 
         async function deleteVoucherItem(voucherId) {
@@ -3973,6 +4020,8 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             const sloganInput = document.getElementById('setting-store-slogan');
             if (sessionMinutes) sessionMinutes.value = appState.settings.session_minutes || 10;
             if (sloganInput) sloganInput.value = appState.settings.store_slogan || '';
+            const mt=document.getElementById('setting-marquee-text'); if(mt) mt.value=appState.settings.marquee_text||''; const ms=document.getElementById('setting-marquee-speed'); if(ms) ms.value=appState.settings.marquee_speed||60;
+            const av=document.getElementById('setting-app-version'); if(av) av.value=appState.settings.app_version||'V3.0.1'; const cp=document.getElementById('setting-copyright'); if(cp) cp.value=appState.settings.copyright_text||'© KADRIDA CELL. Hak cipta dilindungi.';
             const voucherPrefix = document.getElementById('setting-voucher-id-prefix');
             const voucherPadding = document.getElementById('setting-voucher-id-padding');
             const transactionPrefix = document.getElementById('setting-transaction-id-prefix');
@@ -4142,8 +4191,44 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             }
         }
 
+        let voucherImportObjectUrls=[];
+        function openVoucherImportModal(){const m=document.getElementById('modal-voucher-import');m.classList.remove('hidden');m.classList.add('flex');}
+        function closeVoucherImportModal(){const m=document.getElementById('modal-voucher-import');m.classList.add('hidden');m.classList.remove('flex');}
+        function initVoucherImportDrop(){const dz=document.getElementById('voucher-import-drop');if(!dz||dz.dataset.ready)return;dz.dataset.ready='1';['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('ring-2','ring-blue-500');}));['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('ring-2','ring-blue-500');}));dz.addEventListener('drop',e=>handleVoucherImportFiles(e.dataTransfer.files));}
+        async function handleVoucherImportFiles(fileList){
+            if(!ensureAdminAuthenticated())return; const files=[...(fileList||[])]; if(!files.length)return; initVoucherImportDrop(); const progress=document.getElementById('voucher-import-progress'),downloads=document.getElementById('voucher-import-downloads'); progress.textContent='Memproses berkas...'; downloads.innerHTML='';
+            for(const file of files){const ext=(file.name.split('.').pop()||'').toLowerCase();
+                try{
+                    if(ext==='pdf'){const buf=await file.arrayBuffer();if(pdfjsLib.GlobalWorkerOptions)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';const pdf=await pdfjsLib.getDocument({data:buf}).promise;let txt='';for(let n=1;n<=pdf.numPages;n++){const page=await pdf.getPage(n),content=await page.getTextContent();txt+='\n'+content.items.map(x=>x.str).join(' ');} if(!txt.trim()){progress.textContent=`PDF ${file.name} berupa hasil scan. Menjalankan OCR...`;for(let n=1;n<=pdf.numPages;n++){const page=await pdf.getPage(n),viewport=page.getViewport({scale:1.6}),canvas=document.createElement('canvas');canvas.width=viewport.width;canvas.height=viewport.height;await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;const ocr=await Tesseract.recognize(canvas,'eng');txt+='\n'+ocr.data.text;}} if(!txt.trim()){progress.textContent='Tidak ada teks yang berhasil dibaca dari PDF.';continue;} putExtractedVoucherCodes(txt,file.name);progress.textContent=`Teks PDF ${file.name} berhasil diproses (${pdf.numPages} halaman). Periksa hasilnya sebelum menyimpan stok.`;
+                    }else if(file.type.startsWith('image/')){progress.textContent=`Membaca teks dari foto ${file.name}...`;const result=await Tesseract.recognize(file,'eng');putExtractedVoucherCodes(result.data.text,file.name);progress.textContent=`Pembacaan foto selesai: ${file.name}. Periksa kembali kode yang terdeteksi.`;
+                    }else if(['xlsx','xls','csv'].includes(ext)){const data=await file.arrayBuffer();const wb=XLSX.read(data,{type:'array'});const txt=wb.SheetNames.map(n=>XLSX.utils.sheet_to_csv(wb.Sheets[n])).join('\n');const url=URL.createObjectURL(file);voucherImportObjectUrls.push(url);downloads.insertAdjacentHTML('beforeend',`<a class="block p-2 rounded-lg bg-slate-50 border text-xs text-blue-700 font-bold" href="${url}" download="${escapeHtml(file.name)}">Unduh ${escapeHtml(file.name)}</a>`);putExtractedVoucherCodes(txt,file.name);progress.textContent=`Excel ${file.name} dibaca dan disiapkan untuk diunduh.`;
+                    }else if(ext==='docx'){const ab=await file.arrayBuffer();const res=await mammoth.extractRawText({arrayBuffer:ab});const url=URL.createObjectURL(file);voucherImportObjectUrls.push(url);downloads.insertAdjacentHTML('beforeend',`<a class="block p-2 rounded-lg bg-slate-50 border text-xs text-blue-700 font-bold" href="${url}" download="${escapeHtml(file.name)}">Unduh ${escapeHtml(file.name)}</a>`);putExtractedVoucherCodes(res.value,file.name);progress.textContent=`Dokumen ${file.name} dibaca dan tersedia untuk diunduh.`;
+                    }else{const url=URL.createObjectURL(file);voucherImportObjectUrls.push(url);downloads.insertAdjacentHTML('beforeend',`<a class="block p-2 rounded-lg bg-slate-50 border text-xs text-blue-700 font-bold" href="${url}" download="${escapeHtml(file.name)}">Unduh ${escapeHtml(file.name)}</a>`);if(ext==='txt'){putExtractedVoucherCodes(await file.text(),file.name);}progress.textContent=`${file.name} tersedia untuk diunduh.`;}
+                }catch(err){progress.textContent=`Gagal memproses ${file.name}: ${err.message}`;}
+            }
+        }
+        function putExtractedVoucherCodes(raw,filename){const codes=String(raw||'').split(/[\s,;|]+/).map(x=>x.trim()).filter(x=>/^[A-Za-z0-9]{4,24}$/.test(x));const unique=[...new Set(codes)];const area=document.getElementById('bulk-codes-textarea');if(area&&unique.length){const existing=area.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);area.value=[...new Set([...existing,...unique])].join('\n');updateBulkLineCount();showToast(`${unique.length} kandidat kode dibaca dari ${filename}. Periksa kode sebelum menambahkan stok.`,'success');}else if(!unique.length)showToast(`Tidak ditemukan kode yang cocok dari ${filename}. Periksa kualitas berkas.`,'info');}
+
         function escapeHtml(value) {
             return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        }
+
+        function applyStoreMarquee() {
+            const wrap=document.getElementById('store-marquee-wrap'), text=document.getElementById('store-marquee-text'); if(!wrap||!text)return; const track=wrap.querySelector('.marquee-track');
+            const value=String(appState.settings.marquee_text||'').trim(); if(!value){wrap.classList.add('hidden');return;}
+            text.textContent=value; wrap.classList.remove('hidden'); const speed=Math.max(20,Math.min(160,Number(appState.settings.marquee_speed||60))); if(track)track.style.animationDuration=`${Math.max(8,220-speed)}s`;
+        }
+        function applyAppIdentity() {
+            const status=document.getElementById('hero-db-status'); if(!status)return;
+            let meta=document.getElementById('app-identity-meta'); if(!meta){meta=document.createElement('div');meta.id='app-identity-meta';meta.className='text-[10px] text-white/75 font-semibold mt-1';status.insertAdjacentElement('afterend',meta);}
+            meta.textContent=`${appState.settings.app_version||'V3.0.1'} · ${appState.settings.copyright_text||'© KADRIDA CELL. Hak cipta dilindungi.'}`;
+        }
+        async function saveAppIdentitySettings() {
+            if(!ensureAdminAuthenticated()||appState.adminUser?.role!=='super_admin')return;
+            const version=document.getElementById('setting-app-version').value.trim(), copyright=document.getElementById('setting-copyright').value.trim();
+            if(!version||!copyright){showToast('Versi dan hak cipta wajib diisi.','error');return;}
+            try { const {error}=await appState.supabaseClient.from('store_settings').upsert([{id:1,app_version:version,copyright_text:copyright}]);if(error)throw error;appState.settings.app_version=version;appState.settings.copyright_text=copyright;applyAppIdentity();showToast('Versi aplikasi dan hak cipta berhasil disimpan.','success'); }
+            catch(err){showToast('Gagal menyimpan identitas aplikasi: '+err.message,'error');}
         }
 
         function applyStoreSlogan() {
@@ -4151,6 +4236,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             const header = document.getElementById('header-store-slogan');
             if (header) header.textContent = slogan;
             document.querySelectorAll('[data-store-slogan]').forEach(el => el.textContent = slogan);
+            applyStoreMarquee(); applyAppIdentity();
         }
 
         async function saveMyAdminProfile() {
@@ -4182,6 +4268,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             if (!ensureAdminAuthenticated() || appState.adminUser?.role !== 'super_admin') return;
             const minutes = Number(document.getElementById('setting-session-minutes').value);
             const slogan = document.getElementById('setting-store-slogan').value.trim();
+            const marqueeText = document.getElementById('setting-marquee-text')?.value.trim() || ''; const marqueeSpeed = Number(document.getElementById('setting-marquee-speed')?.value || 60);
             if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440 || !slogan) {
                 showToast('Isi interval 1–1440 menit dan slogan.', 'error');
                 return;
@@ -4195,9 +4282,10 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
                 });
                 if (!result.ok) throw new Error(result.message || result.code || 'Pengaturan ditolak');
                 appState.settings.session_minutes = minutes;
-                appState.settings.store_slogan = slogan;
-                applyStoreSlogan();
-                showToast('Interval sesi dan slogan berhasil disimpan.', 'success');
+                appState.settings.store_slogan = slogan; appState.settings.marquee_text=marqueeText; appState.settings.marquee_speed=marqueeSpeed;
+                const {error:storeError}=await appState.supabaseClient.from('store_settings').upsert([{id:1,marquee_text:marqueeText,marquee_speed:marqueeSpeed}]); if(storeError) throw storeError;
+                applyStoreSlogan(); applyStoreMarquee();
+                showToast('Interval sesi, slogan, dan teks berjalan berhasil disimpan.', 'success');
                 await sendAdminHeartbeat();
             } catch (error) { showToast(error.message, 'error'); }
         }
@@ -4315,6 +4403,8 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             if (!ensureAdminAuthenticated()) return;
 
             const bankInfo = document.getElementById('setting-bank-info').value.trim();
+            appState.settings.marquee_text = document.getElementById('setting-marquee-text')?.value.trim() || '';
+            appState.settings.marquee_speed = Math.max(20, Math.min(160, Number(document.getElementById('setting-marquee-speed')?.value || 60)));
             const qrisPayload = document.getElementById('setting-qris-payload').value.trim();
             const voucherPrefix = (document.getElementById('setting-voucher-id-prefix')?.value || 'VCH-').trim();
             const voucherPadding = Number(document.getElementById('setting-voucher-id-padding')?.value || 6);
@@ -4329,7 +4419,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             appState.settings.transaction_id_prefix = transactionPrefix;
 
             saveToLocalStorage();
-            applyBrandAssets();
+            applyBrandAssets(); applyStoreMarquee();
 
             try {
                 if (appState.isConnectedSupabase && appState.supabaseClient) {
@@ -4342,7 +4432,8 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
                         favicon_logo: appState.settings.favicon_logo || null,
                         voucher_id_prefix: appState.settings.voucher_id_prefix,
                         voucher_id_padding: appState.settings.voucher_id_padding,
-                        transaction_id_prefix: appState.settings.transaction_id_prefix
+                        transaction_id_prefix: appState.settings.transaction_id_prefix,
+                        marquee_text: appState.settings.marquee_text || '', marquee_speed: appState.settings.marquee_speed || 60
                     }]);
                     if (error) throw error;
                 }
