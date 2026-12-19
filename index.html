@@ -53,7 +53,13 @@
     <style>
         /* V3.0.6: versi dan hak cipta ditampilkan dari Supabase pada header bersama seluruh peran; header lebih rapat; marquee langsung mengulang */
         #kadrida-fixed-header { position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; width: 100% !important; }
-        #kadrida-header-spacer { display:block; width:100%; height:var(--kadrida-header-height, 0px); flex:0 0 auto; }
+        /* Jaga tinggi header tetap stabil saat jam, slogan, logo, dan identitas aplikasi selesai dimuat. */
+        #kadrida-fixed-header > .max-w-screen-2xl { min-height: 56px; }
+        #kadrida-fixed-header .brand-title-fluid { flex: 0 0 auto; }
+        #kadrida-fixed-header .brand-title-fluid + #db-status-badge { display:none !important; }
+        #header-store-slogan, #header-global-clock { min-height: 12px; white-space: nowrap; }
+        #header-app-identity { min-height: 10px; }
+        #kadrida-header-spacer { display:block; width:100%; height:var(--kadrida-header-height, 56px); min-height:56px; flex:0 0 auto; }
         #kadrida-fixed-header .marquee-track { will-change:transform; }
         .marquee-track { display:inline-block; width:max-content; white-space:nowrap; animation: kadrida-marquee 24s linear infinite; padding-left:100vw; will-change:transform; }
         @keyframes kadrida-marquee { from { transform:translateX(0); } to { transform:translateX(-100%); } }
@@ -97,6 +103,8 @@
             display: none !important;
         }
     
+        #hero-db-status { min-height:30px; white-space:nowrap; flex-wrap:nowrap; align-self:flex-start; }
+        #hero-db-status-text { white-space:nowrap; line-height:1; }
         /* KADRIDA CELL v3.0 responsive layout */
         #packages-grid > div { min-width: 0; }
         #packages-grid button { white-space: normal; line-height: 1.2; text-align: center; }
@@ -214,9 +222,9 @@
             <!-- Hero Banner -->
             <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-800 text-white p-6 sm:p-8 shadow-lg shadow-blue-900/10">
                 <div class="relative z-10 max-w-2xl space-y-3">
-                    <div id="hero-db-status" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/15 backdrop-blur-sm text-xs font-semibold text-white" role="status" aria-live="polite">
+                    <div id="hero-db-status" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/15 backdrop-blur-sm text-xs font-semibold text-white" style="min-height:30px;min-width:0;white-space:nowrap;flex-wrap:nowrap;align-self:flex-start" role="status" aria-live="polite">
                         <span id="hero-db-status-icon" class="relative flex h-2.5 w-2.5"><span class="absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75 animate-ping"></span><span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span></span>
-                        <span id="hero-db-status-text">Menghubungkan ke server...</span>
+                        <span id="hero-db-status-text" style="white-space:nowrap;line-height:1">Menghubungkan ke server...</span>
                     </div>
                     <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
                         Internet Cepat & Stabil Tanpa Ribet
