@@ -160,7 +160,7 @@
         #toast-container { z-index: 50000 !important; }
 
     
-        /* V3.1.3: urutan lapisan global yang konsisten. */
+        /* V3.1.4: urutan lapisan global yang konsisten. */
         #kadrida-fixed-header { z-index: 10000 !important; }
         [id^="modal-"]:not(.hidden) { z-index: 20000 !important; }
         #toast-container { z-index: 30000 !important; }
@@ -728,7 +728,7 @@ BRI: 1234-01-000123-50-1 a.n. KADRIDA CELL"
                             <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
                                 <h4 class="text-xs font-extrabold text-slate-800">Profil Akun Saya</h4>
                                 <label class="block text-xs font-semibold text-slate-700">Nama tampilan</label>
-                                <input id="profile-display-name" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="Nama admin">
+                                <input id="profile-display-name" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="Nama akun">
                                 <label class="block text-xs font-semibold text-slate-700">Username</label>
                                 <input id="profile-username" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="Username baru">
                                 <label class="block text-xs font-semibold text-slate-700">Password baru (kosongkan jika tidak diubah)</label>
@@ -737,18 +737,33 @@ BRI: 1234-01-000123-50-1 a.n. KADRIDA CELL"
                             </div>
                             <div id="superadmin-controls" class="hidden p-3 rounded-xl border border-indigo-200 bg-indigo-50 space-y-3">
                                 <h4 class="text-xs font-extrabold text-indigo-900">Pengaturan Super Admin</h4>
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Masa sesi dashboard (menit)</label>
-                                    <input id="setting-session-minutes" type="number" min="1" max="1440" value="10" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
-                                    <p class="text-[10px] text-slate-500 mt-1">Default 10 menit. Sesi diperpanjang selama admin aktif menggunakan dashboard.</p>
+                                <div id="session-duration-controls" class="space-y-2">
+                                    <p class="text-[10px] text-slate-600">Atur durasi sesi dalam menit (1–1440). Hak pengaturan mengikuti role akun.</p>
+                                    <div id="session-superadmin-row">
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Durasi sesi Super Admin</label>
+                                        <input id="setting-super-admin-session-minutes" type="number" min="1" max="1440" value="10" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                                    </div>
+                                    <div id="session-admin-row">
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Durasi sesi Admin</label>
+                                        <input id="setting-admin-session-minutes" type="number" min="1" max="1440" value="10" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                                    </div>
+                                    <div id="session-staff-row">
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Durasi sesi Staff</label>
+                                        <input id="setting-staff-session-minutes" type="number" min="1" max="1440" value="10" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                                    </div>
                                 </div>
                                 <button onclick="saveSuperAdminSettings()" class="w-full py-2 rounded-xl bg-indigo-700 text-white text-xs font-bold">Simpan Pengaturan Sesi</button>
                                 <div class="border-t border-indigo-200 pt-3 space-y-2">
-                                    <h4 class="text-xs font-extrabold text-indigo-900">Tambah Admin Baru</h4>
+                                    <h4 class="text-xs font-extrabold text-indigo-900">Tambah Akun Baru</h4>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1" for="new-account-role">Role akun</label>
+                                    <select id="new-account-role" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                                        <option value="admin">Admin</option>
+                                        <option value="staff">Staff</option>
+                                    </select>
                                     <input id="new-admin-name" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="Nama admin">
-                                    <input id="new-admin-username" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="Username">
+                                    <input id="new-admin-username" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="Username akun">
                                     <input id="new-admin-password" type="password" minlength="8" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="Password minimal 8 karakter">
-                                    <button onclick="createAdminAccount()" class="w-full py-2 rounded-xl bg-indigo-700 text-white text-xs font-bold">Tambahkan Admin</button>
+                                    <button onclick="createAdminAccount()" class="w-full py-2 rounded-xl bg-indigo-700 text-white text-xs font-bold">Tambahkan Akun</button>
                                     <p class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2 mb-2">Kata sandi akun tidak dapat ditampilkan kembali karena disimpan melalui sistem autentikasi yang aman. Jika lupa, gunakan fitur ubah atau atur ulang kata sandi.</p>
                                 <div id="admin-account-list" class="space-y-2 text-xs"></div>
                                 </div>
@@ -3287,6 +3302,9 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
                 storeAdminSession(result);
                 appState.settings.store_slogan = result.store_slogan || appState.settings.store_slogan;
                 appState.settings.session_minutes = result.session_minutes || 10;
+                if (result.super_admin_session_minutes) appState.settings.super_admin_session_minutes = result.super_admin_session_minutes;
+                if (result.admin_session_minutes) appState.settings.admin_session_minutes = result.admin_session_minutes;
+                if (result.staff_session_minutes) appState.settings.staff_session_minutes = result.staff_session_minutes;
                 applyStoreSlogan();
                 closeAdminLoginModal();
                 document.getElementById('admin-password').value = '';
@@ -3423,9 +3441,10 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
 
         function goToSettingsSection(sectionId) {
             if (!ensureAdminAuthenticated()) return;
-            const allowed = appState.adminUser?.role === 'super_admin'
+            const role = appState.adminUser?.role;
+            const allowed = role === 'super_admin'
                 ? ['settings-store-section', 'settings-admin-section', 'settings-database-section']
-                : ['settings-admin-section'];
+                : role === 'admin' ? ['settings-admin-section'] : [];
             if (!allowed.includes(sectionId)) return;
             activeSettingsSection = sectionId;
             allowed.forEach(id => {
@@ -4295,7 +4314,14 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             if (profileName) profileName.value = user?.display_name || '';
             if (profileUsername) profileUsername.value = user?.username || '';
             const superControls = document.getElementById('superadmin-controls');
-            if (superControls) superControls.classList.toggle('hidden', user?.role !== 'super_admin');
+            if (superControls) superControls.classList.toggle('hidden', !['super_admin','admin'].includes(user?.role));
+            const roleSelect = document.getElementById('new-account-role');
+            if (roleSelect) {
+                roleSelect.value = user?.role === 'admin' ? 'staff' : 'admin';
+                roleSelect.querySelector('option[value="admin"]')?.classList.toggle('hidden', user?.role !== 'super_admin');
+            }
+            const superSessionRow = document.getElementById('session-superadmin-row');
+            if (superSessionRow) superSessionRow.classList.toggle('hidden', user?.role !== 'super_admin');
             const settingsNavContainer = document.getElementById('settings-nav-container');
             if (settingsNavContainer) settingsNavContainer.classList.toggle('hidden', user?.role !== 'super_admin');
             ['settings-nav-store','settings-nav-admin','settings-nav-database'].forEach(id => {
@@ -4314,6 +4340,12 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             const sessionMinutes = document.getElementById('setting-session-minutes');
             const sloganInput = document.getElementById('setting-store-slogan');
             if (sessionMinutes) sessionMinutes.value = appState.settings.session_minutes || 10;
+            const superM = document.getElementById('setting-super-admin-session-minutes');
+            const adminM = document.getElementById('setting-admin-session-minutes');
+            const staffM = document.getElementById('setting-staff-session-minutes');
+            if (superM) superM.value = appState.settings.super_admin_session_minutes || appState.settings.session_minutes || 10;
+            if (adminM) adminM.value = appState.settings.admin_session_minutes || appState.settings.session_minutes || 10;
+            if (staffM) staffM.value = appState.settings.staff_session_minutes || 10;
             if (sloganInput) sloganInput.value = appState.settings.store_slogan || '';
             const mt=document.getElementById('setting-marquee-text'); if(mt) mt.value=appState.settings.marquee_text||''; const ms=document.getElementById('setting-marquee-speed'); if(ms) ms.value=appState.settings.marquee_speed||60; const msv=document.getElementById('setting-marquee-speed-value'); if(msv) msv.textContent=ms?.value||60;
             const av=document.getElementById('setting-app-version'); if(av) av.value=appState.settings.app_version||''; const cp=document.getElementById('setting-copyright'); if(cp) cp.value=appState.settings.copyright_text||'';
@@ -4323,7 +4355,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             if (voucherPrefix) voucherPrefix.value = appState.settings.voucher_id_prefix || 'VCH-';
             if (voucherPadding) voucherPadding.value = appState.settings.voucher_id_padding || 6;
             if (transactionPrefix) transactionPrefix.value = appState.settings.transaction_id_prefix || 'KDR-';
-            if (user?.role === 'super_admin') loadAdminAccounts();
+            if (['super_admin','admin'].includes(user?.role)) loadAdminAccounts();
             document.getElementById('setting-qris-url').value = (appState.settings.qris_image && !appState.settings.qris_image.startsWith('data:')) ? appState.settings.qris_image : '';
             document.getElementById('setting-qris-payload').value = appState.settings.qris_payload || '';
             updateQrisPayloadBadge();
@@ -4740,58 +4772,85 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
         }
 
         async function saveSuperAdminSettings() {
-            if (!ensureAdminAuthenticated() || appState.adminUser?.role !== 'super_admin') return;
-            const minutes = Number(document.getElementById('setting-session-minutes').value);
-            const slogan = (appState.settings.store_slogan || 'Kami siap melayani.').trim();
-            const marqueeText = document.getElementById('setting-marquee-text')?.value.trim() || ''; const marqueeSpeed = Number(document.getElementById('setting-marquee-speed')?.value || 60);
-            if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440) {
-                showToast('Isi interval sesi antara 1–1440 menit.', 'error');
-                return;
-            }
+            if (!ensureAdminAuthenticated()) return;
+            const role = appState.adminUser?.role;
+            if (!['super_admin','admin'].includes(role)) return;
+            const readMinutes = id => {
+                const value = Number(document.getElementById(id)?.value);
+                if (!Number.isInteger(value) || value < 1 || value > 1440) throw new Error('Durasi sesi harus 1–1440 menit.');
+                return value;
+            };
             try {
-                const result = await adminRpc('kadrida_admin_update_settings', {
+                const payload = {
                     p_session_id: appState.adminSession.session_id,
                     p_device_id: getDeviceId(),
-                    p_session_minutes: minutes,
-                    p_store_slogan: slogan
+                    p_super_admin_session_minutes: role === 'super_admin' ? readMinutes('setting-super-admin-session-minutes') : null,
+                    p_admin_session_minutes: readMinutes('setting-admin-session-minutes'),
+                    p_staff_session_minutes: readMinutes('setting-staff-session-minutes')
+                };
+                const result = await adminRpc('kadrida_admin_update_settings', {
+                    ...payload,
+                    p_store_slogan: (appState.settings.store_slogan || 'Kami siap melayani.').trim()
                 });
-                if (!result.ok) throw new Error(result.message || result.code || 'Pengaturan ditolak');
-                appState.settings.session_minutes = minutes;
-                appState.settings.store_slogan = slogan; appState.settings.marquee_text=marqueeText; appState.settings.marquee_speed=marqueeSpeed;
-                const {error:storeError}=await appState.supabaseClient.from('store_settings').upsert([{id:1,marquee_text:marqueeText,marquee_speed:marqueeSpeed}]); if(storeError) throw storeError;
+                if (!result?.ok) throw new Error(result?.message || result?.code || 'Pengaturan sesi ditolak.');
+                appState.settings.super_admin_session_minutes = payload.p_super_admin_session_minutes ?? appState.settings.super_admin_session_minutes;
+                appState.settings.admin_session_minutes = payload.p_admin_session_minutes;
+                appState.settings.staff_session_minutes = payload.p_staff_session_minutes;
+                const marqueeText = document.getElementById('setting-marquee-text')?.value.trim() || '';
+                const marqueeSpeed = Number(document.getElementById('setting-marquee-speed')?.value || 60);
+                const {error:storeError}=await appState.supabaseClient.from('store_settings').upsert([{id:1,marquee_text:marqueeText,marquee_speed:marqueeSpeed}]);
+                if(storeError) throw storeError;
+                appState.settings.marquee_text = marqueeText;
+                appState.settings.marquee_speed = marqueeSpeed;
                 applyStoreSlogan(); applyStoreMarquee();
-                showToast('Pengaturan sesi dan teks berjalan berhasil disimpan.', 'success');
+                showToast('Pengaturan durasi sesi dan teks berjalan berhasil disimpan.', 'success');
                 await sendAdminHeartbeat();
             } catch (error) { showToast(error.message, 'error'); }
         }
 
         async function createAdminAccount() {
-            if (!ensureAdminAuthenticated() || appState.adminUser?.role !== 'super_admin') return;
+            if (!ensureAdminAuthenticated() || !['super_admin','admin'].includes(appState.adminUser?.role)) return;
+            const role = document.getElementById('new-account-role')?.value || 'staff';
+            if (appState.adminUser.role === 'admin' && role !== 'staff') {
+                showToast('Admin hanya dapat menambahkan akun Staff.', 'error'); return;
+            }
+            if (!['admin','staff'].includes(role)) return;
             const displayName = document.getElementById('new-admin-name').value.trim();
             const username = document.getElementById('new-admin-username').value.trim();
             const password = document.getElementById('new-admin-password').value;
+            if (!displayName || !username || password.length < 8) {
+                showToast('Nama, username, dan password minimal 8 karakter wajib diisi.', 'error'); return;
+            }
             try {
                 const result = await adminRpc('kadrida_admin_manage_account', {
                     p_session_id: appState.adminSession.session_id, p_device_id: getDeviceId(),
-                    p_action: 'add', p_display_name: displayName, p_username: username, p_password: password, p_account_id: null
+                    p_action: role === 'staff' ? 'add_staff' : 'add_admin',
+                    p_display_name: displayName, p_username: username, p_password: password, p_account_id: null
                 });
-                if (!result.ok) throw new Error(result.message || result.code || 'Gagal menambah admin');
+                if (!result?.ok) throw new Error(result?.message || result?.code || 'Gagal menambah akun.');
                 document.getElementById('new-admin-name').value = '';
                 document.getElementById('new-admin-username').value = '';
                 document.getElementById('new-admin-password').value = '';
                 await loadAdminAccounts();
-                showToast('Akun Admin berhasil ditambahkan.', 'success');
+                showToast('Akun ' + (role === 'staff' ? 'Staff' : 'Admin') + ' berhasil ditambahkan.', 'success');
             } catch (error) { showToast(error.message, 'error'); }
         }
 
         let editingAdminAccountId = null;
 
+        function canManageAccount(account) {
+            const role = appState.adminUser?.role;
+            if (!account || account.role === 'super_admin') return false;
+            if (role === 'super_admin') return ['admin','staff'].includes(account.role);
+            if (role === 'admin') return account.role === 'staff';
+            return false;
+        }
+
         function editAdminAccount(accountId) {
-            if (!ensureAdminAuthenticated() || appState.adminUser?.role !== 'super_admin') return;
+            if (!ensureAdminAuthenticated()) return;
             const account = (appState.adminAccounts || []).find(item => String(item.id) === String(accountId));
-            if (!account || account.role === 'super_admin') {
-                showToast('Akun utama tidak dapat diubah dari daftar ini.', 'info');
-                return;
+            if (!canManageAccount(account)) {
+                showToast('Anda tidak memiliki izin mengubah akun ini.', 'error'); return;
             }
             editingAdminAccountId = accountId;
             document.getElementById('edit-admin-display-name').value = account.display_name || '';
@@ -4808,68 +4867,61 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
         }
 
         async function saveEditedAdminAccount() {
-            if (!ensureAdminAuthenticated() || appState.adminUser?.role !== 'super_admin' || !editingAdminAccountId) return;
+            if (!ensureAdminAuthenticated() || !editingAdminAccountId) return;
+            const account = (appState.adminAccounts || []).find(item => String(item.id) === String(editingAdminAccountId));
+            if (!canManageAccount(account)) return;
             const displayName = document.getElementById('edit-admin-display-name').value.trim();
             const username = document.getElementById('edit-admin-username').value.trim();
             const newPassword = document.getElementById('edit-admin-password').value;
-            if (!displayName || !username) {
-                showToast('Nama tampilan dan username wajib diisi.', 'error');
-                return;
+            if (!displayName || !username || (newPassword && newPassword.length < 8)) {
+                showToast('Nama dan username wajib diisi. Password baru minimal 8 karakter.', 'error'); return;
             }
-            if (newPassword && newPassword.length < 8) {
-                showToast('Password baru minimal 8 karakter.', 'error');
-                return;
-            }
-            const accountId = editingAdminAccountId;
             try {
                 const result = await adminRpc('kadrida_admin_manage_account', {
-                    p_session_id: appState.adminSession.session_id,
-                    p_device_id: getDeviceId(),
-                    p_action: 'update',
-                    p_display_name: displayName,
-                    p_username: username,
-                    p_password: newPassword || null,
-                    p_account_id: accountId
+                    p_session_id: appState.adminSession.session_id, p_device_id: getDeviceId(),
+                    p_action: 'update', p_display_name: displayName, p_username: username,
+                    p_password: newPassword || null, p_account_id: editingAdminAccountId
                 });
-                if (!result || !result.ok) throw new Error(result?.message || result?.code || 'Gagal memperbarui akun');
-                closeEditAdminAccountModal();
-                await loadAdminAccounts();
+                if (!result?.ok) throw new Error(result?.message || result?.code || 'Gagal memperbarui akun.');
+                closeEditAdminAccountModal(); await loadAdminAccounts();
                 showToast('Data akun berhasil diperbarui.', 'success');
-            } catch (error) {
-                showToast('Gagal mengubah akun: ' + (error.message || 'Kesalahan tidak diketahui'), 'error');
-            }
+            } catch (error) { showToast(error.message, 'error'); }
         }
 
         async function deleteAdminAccount(accountId) {
-            if (!ensureAdminAuthenticated() || appState.adminUser?.role !== 'super_admin') return;
-            if (!confirm('Hapus akun admin ini?')) return;
+            if (!ensureAdminAuthenticated()) return;
+            const account = (appState.adminAccounts || []).find(item => String(item.id) === String(accountId));
+            if (!canManageAccount(account)) { showToast('Anda tidak memiliki izin menghapus akun ini.', 'error'); return; }
+            if (!confirm('Hapus akun ' + (account.role === 'staff' ? 'Staff' : 'Admin') + ' ini?')) return;
             try {
                 const result = await adminRpc('kadrida_admin_manage_account', {
                     p_session_id: appState.adminSession.session_id, p_device_id: getDeviceId(),
                     p_action: 'delete', p_display_name: null, p_username: null, p_password: null, p_account_id: accountId
                 });
-                if (!result.ok) throw new Error(result.message || result.code || 'Gagal menghapus akun');
-                await loadAdminAccounts();
-                showToast('Akun admin dihapus.', 'success');
+                if (!result?.ok) throw new Error(result?.message || result?.code || 'Gagal menghapus akun.');
+                await loadAdminAccounts(); showToast('Akun berhasil dihapus.', 'success');
             } catch (error) { showToast(error.message, 'error'); }
         }
 
         async function loadAdminAccounts() {
             const target = document.getElementById('admin-account-list');
-            if (!target || appState.adminUser?.role !== 'super_admin' || !appState.adminSession) return;
+            if (!target || !['super_admin','admin'].includes(appState.adminUser?.role) || !appState.adminSession) return;
             try {
                 const result = await adminRpc('kadrida_admin_list_accounts', {
                     p_session_id: appState.adminSession.session_id, p_device_id: getDeviceId()
                 });
-                if (!result.ok) throw new Error(result.message || result.code || 'Tidak dapat memuat akun');
-                appState.adminAccounts = result.accounts;
-                target.innerHTML = result.accounts.map(account => `
-                    <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-white border border-indigo-100">
-                        <div class="min-w-0"><strong class="block truncate">${escapeHtml(account.display_name)}</strong><span class="text-slate-500">@${escapeHtml(account.username)} · ${account.role === 'super_admin' ? 'Super Admin' : 'Admin'}</span></div>
+                if (!result?.ok) throw new Error(result?.message || result?.code || 'Tidak dapat memuat akun.');
+                appState.adminAccounts = result.accounts || [];
+                const actorRole = appState.adminUser.role;
+                target.innerHTML = appState.adminAccounts.map(account => {
+                    const manageable = canManageAccount(account);
+                    const roleLabel = account.role === 'super_admin' ? 'Super Admin' : account.role === 'admin' ? 'Admin' : 'Staff';
+                    return `<div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-white border border-indigo-100">
+                        <div class="min-w-0"><strong class="block truncate">${escapeHtml(account.display_name)}</strong><span class="text-slate-500">@${escapeHtml(account.username)} · ${roleLabel}</span></div>
                         <div class="flex items-center gap-3 shrink-0">
-                            ${account.role === 'admin' ? `<button type="button" onclick="editAdminAccount('${account.id}')" class="text-indigo-600 hover:text-indigo-800 font-bold" title="Ubah data akun" aria-label="Ubah data akun"><i data-lucide="pencil" class="w-4 h-4"></i></button><button type="button" onclick="deleteAdminAccount('${account.id}')" class="text-rose-600 font-bold">Hapus</button>` : '<span class="text-indigo-700 font-semibold">Utama</span>'}
-                        </div>
-                    </div>`).join('');
+                            ${manageable ? `<button type="button" onclick="editAdminAccount('${account.id}')" class="text-indigo-600 hover:text-indigo-800 font-bold" title="Ubah data akun" aria-label="Ubah data akun"><i data-lucide="pencil" class="w-4 h-4"></i></button><button type="button" onclick="deleteAdminAccount('${account.id}')" class="text-rose-600 font-bold">Hapus</button>` : (account.role === 'super_admin' ? '<span class="text-indigo-700 font-semibold">Utama</span>' : '<span class="text-slate-400">Tidak dapat dikelola</span>')}
+                        </div></div>`;
+                }).join('');
                 lucide.createIcons();
             } catch (error) { target.textContent = error.message; }
         }
