@@ -244,10 +244,6 @@
                     <i data-lucide="message-circle" class="w-4 h-4 text-emerald-600 shrink-0"></i>
                     <span class="hidden sm:inline">WA Admin</span>
                 </a>
-                <button id="btn-local-mode" type="button" onclick="openLocalDatabaseSettings()"
-                        class="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-semibold shadow-sm transition-colors shrink-0 whitespace-nowrap">
-                    <i data-lucide="database" class="w-4 h-4"></i><span>Mode Lokal</span>
-                </button>
                 <button id="btn-nav-admin" onclick="handleAdminNavClick()"
                         class="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors shrink-0 whitespace-nowrap">
                     <i id="nav-admin-icon" data-lucide="shield-check" class="w-4 h-4 text-blue-400 shrink-0"></i>
@@ -362,6 +358,7 @@
 
         <!-- ==================== VIEW 2: ADMIN DASHBOARD ==================== -->
         <div id="view-admin" class="hidden space-y-6">
+            <div id="admin-offline-notice" class="hidden mx-1 p-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-semibold">Mode Offline aktif: data pesanan dan voucher dari Supabase tidak dimuat. Pengaturan yang disimpan hanya berlaku pada browser ini. Menu Database tetap dapat digunakan untuk mengatur koneksi dan menyalin SQL.</div>
             <!-- Top Bar Admin -->
             <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div class="min-w-0">
@@ -1522,7 +1519,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-900 text-white">
                 <div class="flex items-center gap-2">
                     <i data-lucide="shield-check" class="w-5 h-5 text-blue-400"></i>
-                    <h3 class="font-bold text-base">Login Administrator</h3>
+                    <h3 id="admin-login-title" class="font-bold text-base">Login Administrator</h3>
                 </div>
                 <button onclick="closeAdminLoginModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">
                     <i data-lucide="x" class="w-4 h-4"></i>
@@ -1538,10 +1535,10 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
                     <label class="block text-xs font-bold text-slate-700 mb-1">Password</label>
                     <div class="relative"><input type="password" id="admin-password" required placeholder="••••••••" class="w-full pr-12 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"><button type="button" onclick="togglePasswordVisibility('admin-password',this)" class="absolute inset-y-0 right-2 px-2 text-slate-500" aria-label="Tampilkan password"><i data-lucide="eye" class="w-4 h-4"></i></button></div>
                 </div>
-                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-500">
-                    Login menggunakan akun administrator yang tersimpan aman di database.
+                <div id="admin-login-hint" class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-500">
+                    Login menggunakan akun administrator yang tersimpan di database.
                 </div>
-                <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow transition">
+                <button id="admin-login-submit" type="submit" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow transition">
                     Masuk ke Dashboard
                 </button>
             </form>
@@ -1672,6 +1669,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
         }
 
         function ensureAdminAuthenticated() {
+            if (appState.offlineAdminMode && appState.adminUser?.role === 'super_admin') return true;
             const session = getValidAdminSession();
             if (!session) {
                 if (appState.isAdminLoggedIn) {
@@ -1721,6 +1719,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
         async function forceAdminLogout(message) {
             stopAdminAutoRefresh();
             clearAdminSessionToken();
+            appState.offlineAdminMode = false;
             appState.knownPendingTxIds = null;
             updateAdminNavUI();
             if (document.getElementById('view-admin') && !document.getElementById('view-admin').classList.contains('hidden')) {
@@ -1794,6 +1793,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             supabaseKey: localStorage.getItem('kadrida_sb_key') || DEFAULT_SUPABASE_KEY,
             supabaseClient: null,
             isConnectedSupabase: false,
+            offlineAdminMode: false,
             isAdminLoggedIn: Boolean(initialSession),
             adminSession: initialSession,
             adminUser: initialSession ? { id: initialSession.account_id, display_name: initialSession.display_name, username: initialSession.username, role: initialSession.role } : null,
@@ -2519,6 +2519,9 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
         }
 
         function updateDbStatusBadge(state) {
+            if (state === 'online') appState.isConnectedSupabase = true;
+            else if (state === 'offline') appState.isConnectedSupabase = false;
+            updateAdminLoginModeUI();
             const badge = document.getElementById('db-status-badge');
             if (badge) badge.classList.add('hidden');
             const wrap = document.getElementById('hero-db-status');
@@ -3319,6 +3322,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
         // ==================== 7. NAVIGASI, SESSION TOKEN & AUTO-REFRESH ADMIN ====================
         function startAdminAutoRefresh() {
             stopAdminAutoRefresh();
+            if (appState.offlineAdminMode) return;
             appState.adminRefreshTimer = setInterval(() => {
                 const adminView = document.getElementById('view-admin');
                 if (!document.hidden && !appState.realtimeReady && ensureAdminAuthenticated() && adminView && !adminView.classList.contains('hidden')) {
@@ -3335,11 +3339,34 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             }
         }
 
+        function updateAdminLoginModeUI() {
+            const offline = !appState.isConnectedSupabase || !appState.supabaseClient;
+            const title = document.getElementById('admin-login-title');
+            const hint = document.getElementById('admin-login-hint');
+            const submit = document.getElementById('admin-login-submit');
+            const header = document.querySelector('#modal-admin-login .bg-slate-900');
+            const icon = document.querySelector('#modal-admin-login [data-lucide="shield-check"]');
+            if (title) title.textContent = offline ? 'Login Offline' : 'Login Administrator';
+            if (hint) {
+                hint.textContent = offline
+                    ? 'Supabase sedang offline. Masuk sebagai Super Admin Offline untuk membuka menu pengaturan toko, admin, dan database. Data pesanan serta voucher online tidak dimuat.'
+                    : 'Login menggunakan akun administrator yang tersimpan di database.';
+                hint.className = offline
+                    ? 'p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800'
+                    : 'p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-500';
+            }
+            if (submit) submit.textContent = offline ? 'Masuk ke Dashboard' : 'Masuk ke Dashboard';
+            if (header) header.classList.toggle('bg-amber-700', offline);
+            if (header) header.classList.toggle('bg-slate-900', !offline);
+            if (icon) icon.className = offline ? 'w-5 h-5 text-amber-200' : 'w-5 h-5 text-blue-400';
+        }
+
         function handleAdminNavClick() {
             if (ensureAdminAuthenticated()) {
                 refreshAdminSessionExpiry();
                 switchMainView('admin');
             } else {
+                updateAdminLoginModeUI();
                 document.getElementById('modal-admin-login').classList.remove('hidden');
             }
         }
@@ -3350,12 +3377,16 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
 
         async function handleAdminLogin(e) {
             e.preventDefault();
-            if (!appState.supabaseClient || !appState.isConnectedSupabase) {
-                showToast('Database belum terhubung. Hubungkan Supabase dan jalankan file migrasi keamanan terlebih dahulu.', 'error');
-                return;
-            }
             const username = document.getElementById('admin-username').value.trim();
             const password = document.getElementById('admin-password').value;
+            if (!appState.supabaseClient || !appState.isConnectedSupabase) {
+                if (username === 'admin' && password === '@admin123') {
+                    activateOfflineAdminMode();
+                    return;
+                }
+                showToast('Database belum terhubung. Gunakan kredensial Mode Offline atau hubungkan Supabase.', 'error');
+                return;
+            }
             try {
                 const result = await adminRpc('kadrida_admin_login', {
                     p_username: username, p_password: password, p_device_id: getDeviceId()
@@ -3389,7 +3420,8 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
         }
 
         async function logoutAdmin() {
-            const session = getValidAdminSession();
+            const wasOffline = appState.offlineAdminMode;
+            const session = wasOffline ? null : getValidAdminSession();
             stopAdminAutoRefresh();
             stopAdminHeartbeat();
             if (session && appState.supabaseClient) {
@@ -3407,7 +3439,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
         }
 
         function updateAdminNavUI() {
-            const isValid = Boolean(getValidAdminSession());
+            const isValid = Boolean(appState.offlineAdminMode || getValidAdminSession());
             appState.isAdminLoggedIn = isValid;
             const adminView = document.getElementById('view-admin');
             const isAdminViewActive = Boolean(adminView && !adminView.classList.contains('hidden'));
@@ -3444,11 +3476,18 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             if (window.lucide) lucide.createIcons();
 
             const tokenBadge = document.getElementById('admin-session-badge');
-            if (tokenBadge) tokenBadge.textContent = isValid && appState.adminSession ? `Sesi ${appState.adminSession.session_minutes || 10} menit` : 'Tidak aktif';
+            if (tokenBadge) tokenBadge.textContent = appState.offlineAdminMode ? 'Mode Offline' : (isValid && appState.adminSession ? `Sesi ${appState.adminSession.session_minutes || 10} menit` : 'Tidak aktif');
         }
 
         async function refreshAdminData(isSilent = false) {
             if (!ensureAdminAuthenticated()) return;
+            if (appState.offlineAdminMode) {
+                appState.transactions = []; appState.vouchers = [];
+                const notice = document.getElementById('admin-offline-notice');
+                if (notice) notice.classList.remove('hidden');
+                renderAdminDashboard(); renderAdminVoucherList();
+                return;
+            }
 
             if (appState.isConnectedSupabase && appState.supabaseClient) {
                 await syncAdminFromSupabase();
@@ -3490,9 +3529,11 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
                 stopStoreAutoRefresh();
                 document.getElementById('view-store').classList.add('hidden');
                 document.getElementById('view-admin').classList.remove('hidden');
+                const offlineNotice = document.getElementById('admin-offline-notice'); if (offlineNotice) offlineNotice.classList.toggle('hidden', !appState.offlineAdminMode);
                 if (waAdminBtn) waAdminBtn.classList.add('hidden');
                 updateAdminNavUI();
-                refreshAdminData(true);
+                if (!appState.offlineAdminMode) refreshAdminData(true);
+                else { appState.transactions = []; appState.vouchers = []; }
                 loadSettingsFormValues();
                 startAdminAutoRefresh();
             } else {
@@ -4966,7 +5007,9 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
 
         async function loadAdminAccounts() {
             const target = document.getElementById('admin-account-list');
-            if (!target || !['super_admin','admin'].includes(appState.adminUser?.role) || !appState.adminSession) return;
+            if (!target || !['super_admin','admin'].includes(appState.adminUser?.role)) return;
+            if (appState.offlineAdminMode) { target.textContent = 'Mode Offline: daftar akun dari database tidak dimuat. Pengelolaan akun memerlukan koneksi Supabase.'; return; }
+            if (!appState.adminSession) return;
             try {
                 const result = await adminRpc('kadrida_admin_list_accounts', {
                     p_session_id: appState.adminSession.session_id, p_device_id: getDeviceId()
@@ -5012,7 +5055,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             applyBrandAssets(); applyStoreMarquee();
 
             try {
-                if (appState.isConnectedSupabase && appState.supabaseClient) {
+                if (!appState.offlineAdminMode && appState.isConnectedSupabase && appState.supabaseClient) {
                     const sloganResult = await adminRpc('kadrida_admin_update_settings', { p_session_id: appState.adminSession.session_id, p_device_id: getDeviceId(), p_session_minutes: Number(appState.settings.session_minutes || 10), p_store_slogan: newSlogan });
                     if (!sloganResult?.ok) throw new Error(sloganResult?.message || sloganResult?.code || 'Gagal menyimpan slogan.');
                     appState.settings.store_slogan = newSlogan;
@@ -5037,6 +5080,23 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             }
         }
 
+        function activateOfflineAdminMode() {
+            stopAdminHeartbeat();
+            stopAdminAutoRefresh();
+            clearAdminSessionToken();
+            appState.offlineAdminMode = true;
+            appState.isAdminLoggedIn = true;
+            appState.adminUser = { id: 'offline-local', display_name: 'Super Admin Offline', username: 'admin', role: 'super_admin' };
+            appState.adminSession = null;
+            appState.transactions = [];
+            appState.vouchers = [];
+            closeAdminLoginModal();
+            const pass = document.getElementById('admin-password'); if (pass) pass.value = '';
+            updateAdminNavUI();
+            switchMainView('admin');
+            showToast('Mode Offline aktif. Data pesanan dan voucher online tidak dimuat.', 'success');
+        }
+
         function openLocalDatabaseSettings() {
             const modal = document.getElementById('modal-local-database');
             const urlInput = document.getElementById('local-sb-url');
@@ -5046,7 +5106,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             const status = document.getElementById('local-database-status');
             if (status) status.textContent = appState.isConnectedSupabase
                 ? 'Database sudah terhubung. Kamu dapat mengganti konfigurasi jika diperlukan.'
-                : 'Mode Lokal aktif. Masukkan URL dan Publishable/Anon Key dari proyek Supabase yang benar.';
+                : 'Mode Offline aktif. Masukkan URL dan Publishable/Anon Key dari proyek Supabase yang benar.';
             if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
         }
 
@@ -5320,16 +5380,16 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
     </div>
 
 
-    <!-- Mode Lokal: hanya untuk konfigurasi koneksi database, bukan transaksi lokal -->
+    <!-- Mode Offline: hanya untuk konfigurasi koneksi database, bukan transaksi offline -->
     <div id="modal-local-database" class="fixed inset-0 z-[120] hidden bg-slate-950/70 backdrop-blur-sm p-3 items-center justify-center">
         <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden">
             <div class="flex items-center justify-between p-4 bg-slate-900 text-white">
-                <div><h3 class="font-extrabold text-base">Mode Lokal — Pengaturan Database</h3><p class="text-[11px] text-slate-300">Atur URL dan Public Key Supabase tanpa harus login Admin.</p></div>
+                <div><h3 class="font-extrabold text-base">Mode Offline — Pengaturan Database</h3><p class="text-[11px] text-slate-300">Atur URL dan Public Key Supabase dari menu Database administrator.</p></div>
                 <button type="button" onclick="closeLocalDatabaseSettings()" class="w-8 h-8 rounded-lg hover:bg-white/10" aria-label="Tutup">✕</button>
             </div>
             <div class="p-4 space-y-3">
                 <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-                    Mode Lokal sementara: halaman toko tetap dapat dibuka dan paket tetap ditampilkan saat Supabase terputus. Pembelian, persetujuan transaksi, penerbitan voucher, dan pengelolaan stok hanya aktif kembali setelah koneksi Supabase pulih.
+                    Mode Offline sementara: halaman toko tetap dapat dibuka dan paket tetap ditampilkan saat Supabase terputus. Pembelian, persetujuan transaksi, penerbitan voucher, dan pengelolaan stok hanya aktif kembali setelah koneksi Supabase pulih.
                 </div>
                 <div><label for="local-sb-url" class="block text-xs font-bold text-slate-700 mb-1">Supabase Project URL</label>
                     <input id="local-sb-url" type="url" autocomplete="off" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-mono" placeholder="https://project-ref.supabase.co"></div>
