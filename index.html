@@ -736,7 +736,7 @@ BRI: 1234-01-000123-50-1 a.n. KADRIDA CELL"
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                 <button type="button" onclick="downloadDatabaseBackup()" class="px-3 py-2 rounded-lg bg-white border border-amber-300 text-amber-900 text-xs font-bold">Backup Data</button>
                                 <button type="button" onclick="document.getElementById('database-restore-file').click()" class="px-3 py-2 rounded-lg bg-white border border-amber-300 text-amber-900 text-xs font-bold">Restore</button>
-                                <button type="button" onclick="showToast('Reset seluruh data belum diaktifkan. Perlu konfirmasi tabel dan cakupan data agar stok, akun admin, dan transaksi tidak terhapus tanpa sengaja.','error')" class="px-3 py-2 rounded-lg bg-rose-600 text-white text-xs font-bold">Reset Semua Data</button>
+                                <button type="button" onclick="openResetAllDataModal()" class="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Reset Semua Data</button>
                             </div>
                             <input id="database-restore-file" type="file" accept="application/json,.json" class="hidden" onchange="restoreDatabaseBackup(this.files[0])">
                         </div>
@@ -4292,6 +4292,54 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
         async function downloadDatabaseBackup(){if(!ensureAdminAuthenticated()||appState.adminUser?.role!=='super_admin')return;try{const names=['packages','vouchers','transactions','store_settings'];const backup={format:'KADRIDA_CELL_BACKUP_V1',created_at:new Date().toISOString(),tables:{}};for(const name of names){const {data,error}=await appState.supabaseClient.from(name).select('*');if(error)throw error;backup.tables[name]=data||[];}const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`Backup_KadridaCell_${getNowUtc8ISO().slice(0,10)}.json`;a.click();URL.revokeObjectURL(url);showToast('File backup database berhasil dibuat. Simpan di tempat aman.','success');}catch(e){showToast('Backup gagal: '+e.message,'error');}}
         async function restoreDatabaseBackup(file){if(!file||!ensureAdminAuthenticated()||appState.adminUser?.role!=='super_admin')return;try{const backup=JSON.parse(await file.text());if(backup.format!=='KADRIDA_CELL_BACKUP_V1'||!backup.tables)throw new Error('Format backup tidak dikenali.');if(!confirm('Restore akan menambahkan atau memperbarui baris berdasarkan file backup. Baris yang tidak ada dalam file tidak dihapus. Pastikan Anda sudah membuat backup terbaru. Lanjutkan?'))return;for(const name of ['packages','vouchers','transactions','store_settings']){const rows=backup.tables[name];if(!Array.isArray(rows))continue;if(rows.length){const {error}=await appState.supabaseClient.from(name).upsert(rows);if(error)throw error;}}await Promise.all([syncAdminVouchersFromSupabase(),syncAdminTransactionsFromSupabase()]);renderAdminDashboard();renderAdminVoucherList();showToast('Restore selesai. Data pada file telah disinkronkan; baris yang tidak ada di file tidak dihapus.','success');}catch(e){showToast('Restore gagal: '+e.message,'error');}finally{const el=document.getElementById('database-restore-file');if(el)el.value='';}}
 
+        function openResetAllDataModal(){
+            if(!ensureAdminAuthenticated()||appState.adminUser?.role!=='super_admin'){
+                showToast('Reset seluruh data hanya dapat dilakukan oleh Super Admin.','error');return;
+            }
+            const modal=document.getElementById('modal-reset-all-data');
+            document.getElementById('reset-admin-password').value='';
+            document.getElementById('reset-confirmation-text').value='';
+            modal.classList.remove('hidden');modal.classList.add('flex');
+            setTimeout(()=>document.getElementById('reset-admin-password')?.focus(),50);
+        }
+        function closeResetAllDataModal(){
+            const modal=document.getElementById('modal-reset-all-data');
+            if(modal){modal.classList.add('hidden');modal.classList.remove('flex');}
+            const password=document.getElementById('reset-admin-password');
+            const phrase=document.getElementById('reset-confirmation-text');
+            if(password)password.value='';if(phrase)phrase.value='';
+        }
+        async function executeResetAllData(){
+            if(!ensureAdminAuthenticated()||appState.adminUser?.role!=='super_admin'){
+                showToast('Akses ditolak. Hanya Super Admin yang dapat mereset data.','error');return;
+            }
+            const password=document.getElementById('reset-admin-password')?.value||'';
+            const phrase=document.getElementById('reset-confirmation-text')?.value||'';
+            if(!password){showToast('Masukkan password Super Admin.','error');return;}
+            if(phrase.trim()!=='RESET SEMUA DATA'){showToast('Ketik RESET SEMUA DATA dengan benar untuk melanjutkan.','error');return;}
+            const button=document.getElementById('reset-all-data-confirm-button');
+            if(button){button.disabled=true;button.textContent='Memproses reset...';}
+            try{
+                const session=getValidAdminSession();
+                if(!session)throw new Error('Sesi Super Admin telah berakhir. Silakan login kembali.');
+                const result=await adminRpc('kadrida_admin_reset_all_data',{
+                    p_session_id:session.session_id,
+                    p_device_id:getDeviceId(),
+                    p_password:password,
+                    p_confirmation:phrase.trim()
+                });
+                if(!result||!result.ok){
+                    const messages={BAD_CREDENTIALS:'Password Super Admin salah.',FORBIDDEN:'Hanya Super Admin yang dapat mereset data.',SESSION_EXPIRED:'Sesi telah berakhir. Silakan login kembali.',INVALID_CONFIRMATION:'Konfirmasi reset tidak cocok.'};
+                    throw new Error(messages[result?.code]||result?.message||'Reset gagal. Pastikan SQL migrasi V3.0.7 sudah dijalankan.');
+                }
+                closeResetAllDataModal();
+                await Promise.all([syncAdminVouchersFromSupabase(),syncAdminTransactionsFromSupabase()]);
+                renderAdminDashboard();renderAdminVoucherList();
+                showToast(`Reset berhasil. ${Number(result.deleted_transactions||0)} transaksi dan ${Number(result.deleted_vouchers||0)} voucher dihapus. Akun dan pengaturan tetap aman.`,'success');
+            }catch(error){showToast('Reset tidak berhasil: '+(error.message||'Kesalahan tidak diketahui.'),'error');}
+            finally{if(button){button.disabled=false;button.textContent='Reset Permanen';}}
+        }
+
         function escapeHtml(value) {
             return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
         }
@@ -4739,6 +4787,27 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
         });
     }
     </script>
+    <!-- Modal Reset Semua Data: hanya Super Admin -->
+    <div id="modal-reset-all-data" class="hidden fixed inset-0 z-[11000] bg-slate-950/70 backdrop-blur-sm items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="reset-all-data-title" onclick="if(event.target===this)closeResetAllDataModal()">
+        <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden">
+            <div class="p-4 sm:p-5 bg-rose-600 text-white flex items-center justify-between gap-3">
+                <div><h3 id="reset-all-data-title" class="font-extrabold">Konfirmasi Reset Seluruh Data</h3><p class="text-xs text-rose-100 mt-1">Tindakan permanen dan tidak dapat dibatalkan.</p></div>
+                <button type="button" onclick="closeResetAllDataModal()" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25" aria-label="Tutup">✕</button>
+            </div>
+            <div class="p-4 sm:p-5 space-y-3">
+                <div class="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+                    <p class="font-bold mb-1">Data yang akan dihapus:</p>
+                    <ul class="list-disc pl-5 space-y-1"><li>Seluruh stok voucher, termasuk voucher tersedia dan terjual.</li><li>Seluruh transaksi dan riwayat penjualan.</li><li>Riwayat Log Aktivitas Admin yang tersimpan akan dihapus melalui migrasi SQL.</li></ul>
+                    <p class="font-bold mt-2">Data yang tetap dipertahankan:</p>
+                    <p>Akun Super Admin, akun Admin, sesi aktif, paket WiFi, pengaturan toko, pengaturan database, versi aplikasi, dan hak cipta.</p>
+                </div>
+                <div><label for="reset-admin-password" class="block text-xs font-bold text-slate-700 mb-1">Password Super Admin</label><div class="flex gap-2"><input id="reset-admin-password" type="password" autocomplete="current-password" class="min-w-0 flex-1 px-3 py-2.5 rounded-xl border border-slate-300 text-sm" placeholder="Masukkan password Super Admin"><button type="button" onclick="togglePasswordVisibility('reset-admin-password',this)" class="px-3 rounded-xl border border-slate-300 text-slate-600" aria-label="Tampilkan password"><i data-lucide="eye" class="w-4 h-4"></i></button></div></div>
+                <div><label for="reset-confirmation-text" class="block text-xs font-bold text-slate-700 mb-1">Ketik <span class="font-extrabold text-rose-600">RESET SEMUA DATA</span> untuk konfirmasi</label><input id="reset-confirmation-text" type="text" autocomplete="off" spellcheck="false" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-mono" placeholder="RESET SEMUA DATA"></div>
+            </div>
+            <div class="p-4 sm:p-5 pt-0 flex flex-col-reverse sm:flex-row justify-end gap-2"><button type="button" onclick="closeResetAllDataModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold">Batal</button><button id="reset-all-data-confirm-button" type="button" onclick="executeResetAllData()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold">Reset Permanen</button></div>
+        </div>
+    </div>
+
     <!-- Modal Ubah Akun Admin -->
     <div id="modal-edit-admin-account" class="hidden fixed inset-0 z-[10000] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="edit-admin-modal-title" onclick="if(event.target===this) closeEditAdminAccountModal()">
         <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden">
