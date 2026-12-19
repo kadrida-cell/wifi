@@ -3434,12 +3434,8 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             });
             const section = document.getElementById(sectionId);
             if (section) {
-                // Scroll panel ke bawah header tetap terlihat; hindari scrollIntoView
-                // yang menempatkan judul panel tepat di balik header fixed.
-                const header = document.getElementById('kadrida-fixed-header');
-                const headerHeight = header ? Math.ceil(header.getBoundingClientRect().height) : 0;
-                const targetTop = window.scrollY + section.getBoundingClientRect().top - headerHeight - 14;
-                window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+                // Berpindah sub-menu Pengaturan hanya mengganti panel.
+                // Jangan menggeser halaman ke bawah; posisi scroll pengguna dipertahankan.
                 lucide.createIcons();
             }
         }
@@ -3469,6 +3465,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
                 loadSettingsFormValues();
                 if (appState.adminUser?.role === 'super_admin') {
                     activeSettingsSection = 'settings-store-section';
+                    // Tampilkan panel awal tanpa memindahkan posisi halaman.
                     goToSettingsSection('settings-store-section');
                 }
                 if (appState.adminUser?.role === 'admin') {
