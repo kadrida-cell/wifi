@@ -111,6 +111,12 @@
             #admin-transactions-body td { padding-left: .55rem; padding-right: .55rem; }
         }
 
+
+        /* V3.0.8: semua dialog selalu berada di atas header dan teks berjalan */
+        [id^="modal-"]:not(.hidden) { z-index: 30000 !important; }
+        #kadrida-fixed-header { transition: filter .18s ease, opacity .18s ease; }
+        body.kadrida-modal-open #kadrida-fixed-header { filter: blur(5px); opacity: .68; pointer-events: none; }
+
     </style>
     <script>
         // Terapkan logo & favicon tersimpan secepat mungkin sebelum render pertama agar tidak bentrok dengan ikon bawaan
@@ -738,7 +744,7 @@ BRI: 1234-01-000123-50-1 a.n. KADRIDA CELL"
                                 <button type="button" onclick="document.getElementById('database-restore-file').click()" class="px-3 py-2 rounded-lg bg-white border border-amber-300 text-amber-900 text-xs font-bold">Restore</button>
                                 <button type="button" onclick="openResetAllDataModal()" class="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Reset Semua Data</button>
                             </div>
-                            <input id="database-restore-file" type="file" accept="application/json,.json" class="hidden" onchange="restoreDatabaseBackup(this.files[0])">
+                            <input id="database-restore-file" type="file" accept="application/json,.json" class="hidden" onchange="handleRestoreFileSelection(this.files[0])">
                         </div>
 
                         <!-- SQL Setup Helper -->
@@ -1138,6 +1144,19 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             <h3 id="simple-delete-title" class="font-extrabold text-slate-900">Konfirmasi Penghapusan</h3>
             <p id="simple-delete-message" class="text-sm text-slate-600 mt-2">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
             <div class="grid grid-cols-2 gap-2 mt-5"><button type="button" onclick="closeSimpleDeleteConfirm()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">Batal</button><button type="button" onclick="executeSimpleDeleteConfirm()" class="py-2.5 rounded-xl bg-rose-600 text-white text-sm font-bold">Ya, Hapus</button></div>
+        </div>
+    </div>
+
+    <div id="modal-restore-confirm" class="fixed inset-0 z-[30000] hidden bg-slate-950/65 backdrop-blur-sm items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="restore-confirm-title">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-5 sm:p-6">
+            <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3"><i data-lucide="database-backup" class="w-5 h-5"></i></div>
+            <h3 id="restore-confirm-title" class="font-extrabold text-slate-900 text-base">Konfirmasi Pemulihan Database</h3>
+            <p class="text-sm text-slate-600 mt-2">Apakah Anda yakin ingin memulihkan data dari file backup ini? Data yang cocok akan ditambahkan atau diperbarui. Baris yang tidak ada di file backup tidak akan dihapus.</p>
+            <p id="restore-confirm-file-name" class="mt-3 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 break-all"></p>
+            <div class="grid grid-cols-2 gap-2 mt-5">
+                <button type="button" onclick="closeRestoreConfirmModal()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">Batal</button>
+                <button id="restore-confirm-button" type="button" onclick="confirmRestoreDatabaseBackup()" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">Ya, Pulihkan Data</button>
+            </div>
         </div>
     </div>
 
@@ -3324,16 +3343,19 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             applyBrandAssets();
         }
 
+        let activeSettingsSection = 'settings-store-section';
+
         function goToSettingsSection(sectionId) {
             if (!ensureAdminAuthenticated()) return;
-            const allowed = appState.adminUser?.role === 'super_admin' ? ['settings-store-section', 'settings-admin-section', 'settings-database-section'] : ['settings-admin-section'];
+            const allowed = appState.adminUser?.role === 'super_admin'
+                ? ['settings-store-section', 'settings-admin-section', 'settings-database-section']
+                : ['settings-admin-section'];
             if (!allowed.includes(sectionId)) return;
+            activeSettingsSection = sectionId;
             allowed.forEach(id => {
                 const panel = document.getElementById(id);
                 if (panel) panel.classList.toggle('hidden', id !== sectionId);
             });
-            const container = document.getElementById('settings-section-container');
-            if (container) container.classList.remove('max-w-4xl', 'mx-auto');
             const section = document.getElementById(sectionId);
             if (section) {
                 section.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -3364,7 +3386,10 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             if (tabName === 'vouchers') renderAdminVoucherList();
             if (tabName === 'settings') {
                 loadSettingsFormValues();
-                if (appState.adminUser?.role === 'super_admin') goToSettingsSection('settings-store-section');
+                if (appState.adminUser?.role === 'super_admin') {
+                    activeSettingsSection = 'settings-store-section';
+                    goToSettingsSection('settings-store-section');
+                }
                 if (appState.adminUser?.role === 'admin') {
                     const nav = document.getElementById('settings-nav-container');
                     if (nav) nav.classList.add('hidden');
@@ -4077,16 +4102,20 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             if (profileUsername) profileUsername.value = user?.username || '';
             const superControls = document.getElementById('superadmin-controls');
             if (superControls) superControls.classList.toggle('hidden', user?.role !== 'super_admin');
-            const databaseSection = document.getElementById('settings-database-section');
-            if (databaseSection) databaseSection.classList.toggle('hidden', user?.role !== 'super_admin');
-            const adminSection = document.getElementById('settings-admin-section');
-            if (adminSection) adminSection.classList.toggle('hidden', false);
             const settingsNavContainer = document.getElementById('settings-nav-container');
-            if (settingsNavContainer) settingsNavContainer.classList.toggle('hidden', user?.role === 'admin');
-            const storeSection = document.getElementById('settings-store-section');
-            if (storeSection) storeSection.classList.toggle('hidden', user?.role !== 'super_admin');
-            ['settings-nav-store','settings-nav-database'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', user?.role !== 'super_admin'); });
-            const adminNav = document.getElementById('settings-nav-admin'); if (adminNav) adminNav.innerHTML = '<i data-lucide="users" class="w-4 h-4"></i> Admin';
+            if (settingsNavContainer) settingsNavContainer.classList.toggle('hidden', user?.role !== 'super_admin');
+            ['settings-nav-store','settings-nav-admin','settings-nav-database'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.toggle('hidden', user?.role !== 'super_admin');
+            });
+            const adminNav = document.getElementById('settings-nav-admin');
+            if (adminNav) adminNav.innerHTML = '<i data-lucide="users" class="w-4 h-4"></i> Admin';
+            // Muat ulang nilai form tidak boleh membuka panel lain.
+            const visibleSection = user?.role === 'super_admin' ? activeSettingsSection : 'settings-admin-section';
+            ['settings-store-section','settings-admin-section','settings-database-section'].forEach(id => {
+                const panel = document.getElementById(id);
+                if (panel) panel.classList.toggle('hidden', id !== visibleSection);
+            });
             document.querySelectorAll('[data-superadmin-only]').forEach(el => el.classList.toggle('hidden', user?.role !== 'super_admin'));
             const sessionMinutes = document.getElementById('setting-session-minutes');
             const sloganInput = document.getElementById('setting-store-slogan');
@@ -4290,7 +4319,66 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
         function exportVoucherList(format,start,end){const pkg=document.getElementById('filter-voucher-pkg')?.value||'all',status=document.getElementById('filter-voucher-status')?.value||'all';const rows=appState.vouchers.filter(v=>(pkg==='all'||v.package_id===pkg)&&(status==='all'||v.status===status)&&(!start&&!end||dateInRange(v.created_at,start,end)));if(!rows.length){showToast('Tidak ada stok voucher yang sesuai dengan filter dan tanggal.','info');return;}const data=rows.map((v,i)=>({No:i+1,'ID Voucher':v.voucher_id||'-','Kode Voucher':v.code||'-',Paket:appState.packages.find(p=>p.id===v.package_id)?.name||v.package_id,Status:v.status==='tersedia'?'Tersedia':'Terjual','Waktu Input':formatDateTime(v.created_at),'Waktu Terjual':v.sold_at?formatDateTime(v.sold_at):'-'}));const base=`Stok_Voucher_${start||'semua'}_${end||'semua'}`;if(format==='excel'){if(!window.XLSX){showToast('Komponen Excel belum termuat.','error');return;}const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),'Stok Voucher');XLSX.writeFile(wb,base+'.xlsx');}else{if(!window.jspdf?.jsPDF){showToast('Komponen PDF belum termuat.','error');return;}const doc=new window.jspdf.jsPDF({orientation:'landscape'});doc.text('DAFTAR STOK VOUCHER KADRIDA CELL',14,15);doc.autoTable({startY:22,head:[Object.keys(data[0])],body:data.map(x=>Object.values(x)),styles:{fontSize:8},theme:'grid'});doc.save(base+'.pdf');}showToast('Ekspor daftar stok voucher berhasil.','success');}
         function exportPackageReport(format,start,end){const txs=appState.transactions.filter(t=>t.status==='berhasil'&&(!start&&!end||dateInRange(t.created_at,start,end)));const data=appState.packages.map(pkg=>{const sold=txs.reduce((n,t)=>n+getApprovedTransactionItems(t).filter(i=>i.package_id===pkg.id).reduce((a,i)=>a+i.quantity,0),0);const revenue=txs.reduce((n,t)=>n+getApprovedTransactionItems(t).filter(i=>i.package_id===pkg.id).reduce((a,i)=>a+i.quantity*i.unit_price,0),0);const income=txs.reduce((n,t)=>n+getApprovedTransactionItems(t).filter(i=>i.package_id===pkg.id).reduce((a,i)=>a+i.quantity*getVoucherIncomePerUnit(i.unit_price),0),0);return {'Paket':pkg.name,'Durasi':pkg.duration,'Harga':pkg.price,'Stok Tersedia':appState.vouchers.filter(v=>v.package_id===pkg.id&&v.status==='tersedia').length,'Terjual pada periode':sold,'Omzet (Rp)':revenue,'Income (Rp)':income};});const base=`Laporan_Stok_Penjualan_${start||'semua'}_${end||'semua'}`;if(format==='excel'){if(!window.XLSX){showToast('Komponen Excel belum termuat.','error');return;}const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),'Stok & Penjualan');XLSX.writeFile(wb,base+'.xlsx');}else{if(!window.jspdf?.jsPDF){showToast('Komponen PDF belum termuat.','error');return;}const doc=new window.jspdf.jsPDF({orientation:'landscape'});doc.text('LAPORAN STOK & PENJUALAN PER PAKET',14,15);doc.text(`Periode: ${start||'Semua'} s.d. ${end||'Semua'}`,14,21);doc.autoTable({startY:27,head:[Object.keys(data[0])],body:data.map(x=>Object.values(x)),styles:{fontSize:8},theme:'grid'});doc.save(base+'.pdf');}showToast('Laporan stok dan penjualan berhasil diekspor.','success');}
         async function downloadDatabaseBackup(){if(!ensureAdminAuthenticated()||appState.adminUser?.role!=='super_admin')return;try{const names=['packages','vouchers','transactions','store_settings'];const backup={format:'KADRIDA_CELL_BACKUP_V1',created_at:new Date().toISOString(),tables:{}};for(const name of names){const {data,error}=await appState.supabaseClient.from(name).select('*');if(error)throw error;backup.tables[name]=data||[];}const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`Backup_KadridaCell_${getNowUtc8ISO().slice(0,10)}.json`;a.click();URL.revokeObjectURL(url);showToast('File backup database berhasil dibuat. Simpan di tempat aman.','success');}catch(e){showToast('Backup gagal: '+e.message,'error');}}
-        async function restoreDatabaseBackup(file){if(!file||!ensureAdminAuthenticated()||appState.adminUser?.role!=='super_admin')return;try{const backup=JSON.parse(await file.text());if(backup.format!=='KADRIDA_CELL_BACKUP_V1'||!backup.tables)throw new Error('Format backup tidak dikenali.');if(!confirm('Restore akan menambahkan atau memperbarui baris berdasarkan file backup. Baris yang tidak ada dalam file tidak dihapus. Pastikan Anda sudah membuat backup terbaru. Lanjutkan?'))return;for(const name of ['packages','vouchers','transactions','store_settings']){const rows=backup.tables[name];if(!Array.isArray(rows))continue;if(rows.length){const {error}=await appState.supabaseClient.from(name).upsert(rows);if(error)throw error;}}await Promise.all([syncAdminVouchersFromSupabase(),syncAdminTransactionsFromSupabase()]);renderAdminDashboard();renderAdminVoucherList();showToast('Restore selesai. Data pada file telah disinkronkan; baris yang tidak ada di file tidak dihapus.','success');}catch(e){showToast('Restore gagal: '+e.message,'error');}finally{const el=document.getElementById('database-restore-file');if(el)el.value='';}}
+        let pendingRestoreBackupFile = null;
+
+        function handleRestoreFileSelection(file) {
+            if (!file) return;
+            if (!ensureAdminAuthenticated() || appState.adminUser?.role !== 'super_admin') {
+                showToast('Restore hanya dapat dilakukan oleh Super Admin.', 'error');
+                const input = document.getElementById('database-restore-file');
+                if (input) input.value = '';
+                return;
+            }
+            pendingRestoreBackupFile = file;
+            const modal = document.getElementById('modal-restore-confirm');
+            const name = document.getElementById('restore-confirm-file-name');
+            if (name) name.textContent = file.name;
+            if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+        }
+
+        function closeRestoreConfirmModal() {
+            const modal = document.getElementById('modal-restore-confirm');
+            if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+            pendingRestoreBackupFile = null;
+            const input = document.getElementById('database-restore-file');
+            if (input) input.value = '';
+        }
+
+        async function confirmRestoreDatabaseBackup() {
+            const file = pendingRestoreBackupFile;
+            if (!file) {
+                showToast('Pilih file backup terlebih dahulu.', 'error');
+                closeRestoreConfirmModal();
+                return;
+            }
+            const button = document.getElementById('restore-confirm-button');
+            if (button) { button.disabled = true; button.textContent = 'Memulihkan...'; }
+            try {
+                const backup = JSON.parse(await file.text());
+                if (backup.format !== 'KADRIDA_CELL_BACKUP_V1' || !backup.tables) throw new Error('Format backup tidak dikenali.');
+                for (const name of ['packages','vouchers','transactions','store_settings']) {
+                    const rows = backup.tables[name];
+                    if (!Array.isArray(rows)) continue;
+                    if (rows.length) {
+                        const { error } = await appState.supabaseClient.from(name).upsert(rows);
+                        if (error) throw error;
+                    }
+                }
+                await Promise.all([syncAdminVouchersFromSupabase(), syncAdminTransactionsFromSupabase()]);
+                renderAdminDashboard();
+                renderAdminVoucherList();
+                closeRestoreConfirmModal();
+                showToast('Restore selesai. Data dari file backup berhasil dipulihkan.', 'success');
+            } catch (e) {
+                showToast('Restore gagal: ' + e.message, 'error');
+            } finally {
+                if (button) { button.disabled = false; button.textContent = 'Ya, Pulihkan Data'; }
+                const input = document.getElementById('database-restore-file');
+                if (input) input.value = '';
+                pendingRestoreBackupFile = null;
+            }
+        }
+
 
         function openResetAllDataModal(){
             if(!ensureAdminAuthenticated()||appState.adminUser?.role!=='super_admin'){
@@ -4786,7 +4874,26 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             }
         });
     }
-    </script>
+    
+        // V3.0.8: setiap modal terbuka berada di atas header dan memburamkan header + running text.
+        (function installGlobalModalLayer() {
+            const update = () => {
+                const hasOpenModal = Array.from(document.querySelectorAll('[id^="modal-"]'))
+                    .some(el => !el.classList.contains('hidden'));
+                document.body.classList.toggle('kadrida-modal-open', hasOpenModal);
+            };
+            const observe = () => {
+                document.querySelectorAll('[id^="modal-"]').forEach(el => {
+                    if (el.dataset.kadridaModalObserved === '1') return;
+                    el.dataset.kadridaModalObserved = '1';
+                    new MutationObserver(update).observe(el, { attributes: true, attributeFilter: ['class', 'style'] });
+                });
+                update();
+            };
+            observe();
+            new MutationObserver(observe).observe(document.body, { childList: true, subtree: true });
+        })();
+</script>
     <!-- Modal Reset Semua Data: hanya Super Admin -->
     <div id="modal-reset-all-data" class="hidden fixed inset-0 z-[11000] bg-slate-950/70 backdrop-blur-sm items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="reset-all-data-title" onclick="if(event.target===this)closeResetAllDataModal()">
         <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden">
