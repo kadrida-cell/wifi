@@ -244,6 +244,10 @@
                     <i data-lucide="message-circle" class="w-4 h-4 text-emerald-600 shrink-0"></i>
                     <span class="hidden sm:inline">WA Admin</span>
                 </a>
+                <button id="btn-local-mode" type="button" onclick="openLocalDatabaseSettings()"
+                        class="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-semibold shadow-sm transition-colors shrink-0 whitespace-nowrap">
+                    <i data-lucide="database" class="w-4 h-4"></i><span>Offline</span>
+                </button>
                 <button id="btn-nav-admin" onclick="handleAdminNavClick()"
                         class="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors shrink-0 whitespace-nowrap">
                     <i id="nav-admin-icon" data-lucide="shield-check" class="w-4 h-4 text-blue-400 shrink-0"></i>
@@ -1607,7 +1611,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
     <!-- JAVASCRIPT APPLICATION LOGIC -->
     <script>
         // ==================== 1. DATA AWAL & KONFIGURASI ====================
-        const DEFAULT_SUPABASE_URL = 'https://qxrauxtlgsezhivxeplc.supabase.co';
+        const DEFAULT_SUPABASE_URL = 'https://qxrauxthlgszehivxeplc.supabase.co';
         const DEFAULT_SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4cmF1eHRsZ3NlemhpdnhlcGxjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNDMzNDAsImV4cCI6MjExMTcxOTM0MH0.nTvw957G5980_6NXDxTxkBo7Ad6fPl_aQx0j_c9wCvM';
         const DEFAULT_FAVICON_DATA_URI = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M8 14a12 12 0 0 1 16 0M11.5 17.5a7 7 0 0 1 9 0M16 21h.01' stroke='white' stroke-width='2.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E";
 
@@ -2210,7 +2214,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
                 unsubscribeFromKadridaRealtime();
                 applyBrandAssets();
                 updateDbStatusBadge('offline');
-                if (showNotif) showToast('Gagal terhubung ke Supabase. Mode lokal telah dinonaktifkan; periksa URL, Anon Key, dan konfigurasi SQL.', 'error');
+                if (showNotif) showToast('Mode Lokal aktif. Atur URL dan Anon Key Supabase melalui tombol Mode Lokal.', 'warning');
             }
         }
 
@@ -2465,7 +2469,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
                 icon.innerHTML = '<i data-lucide="loader-circle" class="w-4 h-4 text-blue-100 animate-spin"></i>';
                 wrap.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-100 text-amber-800 border border-amber-300 text-xs font-extrabold';
             } else {
-                label.textContent = 'Offline — koneksi server terputus';
+                label.textContent = 'Offline — database belum terhubung';
                 icon.innerHTML = '<i data-lucide="alert-triangle" class="w-4 h-4 text-amber-300"></i>';
                 wrap.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-rose-100 text-rose-800 border border-rose-300 text-xs font-extrabold';
             }
@@ -3918,6 +3922,30 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
                         </table>
                     
 
+    <!-- Mode Lokal: hanya untuk konfigurasi koneksi database, bukan transaksi lokal -->
+    <div id="modal-local-database" class="fixed inset-0 z-[120] hidden bg-slate-950/70 backdrop-blur-sm p-3 items-center justify-center">
+        <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between p-4 bg-slate-900 text-white">
+                <div><h3 class="font-extrabold text-base">Offline — Pengaturan Database</h3><p class="text-[11px] text-slate-300">Atur koneksi Supabase tanpa login Admin.</p></div>
+                <button type="button" onclick="closeLocalDatabaseSettings()" class="w-8 h-8 rounded-lg hover:bg-white/10" aria-label="Tutup">✕</button>
+            </div>
+            <div class="p-4 space-y-3">
+                <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                    Offline hanya digunakan untuk memperbaiki koneksi database. Pembelian, persetujuan transaksi, penerbitan voucher, dan pengelolaan stok tetap memerlukan koneksi Supabase.
+                </div>
+                <div><label for="local-sb-url" class="block text-xs font-bold text-slate-700 mb-1">Supabase Project URL</label>
+                    <input id="local-sb-url" type="url" autocomplete="off" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-mono" placeholder="https://project-ref.supabase.co"></div>
+                <div><label for="local-sb-key" class="block text-xs font-bold text-slate-700 mb-1">Supabase Publishable / Anon Public Key</label>
+                    <input id="local-sb-key" type="password" autocomplete="off" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-mono" placeholder="Public key Supabase"></div>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <button type="button" onclick="saveLocalDatabaseSettings()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Simpan & Tes Koneksi</button>
+                    <button type="button" onclick="closeLocalDatabaseSettings()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold">Tutup</button>
+                </div>
+                <p id="local-database-status" class="text-xs text-slate-500" aria-live="polite">Konfigurasi disimpan pada browser ini.</p>
+            </div>
+        </div>
+    </div>
+
     <div id="modal-export-report" class="fixed inset-0 z-[80] hidden bg-slate-900/60 backdrop-blur-sm items-center justify-center p-4">
       <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden">
         <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between"><div><h3 class="font-extrabold">Ekspor Laporan</h3><p id="export-modal-description" class="text-[11px] text-slate-300 mt-1">Tentukan periode laporan.</p></div><button onclick="closeExportModal()" class="w-8 h-8 rounded-full bg-white/10">✕</button></div>
@@ -4976,6 +5004,50 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             }
         }
 
+        function openLocalDatabaseSettings() {
+            const modal = document.getElementById('modal-local-database');
+            const urlInput = document.getElementById('local-sb-url');
+            const keyInput = document.getElementById('local-sb-key');
+            if (urlInput) urlInput.value = appState.supabaseUrl || DEFAULT_SUPABASE_URL;
+            if (keyInput) keyInput.value = appState.supabaseKey || DEFAULT_SUPABASE_KEY;
+            const status = document.getElementById('local-database-status');
+            if (status) status.textContent = appState.isConnectedSupabase
+                ? 'Database sudah terhubung. Kamu dapat mengganti konfigurasi jika diperlukan.'
+                : 'Database belum terhubung. Periksa URL dan public key Supabase.';
+            if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+        }
+
+        function closeLocalDatabaseSettings() {
+            const modal = document.getElementById('modal-local-database');
+            if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+        }
+
+        async function saveLocalDatabaseSettings() {
+            const url = document.getElementById('local-sb-url')?.value.trim() || '';
+            const key = document.getElementById('local-sb-key')?.value.trim() || '';
+            const status = document.getElementById('local-database-status');
+            if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url) || !key) {
+                if (status) status.textContent = 'URL Supabase atau public key belum valid.';
+                showToast('Periksa Project URL dan Anon/Public Key Supabase.', 'error');
+                return;
+            }
+            appState.supabaseUrl = url;
+            appState.supabaseKey = key;
+            localStorage.setItem('kadrida_sb_url', url);
+            localStorage.setItem('kadrida_sb_key', key);
+            if (status) status.textContent = 'Menguji koneksi Supabase...';
+            await connectToSupabase(url, key, false);
+            if (appState.isConnectedSupabase && appState.supabaseClient) {
+                if (status) status.textContent = 'Koneksi Supabase berhasil. Mode Online aktif.';
+                showToast('Supabase berhasil terhubung. Mode Online aktif.', 'success');
+                closeLocalDatabaseSettings();
+                renderStorePackages();
+                return;
+            }
+            if (status) status.textContent = 'Koneksi gagal. Periksa URL, public key, jaringan, dan konfigurasi Supabase.';
+            showToast('Koneksi gagal. Mode Offline tetap aktif untuk memperbaiki konfigurasi.', 'error');
+        }
+
         async function saveSupabaseConfig() {
             if (!ensureAdminAuthenticated()) return;
             refreshAdminSessionExpiry();
@@ -5038,6 +5110,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             const modalIds = [
                 'modal-checkout',
                 'modal-lookup',
+                'modal-local-database',
                 'modal-admin-login',
                 'modal-lookup-voucher-detail',
                 'modal-edit-admin-account'
