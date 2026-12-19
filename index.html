@@ -2189,27 +2189,53 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
         async function connectToSupabase(url, key, showNotif = true) {
             updateDbStatusBadge('connecting');
             try {
+                if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+                    throw new Error('Library Supabase belum termuat. Periksa koneksi internet atau pemblokir script.');
+                }
                 unsubscribeFromKadridaRealtime();
-                const client = window.supabase.createClient(url, key);
-                const { data: pkgData, error: pkgError } = await client.from('packages').select('id');
-                if (pkgError) throw pkgError;
 
+                // Uji endpoint Supabase terlebih dahulu. Jangan jadikan kegagalan tabel
+                // packages atau migrasi SQL sebagai kegagalan koneksi dasar.
+                const normalizedUrl = url.replace(/\/+$/, '');
+                const probe = await fetch(normalizedUrl + '/rest/v1/', {
+                    method: 'GET',
+                    headers: { 'apikey': key, 'Authorization': 'Bearer ' + key },
+                    cache: 'no-store'
+                });
+                if (!probe.ok) {
+                    const detail = await probe.text().catch(() => '');
+                    throw new Error('Supabase menolak URL/Public Key (HTTP ' + probe.status + '). ' + detail.slice(0, 180));
+                }
+
+                const client = window.supabase.createClient(normalizedUrl, key);
                 appState.supabaseClient = client;
+                appState.supabaseUrl = normalizedUrl;
+                appState.supabaseKey = key;
                 appState.isConnectedSupabase = true;
                 updateDbStatusBadge('online');
 
-                if (!pkgData || pkgData.length === 0) {
-                    const { error: seedError } = await client.from('packages').upsert(
-                        DEFAULT_PACKAGES.map(({ id, name, duration, price, category }) => ({ id, name, duration, price, category }))
-                    );
-                    if (seedError) throw seedError;
+                // Pemeriksaan tabel dan sinkronisasi adalah tahap terpisah.
+                // Jika migrasi/tabel belum siap, tetap simpan status koneksi dasar.
+                try {
+                    const { data: pkgData, error: pkgError } = await client.from('packages').select('id').limit(1);
+                    if (pkgError) throw pkgError;
+                    if (!pkgData || pkgData.length === 0) {
+                        const { error: seedError } = await client.from('packages').upsert(
+                            DEFAULT_PACKAGES.map(({ id, name, duration, price, category }) => ({ id, name, duration, price, category }))
+                        );
+                        if (seedError) throw seedError;
+                    }
+                    await syncStoreFromSupabase({ forceSettings: true });
+                    subscribeToKadridaRealtime();
+                    applyBrandAssets();
+                    if (showNotif) showToast('Supabase terhubung dan data toko berhasil diperiksa.', 'success');
+                } catch (dbErr) {
+                    console.warn('Koneksi Supabase aktif, tetapi tabel/migrasi belum siap:', dbErr);
+                    appState.packages = [...DEFAULT_PACKAGES];
+                    appState.storeVoucherCounts = null;
+                    applyBrandAssets();
+                    if (showNotif) showToast('Supabase terhubung, tetapi tabel atau migrasi database perlu diperiksa: ' + (dbErr.message || dbErr), 'warning');
                 }
-
-                // Halaman toko hanya mengambil data ringan yang dibutuhkan pelanggan.
-                await syncStoreFromSupabase({ forceSettings: true });
-                subscribeToKadridaRealtime();
-                applyBrandAssets();
-                if (showNotif) showToast('Terhubung ke database Supabase.com!', 'success');
             } catch (err) {
                 console.error('Supabase connection fallback:', err);
                 appState.isConnectedSupabase = false;
@@ -2217,7 +2243,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
                 unsubscribeFromKadridaRealtime();
                 applyBrandAssets();
                 updateDbStatusBadge('offline');
-                if (showNotif) showToast('Mode Lokal aktif. Atur URL dan Public Key Supabase melalui tombol Mode Lokal.', 'warning');
+                if (showNotif) showToast('Koneksi Supabase gagal: ' + (err.message || err), 'warning');
             }
         }
 
@@ -3963,40 +3989,6 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
                         </table>
                     
 
-    <!-- Mode Lokal: hanya untuk konfigurasi koneksi database, bukan transaksi lokal -->
-    <div id="modal-local-database" class="fixed inset-0 z-[120] hidden bg-slate-950/70 backdrop-blur-sm p-3 items-center justify-center">
-        <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden">
-            <div class="flex items-center justify-between p-4 bg-slate-900 text-white">
-                <div><h3 class="font-extrabold text-base">Mode Lokal — Pengaturan Database</h3><p class="text-[11px] text-slate-300">Atur URL dan Public Key Supabase tanpa harus login Admin.</p></div>
-                <button type="button" onclick="closeLocalDatabaseSettings()" class="w-8 h-8 rounded-lg hover:bg-white/10" aria-label="Tutup">✕</button>
-            </div>
-            <div class="p-4 space-y-3">
-                <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-                    Mode Lokal sementara: halaman toko tetap dapat dibuka dan paket tetap ditampilkan saat Supabase terputus. Pembelian, persetujuan transaksi, penerbitan voucher, dan pengelolaan stok hanya aktif kembali setelah koneksi Supabase pulih.
-                </div>
-                <div><label for="local-sb-url" class="block text-xs font-bold text-slate-700 mb-1">Supabase Project URL</label>
-                    <input id="local-sb-url" type="url" autocomplete="off" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-mono" placeholder="https://project-ref.supabase.co"></div>
-                <div><label for="local-sb-key" class="block text-xs font-bold text-slate-700 mb-1">Supabase Publishable / Anon Public Key</label>
-                    <input id="local-sb-key" type="password" autocomplete="off" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-mono" placeholder="Public key Supabase"></div>
-                <div class="flex flex-col sm:flex-row gap-2">
-                    <button type="button" onclick="saveLocalDatabaseSettings()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Simpan & Tes Koneksi</button>
-                    <button type="button" onclick="closeLocalDatabaseSettings()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold">Tutup</button>
-                </div>
-                <p id="local-database-status" class="text-xs text-slate-500" aria-live="polite">Konfigurasi disimpan pada browser ini.</p>
-            </div>
-        </div>
-    </div>
-
-    <div id="modal-export-report" class="fixed inset-0 z-[80] hidden bg-slate-900/60 backdrop-blur-sm items-center justify-center p-4">
-      <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden">
-        <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between"><div><h3 class="font-extrabold">Ekspor Laporan</h3><p id="export-modal-description" class="text-[11px] text-slate-300 mt-1">Tentukan periode laporan.</p></div><button onclick="closeExportModal()" class="w-8 h-8 rounded-full bg-white/10">✕</button></div>
-        <div class="p-5 space-y-3"><label class="block text-xs font-bold text-slate-700">Tanggal awal<input id="export-date-start" type="date" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"></label><label class="block text-xs font-bold text-slate-700">Tanggal akhir<input id="export-date-end" type="date" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"></label>
-        <p class="text-[11px] text-slate-500">Pilih format file yang akan dibuat.</p><div class="grid grid-cols-2 gap-2"><button onclick="confirmExportReport('excel')" class="py-3 rounded-xl bg-emerald-600 text-white text-sm font-bold"><i data-lucide="file-spreadsheet" class="w-4 h-4 inline"></i> Excel</button><button onclick="confirmExportReport('pdf')" class="py-3 rounded-xl bg-rose-600 text-white text-sm font-bold"><i data-lucide="file-text" class="w-4 h-4 inline"></i> PDF</button></div></div>
-      </div>
-    </div>
-
-</body>
-                    </html>
                 `;
                 const blob = new Blob([excelTableHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
                 const url = URL.createObjectURL(blob);
@@ -5079,14 +5071,13 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             if (status) status.textContent = 'Menguji koneksi Supabase...';
             await connectToSupabase(url, key, false);
             if (appState.isConnectedSupabase && appState.supabaseClient) {
-                if (status) status.textContent = 'Koneksi Supabase berhasil. Mode Online aktif.';
-                showToast('Supabase berhasil terhubung. Mode Online aktif.', 'success');
-                closeLocalDatabaseSettings();
+                if (status) status.textContent = 'URL dan Public Key berhasil terhubung ke Supabase. Jika muncul pesan tabel/migrasi, lanjutkan pemeriksaan SQL; pengaturan sudah tersimpan.';
+                showToast('Koneksi dasar Supabase berhasil. Periksa status tabel/migrasi bila fitur database belum aktif.', 'success');
                 renderStorePackages();
                 return;
             }
-            if (status) status.textContent = 'Koneksi gagal. Periksa URL, public key, jaringan, dan konfigurasi Supabase.';
-            showToast('Koneksi gagal. Mode Lokal tetap tersedia untuk memperbaiki konfigurasi.', 'error');
+            if (status) status.textContent = 'Konfigurasi sudah disimpan di browser ini, tetapi endpoint Supabase menolak koneksi. Periksa URL, Public Key, dan jaringan.';
+            showToast('Konfigurasi disimpan, tetapi koneksi Supabase belum berhasil.', 'error');
         }
 
         async function saveSupabaseConfig() {
@@ -5324,6 +5315,31 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             <div class="p-4 sm:p-5 pt-0 flex justify-end gap-2">
                 <button type="button" onclick="closeEditAdminAccountModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold">Batal</button>
                 <button type="button" onclick="saveEditedAdminAccount()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold">Simpan Perubahan</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Mode Lokal: hanya untuk konfigurasi koneksi database, bukan transaksi lokal -->
+    <div id="modal-local-database" class="fixed inset-0 z-[120] hidden bg-slate-950/70 backdrop-blur-sm p-3 items-center justify-center">
+        <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between p-4 bg-slate-900 text-white">
+                <div><h3 class="font-extrabold text-base">Mode Lokal — Pengaturan Database</h3><p class="text-[11px] text-slate-300">Atur URL dan Public Key Supabase tanpa harus login Admin.</p></div>
+                <button type="button" onclick="closeLocalDatabaseSettings()" class="w-8 h-8 rounded-lg hover:bg-white/10" aria-label="Tutup">✕</button>
+            </div>
+            <div class="p-4 space-y-3">
+                <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                    Mode Lokal sementara: halaman toko tetap dapat dibuka dan paket tetap ditampilkan saat Supabase terputus. Pembelian, persetujuan transaksi, penerbitan voucher, dan pengelolaan stok hanya aktif kembali setelah koneksi Supabase pulih.
+                </div>
+                <div><label for="local-sb-url" class="block text-xs font-bold text-slate-700 mb-1">Supabase Project URL</label>
+                    <input id="local-sb-url" type="url" autocomplete="off" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-mono" placeholder="https://project-ref.supabase.co"></div>
+                <div><label for="local-sb-key" class="block text-xs font-bold text-slate-700 mb-1">Supabase Publishable / Anon Public Key</label>
+                    <input id="local-sb-key" type="password" autocomplete="off" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-mono" placeholder="Public key Supabase"></div>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <button type="button" onclick="saveLocalDatabaseSettings()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Simpan & Tes Koneksi</button>
+                    <button type="button" onclick="closeLocalDatabaseSettings()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold">Tutup</button>
+                </div>
+                <p id="local-database-status" class="text-xs text-slate-500" aria-live="polite">Konfigurasi disimpan pada browser ini.</p>
             </div>
         </div>
     </div>
