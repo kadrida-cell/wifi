@@ -51,11 +51,11 @@
         }
     </script>
     <style>
-        /* V3.0.4: header dan running text selalu tetap di atas tanpa menutupi konten */
+        /* V3.0.5: identitas hanya dari pengaturan database, header lebih rapat, marquee tanpa jeda */
         #kadrida-fixed-header { position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; width: 100% !important; }
         #kadrida-header-spacer { display:block; width:100%; height:var(--kadrida-header-height, 0px); flex:0 0 auto; }
         #kadrida-fixed-header .marquee-track { will-change:transform; }
-        .marquee-track { display:inline-block; width:max-content; white-space:nowrap; animation: kadrida-marquee 24s linear 1; padding-left:100vw; will-change:transform; }
+        .marquee-track { display:inline-block; width:max-content; white-space:nowrap; animation: kadrida-marquee 24s linear infinite; padding-left:100vw; will-change:transform; }
         @keyframes kadrida-marquee { from { transform:translateX(0); } to { transform:translateX(calc(-100% - 100vw)); } }
         /* Custom Scrollbar & Subtle Animations */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -172,8 +172,8 @@
                         <h1 class="brand-title-fluid font-extrabold tracking-tight text-slate-900 truncate">KADRIDA CELL</h1>
                         <span id="db-status-badge" class="hidden" aria-hidden="true">online</span>
                     </div>
-                    <p id="header-store-slogan" class="text-[11px] sm:text-xs text-slate-500 font-medium mt-0.5 truncate"></p>
-                    <p id="header-global-clock" class="text-xs sm:text-sm font-semibold text-blue-700 mt-0.5 tabular-nums tracking-wide" aria-live="off">Menyinkronkan waktu...</p>
+                    <p id="header-store-slogan" class="text-[11px] sm:text-xs text-slate-500 font-medium mt-0 leading-tight truncate"></p>
+                    <p id="header-global-clock" class="text-xs sm:text-sm font-semibold text-blue-700 mt-0 leading-tight tabular-nums tracking-wide" aria-live="off">Menyinkronkan waktu...</p>
                 </div>
             </div>
 
@@ -723,9 +723,9 @@ BRI: 1234-01-000123-50-1 a.n. KADRIDA CELL"
                         <div class="p-3 rounded-xl border border-emerald-200 bg-emerald-50 space-y-2">
                             <h4 class="text-xs font-extrabold text-emerald-900">Identitas Aplikasi</h4>
                             <label class="block text-xs font-semibold text-slate-700">Versi aplikasi</label>
-                            <input id="setting-app-version" maxlength="30" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="">
+                            <input id="setting-app-version" maxlength="30" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="V3.0.5">
                             <label class="block text-xs font-semibold text-slate-700">Hak cipta</label>
-                            <input id="setting-copyright" maxlength="160" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="">
+                            <input id="setting-copyright" maxlength="160" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="© KADRIDA CELL. Hak cipta dilindungi.">
                             <button type="button" onclick="saveAppIdentitySettings()" class="w-full py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">Simpan Versi & Hak Cipta</button>
                         </div>
 
@@ -4091,7 +4091,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             if (sessionMinutes) sessionMinutes.value = appState.settings.session_minutes || 10;
             if (sloganInput) sloganInput.value = appState.settings.store_slogan || '';
             const mt=document.getElementById('setting-marquee-text'); if(mt) mt.value=appState.settings.marquee_text||''; const ms=document.getElementById('setting-marquee-speed'); if(ms) ms.value=appState.settings.marquee_speed||60; const msv=document.getElementById('setting-marquee-speed-value'); if(msv) msv.textContent=ms?.value||60;
-            const av=document.getElementById('setting-app-version'); if(av) av.value=appState.settings.app_version||'V3.0.4'; const cp=document.getElementById('setting-copyright'); if(cp) cp.value=appState.settings.copyright_text||'© KADRIDA CELL. Hak cipta dilindungi.';
+            const av=document.getElementById('setting-app-version'); if(av) av.value=appState.settings.app_version||''; const cp=document.getElementById('setting-copyright'); if(cp) cp.value=appState.settings.copyright_text||'';
             const voucherPrefix = document.getElementById('setting-voucher-id-prefix');
             const voucherPadding = document.getElementById('setting-voucher-id-padding');
             const transactionPrefix = document.getElementById('setting-transaction-id-prefix');
@@ -4294,7 +4294,6 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
         }
 
-        let marqueeRestartTimer = null;
         function syncKadridaHeaderSpacer() {
             const header = document.getElementById('kadrida-fixed-header');
             const spacer = document.getElementById('kadrida-header-spacer');
@@ -4302,25 +4301,6 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             const height = Math.ceil(header.getBoundingClientRect().height);
             document.documentElement.style.setProperty('--kadrida-header-height', `${height}px`);
             spacer.style.height = `${height}px`;
-        }
-        function startKadridaMarqueeCycle(track, wrap, duration) {
-            if (!track || !wrap || wrap.classList.contains('hidden')) return;
-            if (marqueeRestartTimer) clearTimeout(marqueeRestartTimer);
-            track.style.animation = 'none';
-            track.style.visibility = 'visible';
-            track.style.transform = '';
-            void track.offsetWidth;
-            track.style.animation = `kadrida-marquee ${duration}s linear 1`;
-            track.onanimationend = () => {
-                track.style.animation = 'none';
-                track.style.visibility = 'hidden';
-                track.style.transform = '';
-                syncKadridaHeaderSpacer();
-                marqueeRestartTimer = setTimeout(() => {
-                    if (!document.body.contains(track) || wrap.classList.contains('hidden')) return;
-                    startKadridaMarqueeCycle(track, wrap, duration);
-                }, 3000);
-            };
         }
         function applyStoreMarquee() {
             const wrap = document.getElementById('store-marquee-wrap');
@@ -4330,17 +4310,22 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             const value = String(appState.settings.marquee_text || '').trim();
             if (!value) {
                 wrap.classList.add('hidden');
-                if (marqueeRestartTimer) clearTimeout(marqueeRestartTimer);
-                if (track) { track.style.animation = 'none'; track.style.visibility = 'hidden'; }
+                if (track) track.style.animation = 'none';
                 syncKadridaHeaderSpacer();
                 return;
             }
             text.textContent = value;
             wrap.classList.remove('hidden');
             const speed = Math.max(1, Math.min(100, Number(appState.settings.marquee_speed || 60)));
-            // Rentang durasi 208 detik (kecepatan 1) hingga 8 detik (kecepatan 100).
+            // Kecepatan 1 paling lambat, 100 paling cepat. Satu putaran langsung berulang tanpa jeda.
             const duration = Math.max(8, Math.round(210 - 2.02 * speed));
-            if (track) startKadridaMarqueeCycle(track, wrap, duration);
+            if (track) {
+                track.style.animation = 'none';
+                track.style.visibility = 'visible';
+                track.style.transform = '';
+                void track.offsetWidth;
+                track.style.animation = `kadrida-marquee ${duration}s linear infinite`;
+            }
             requestAnimationFrame(syncKadridaHeaderSpacer);
         }
         window.addEventListener('load', syncKadridaHeaderSpacer);
@@ -4353,9 +4338,10 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             }, { once: true });
         }
         function applyAppIdentity() {
-            const status=document.getElementById('hero-db-status'); if(!status)return;
-            let meta=document.getElementById('app-identity-meta'); if(!meta){meta=document.createElement('div');meta.id='app-identity-meta';meta.className='text-[10px] text-white/75 font-semibold mt-1';status.insertAdjacentElement('afterend',meta);}
-            meta.textContent=`${appState.settings.app_version||'V3.0.4'} · ${appState.settings.copyright_text||'© KADRIDA CELL. Hak cipta dilindungi.'}`;
+            // Versi dan hak cipta hanya dikelola/disimpan melalui pengaturan Database.
+            // Tidak ditampilkan pada halaman pelanggan agar tidak kembali ke nilai bawaan.
+            const meta = document.getElementById('app-identity-meta');
+            if (meta) meta.remove();
         }
         async function saveAppIdentitySettings() {
             if(!ensureAdminAuthenticated()||appState.adminUser?.role!=='super_admin')return;
