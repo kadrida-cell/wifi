@@ -115,7 +115,10 @@
         /* V3.0.8: semua dialog selalu berada di atas header dan teks berjalan */
         [id^="modal-"]:not(.hidden) { z-index: 30000 !important; }
         #kadrida-fixed-header { transition: filter .18s ease, opacity .18s ease; }
+        body.kadrida-modal-open { overflow: hidden !important; touch-action: none; }
         body.kadrida-modal-open #kadrida-fixed-header { filter: blur(5px); opacity: .68; pointer-events: none; }
+        [id^="modal-"]:not(.hidden) > :first-child { max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; }
+        #toast-container { z-index: 50000 !important; }
 
     </style>
     <script>
@@ -160,7 +163,7 @@
       </div>
     </div>
 
-    <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-[9999] flex flex-col gap-2 pointer-events-none"></div>
+    <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-[50000] flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- Header / Navbar -->
     <header id="kadrida-fixed-header" class="glass-header fixed top-0 left-0 right-0 z-[100] border-b border-slate-200/80 shadow-sm w-full overflow-hidden">
@@ -504,6 +507,9 @@ a1b2c3d4"
                             <div class="flex flex-wrap items-center gap-2">
                                 <span id="voucher-selected-count" class="text-[11px] text-slate-500">0 dipilih</span>
                                 <button type="button" onclick="openExportModal('vouchers')" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold inline-flex items-center gap-1.5"><i data-lucide="download" class="w-3.5 h-3.5"></i> Ekspor</button>
+                                <button type="button" onclick="backupAvailableVouchers()" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold inline-flex items-center gap-1.5"><i data-lucide="download" class="w-3.5 h-3.5"></i> Backup Stok</button>
+                                <button type="button" onclick="chooseAvailableVoucherRestore()" class="px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold inline-flex items-center gap-1.5"><i data-lucide="upload" class="w-3.5 h-3.5"></i> Restore Stok</button>
+                                <input id="available-voucher-restore-file" type="file" accept="application/json,.json" class="hidden" onchange="handleAvailableVoucherRestoreFile(event)">
                                 <button type="button" onclick="deleteSelectedVouchers()" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold inline-flex items-center gap-1.5"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus Dipilih</button>
                                 <select id="filter-voucher-pkg" onchange="renderAdminVoucherList()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-medium bg-white">
                                     <option value="all">Semua Paket</option>
@@ -565,6 +571,11 @@ a1b2c3d4"
                         </div>
 
                         <div class="space-y-3">
+                            <div class="p-3 rounded-xl border border-indigo-200 bg-indigo-50">
+                                <label class="block text-xs font-bold text-indigo-900 mb-1">Slogan Header Toko</label>
+                                <input id="setting-store-slogan" type="text" maxlength="100" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="Contoh: Kami siap melayani.">
+                                <p class="text-[10px] text-slate-500 mt-1">Slogan yang tampil pada bagian header toko.</p>
+                            </div>
                             <!-- Logo Utama & Favicon -->
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
                                 <div class="space-y-1.5">
@@ -675,11 +686,7 @@ BRI: 1234-01-000123-50-1 a.n. KADRIDA CELL"
                                     <input id="setting-session-minutes" type="number" min="1" max="1440" value="10" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
                                     <p class="text-[10px] text-slate-500 mt-1">Default 10 menit. Sesi diperpanjang selama admin aktif menggunakan dashboard.</p>
                                 </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Slogan header toko</label>
-                                    <input id="setting-store-slogan" type="text" maxlength="100" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="Contoh: Kami siap melayani.">
-                                </div>
-                                <button onclick="saveSuperAdminSettings()" class="w-full py-2 rounded-xl bg-indigo-700 text-white text-xs font-bold">Simpan Sesi & Slogan</button>
+                                <button onclick="saveSuperAdminSettings()" class="w-full py-2 rounded-xl bg-indigo-700 text-white text-xs font-bold">Simpan Pengaturan Sesi</button>
                                 <div class="border-t border-indigo-200 pt-3 space-y-2">
                                     <h4 class="text-xs font-extrabold text-indigo-900">Tambah Admin Baru</h4>
                                     <input id="new-admin-name" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="Nama admin">
@@ -714,8 +721,10 @@ BRI: 1234-01-000123-50-1 a.n. KADRIDA CELL"
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1">Supabase Anon Public Key</label>
-                                <input type="password" id="setting-sb-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                                       class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <div class="relative">
+                                    <input type="password" id="setting-sb-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." autocomplete="off" class="w-full pr-11 px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                    <button type="button" onclick="toggleSupabaseKeyVisibility()" class="absolute inset-y-0 right-0 px-3 text-slate-500 hover:text-emerald-700" aria-label="Tampilkan atau sembunyikan anon public key"><i id="setting-sb-key-eye" data-lucide="eye" class="w-4 h-4"></i></button>
+                                </div>
                             </div>
                             <div class="flex gap-2">
                                 <button onclick="saveSupabaseConfig()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow transition">
@@ -1157,6 +1166,17 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
                 <button type="button" onclick="closeRestoreConfirmModal()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">Batal</button>
                 <button id="restore-confirm-button" type="button" onclick="confirmRestoreDatabaseBackup()" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">Ya, Pulihkan Data</button>
             </div>
+        </div>
+    </div>
+
+
+    <div id="modal-stock-restore-confirm" class="fixed inset-0 z-[30000] hidden bg-slate-950/65 backdrop-blur-sm items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="stock-restore-title">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-5">
+            <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3"><i data-lucide="database-backup" class="w-5 h-5"></i></div>
+            <h3 id="stock-restore-title" class="font-extrabold text-slate-900">Pulihkan Stok Voucher Tersedia</h3>
+            <p id="stock-restore-summary" class="text-sm text-slate-600 mt-2"></p>
+            <p class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-3 mt-3">Data backup hanya akan ditambahkan. Voucher yang sudah ada atau terjual tidak akan ditimpa maupun dihapus.</p>
+            <div class="grid grid-cols-2 gap-2 mt-5"><button type="button" onclick="closeAvailableVoucherRestore()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">Batal</button><button type="button" onclick="confirmAvailableVoucherRestore()" class="py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">Ya, Pulihkan</button></div>
         </div>
     </div>
 
@@ -4058,6 +4078,92 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             });
         }
 
+        // V3.0.9: kunci scroll halaman saat dialog terbuka; toast selalu di lapisan teratas.
+        (function initModalScrollLock() {
+            const update = () => {
+                const opened = [...document.querySelectorAll('[id^="modal-"]')].some(el => !el.classList.contains('hidden'));
+                document.body.classList.toggle('kadrida-modal-open', opened);
+            };
+            const observer = new MutationObserver(update);
+            document.querySelectorAll('[id^="modal-"]').forEach(el => observer.observe(el, { attributes: true, attributeFilter: ['class'] }));
+            document.addEventListener('DOMContentLoaded', update);
+            update();
+        })();
+
+        function toggleSupabaseKeyVisibility() {
+            const input = document.getElementById('setting-sb-key');
+            const icon = document.getElementById('setting-sb-key-eye');
+            if (!input) return;
+            const reveal = input.type === 'password';
+            input.type = reveal ? 'text' : 'password';
+            if (icon) icon.setAttribute('data-lucide', reveal ? 'eye-off' : 'eye');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function backupAvailableVouchers() {
+            if (!ensureAdminAuthenticated()) return;
+            const rows = (appState.vouchers || []).filter(v => v.status === 'tersedia');
+            if (!rows.length) { showToast('Tidak ada voucher tersedia untuk dicadangkan.', 'info'); return; }
+            const payload = { format: 'KADRIDA_CELL_AVAILABLE_VOUCHERS', version: 1, exported_at: new Date().toISOString(), vouchers: rows.map(v => ({ id:v.id, package_id:v.package_id, code:v.code, voucher_id:v.voucher_id, voucher_number:v.voucher_number, status:'tersedia', created_at:v.created_at, sold_at:null })) };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+            const url = URL.createObjectURL(blob); const a = document.createElement('a');
+            a.href = url; a.download = `Backup_Stok_Tersedia_KADRIDA_CELL_${new Date().toISOString().slice(0,10)}.json`;
+            document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+            showToast(`${rows.length} voucher tersedia berhasil dicadangkan.`, 'success');
+        }
+        let pendingAvailableVoucherRestore = null;
+        function chooseAvailableVoucherRestore() {
+            if (!ensureAdminAuthenticated()) return;
+            const input = document.getElementById('available-voucher-restore-file');
+            if (input) { input.value = ''; input.click(); }
+        }
+        function handleAvailableVoucherRestoreFile(event) {
+            const file = event.target.files?.[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const data = JSON.parse(String(reader.result || '{}'));
+                    if (data.format !== 'KADRIDA_CELL_AVAILABLE_VOUCHERS' || data.version !== 1 || !Array.isArray(data.vouchers)) throw new Error('Format file backup tidak dikenali.');
+                    const rows = data.vouchers;
+                    if (!rows.length || rows.length > 50000) throw new Error('Jumlah data backup kosong atau melebihi batas 50.000 voucher.');
+                    const seenCodes = new Set(), seenIds = new Set();
+                    for (const v of rows) {
+                        if (!v || !v.id || !v.package_id || !String(v.code || '').trim() || v.status !== 'tersedia') throw new Error('File berisi data voucher tidak valid atau bukan berstatus tersedia.');
+                        const code = String(v.code).trim().toLowerCase(), id = String(v.id);
+                        if (seenCodes.has(code) || seenIds.has(id)) throw new Error('File backup mengandung ID atau kode voucher duplikat.');
+                        seenCodes.add(code); seenIds.add(id);
+                        if (!(appState.packages || []).some(p => String(p.id) === String(v.package_id))) throw new Error(`Paket ${v.package_id} tidak ditemukan pada website ini.`);
+                    }
+                    pendingAvailableVoucherRestore = rows;
+                    document.getElementById('stock-restore-summary').textContent = `File ${file.name} berisi ${rows.length} voucher tersedia. Sistem akan melewati voucher yang ID atau kodenya sudah ada.`;
+                    const modal = document.getElementById('modal-stock-restore-confirm'); modal.classList.remove('hidden'); modal.classList.add('flex');
+                    if (window.lucide) lucide.createIcons();
+                } catch (err) { showToast('Backup tidak dapat dibaca: ' + err.message, 'error'); }
+            };
+            reader.onerror = () => showToast('Gagal membaca file backup.', 'error');
+            reader.readAsText(file);
+        }
+        function closeAvailableVoucherRestore() {
+            const modal = document.getElementById('modal-stock-restore-confirm'); modal.classList.add('hidden'); modal.classList.remove('flex'); pendingAvailableVoucherRestore = null;
+        }
+        async function confirmAvailableVoucherRestore() {
+            if (!ensureAdminAuthenticated() || !pendingAvailableVoucherRestore?.length) return;
+            const rows = pendingAvailableVoucherRestore;
+            try {
+                if (!appState.isConnectedSupabase || !appState.supabaseClient) throw new Error('Hubungkan Supabase terlebih dahulu untuk memulihkan stok online.');
+                const existing = appState.vouchers || [];
+                const existingIds = new Set(existing.map(v => String(v.id)));
+                const existingCodes = new Set(existing.map(v => String(v.code || '').trim().toLowerCase()));
+                const insertRows = rows.filter(v => !existingIds.has(String(v.id)) && !existingCodes.has(String(v.code).trim().toLowerCase())).map(v => ({ id:v.id, package_id:v.package_id, code:String(v.code).trim(), voucher_id:v.voucher_id || null, voucher_number:v.voucher_number ?? null, status:'tersedia', created_at:v.created_at || new Date().toISOString(), sold_at:null }));
+                if (!insertRows.length) throw new Error('Semua voucher pada backup sudah ada. Tidak ada data yang dipulihkan.');
+                const { error } = await appState.supabaseClient.from('vouchers').insert(insertRows);
+                if (error) throw error;
+                closeAvailableVoucherRestore();
+                await syncAdminVouchersFromSupabase(); renderAdminVoucherList(); renderAdminDashboard(); renderStorePackages();
+                showToast(`${insertRows.length} voucher berhasil dipulihkan. ${rows.length-insertRows.length} duplikat dilewati.`, 'success');
+            } catch (err) { showToast('Restore stok gagal: ' + err.message, 'error'); }
+        }
+
         // ==================== 10. PENGATURAN LOGO, QRIS, TOKO & SUPABASE ====================
         function updateQrisPayloadBadge() {
             const payload = document.getElementById('setting-qris-payload').value.trim();
@@ -4533,10 +4639,10 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
         async function saveSuperAdminSettings() {
             if (!ensureAdminAuthenticated() || appState.adminUser?.role !== 'super_admin') return;
             const minutes = Number(document.getElementById('setting-session-minutes').value);
-            const slogan = document.getElementById('setting-store-slogan').value.trim();
+            const slogan = (appState.settings.store_slogan || 'Kami siap melayani.').trim();
             const marqueeText = document.getElementById('setting-marquee-text')?.value.trim() || ''; const marqueeSpeed = Number(document.getElementById('setting-marquee-speed')?.value || 60);
-            if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440 || !slogan) {
-                showToast('Isi interval 1–1440 menit dan slogan.', 'error');
+            if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440) {
+                showToast('Isi interval sesi antara 1–1440 menit.', 'error');
                 return;
             }
             try {
@@ -4551,7 +4657,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
                 appState.settings.store_slogan = slogan; appState.settings.marquee_text=marqueeText; appState.settings.marquee_speed=marqueeSpeed;
                 const {error:storeError}=await appState.supabaseClient.from('store_settings').upsert([{id:1,marquee_text:marqueeText,marquee_speed:marqueeSpeed}]); if(storeError) throw storeError;
                 applyStoreSlogan(); applyStoreMarquee();
-                showToast('Interval sesi, slogan, dan teks berjalan berhasil disimpan.', 'success');
+                showToast('Pengaturan sesi dan teks berjalan berhasil disimpan.', 'success');
                 await sendAdminHeartbeat();
             } catch (error) { showToast(error.message, 'error'); }
         }
@@ -4668,6 +4774,8 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
         async function saveStoreSettings() {
             if (!ensureAdminAuthenticated()) return;
 
+            const newSlogan = document.getElementById('setting-store-slogan')?.value.trim() || '';
+            if (!newSlogan) { showToast('Slogan header toko wajib diisi.', 'error'); return; }
             const bankInfo = document.getElementById('setting-bank-info').value.trim();
             appState.settings.marquee_text = document.getElementById('setting-marquee-text')?.value.trim() || '';
             appState.settings.marquee_speed = Math.max(1, Math.min(100, Number(document.getElementById('setting-marquee-speed')?.value || 60)));
@@ -4689,6 +4797,10 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
 
             try {
                 if (appState.isConnectedSupabase && appState.supabaseClient) {
+                    const sloganResult = await adminRpc('kadrida_admin_update_settings', { p_session_id: appState.adminSession.session_id, p_device_id: getDeviceId(), p_session_minutes: Number(appState.settings.session_minutes || 10), p_store_slogan: newSlogan });
+                    if (!sloganResult?.ok) throw new Error(sloganResult?.message || sloganResult?.code || 'Gagal menyimpan slogan.');
+                    appState.settings.store_slogan = newSlogan;
+                    applyStoreSlogan();
                     const { error } = await appState.supabaseClient.from('store_settings').upsert([{
                         id: 1,
                         qris_image: appState.settings.qris_image || null,
@@ -4703,7 +4815,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
                     }]);
                     if (error) throw error;
                 }
-                showToast('Pengaturan Logo, QRIS & Rekening berhasil disimpan!', 'success');
+                showToast('Pengaturan Toko, slogan, Logo, QRIS & Rekening berhasil disimpan!', 'success');
             } catch (err) {
                 showToast('Tersimpan lokal, namun gagal sinkron Supabase: ' + err.message, 'error');
             }
