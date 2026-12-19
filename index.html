@@ -264,8 +264,8 @@
             <!-- Hero Banner -->
             <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-800 text-white p-6 sm:p-8 shadow-lg shadow-blue-900/10">
                 <div class="relative z-10 max-w-2xl space-y-3">
-                    <div id="hero-db-status" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/15 backdrop-blur-sm text-xs font-semibold text-white" style="min-height:30px;min-width:0;white-space:nowrap;flex-wrap:nowrap;align-self:flex-start" role="status" aria-live="polite">
-                        <span id="hero-db-status-icon" class="relative flex h-2.5 w-2.5"><span class="absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75 animate-ping"></span><span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span></span>
+                    <div id="hero-db-status" class="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-white/15 backdrop-blur-sm text-xs font-semibold text-white" style="min-height:30px;min-width:0;white-space:nowrap;flex-wrap:nowrap;align-self:flex-start" role="status" aria-live="polite">
+                        <span id="hero-db-status-icon" class="relative flex h-8 w-8 items-center justify-center shrink-0"><span class="absolute inline-flex h-6 w-6 rounded-full bg-emerald-300 opacity-75 animate-ping"></span><span class="relative inline-flex rounded-full h-4 w-4 bg-emerald-400"></span></span>
                         <span id="hero-db-status-text" style="white-space:nowrap;line-height:1">Menghubungkan ke server...</span>
                     </div>
                     <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
@@ -1515,10 +1515,10 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
 
     <!-- ==================== MODAL 3: LOGIN ADMIN ==================== -->
     <div id="modal-admin-login" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-900 text-white">
+        <div id="admin-login-card" class="bg-white w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden">
+            <div id="admin-login-header" class="px-5 py-4 border-b border-blue-100 flex items-center justify-between bg-blue-700 text-white">
                 <div class="flex items-center gap-2">
-                    <i data-lucide="shield-check" class="w-5 h-5 text-blue-400"></i>
+                    <i id="admin-login-icon" data-lucide="shield-check" class="w-6 h-6 text-blue-100"></i>
                     <h3 id="admin-login-title" class="font-bold text-base">Login Administrator</h3>
                 </div>
                 <button onclick="closeAdminLoginModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">
@@ -1528,19 +1528,15 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             <form onsubmit="handleAdminLogin(event)" class="p-5 space-y-4">
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Username</label>
-                    <input type="text" id="admin-username" required placeholder="admin"
+                    <input type="text" id="admin-username" required placeholder="admin" autocomplete="username"
                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Password</label>
-                    <div class="relative"><input type="password" id="admin-password" required placeholder="••••••••" class="w-full pr-12 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"><button type="button" onclick="togglePasswordVisibility('admin-password',this)" class="absolute inset-y-0 right-2 px-2 text-slate-500" aria-label="Tampilkan password"><i data-lucide="eye" class="w-4 h-4"></i></button></div>
+                    <div class="relative"><input type="password" id="admin-password" required placeholder="••••••••" autocomplete="current-password" class="w-full pr-12 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"><button type="button" onclick="togglePasswordVisibility('admin-password',this)" class="absolute inset-y-0 right-2 px-2 text-slate-500" aria-label="Tampilkan password"><i data-lucide="eye" class="w-4 h-4"></i></button></div>
                 </div>
-                <div id="admin-login-hint" class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-500">
-                    Login menggunakan akun administrator yang tersimpan di database.
-                </div>
-                <button id="admin-login-submit" type="submit" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow transition">
-                    Masuk ke Dashboard
-                </button>
+                <div id="admin-login-hint" class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-800">Login menggunakan akun administrator yang terdaftar di database Supabase.</div>
+                <button id="admin-login-submit" type="submit" class="w-full py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm shadow transition">Masuk ke Dashboard</button>
             </form>
         </div>
     </div>
@@ -2519,9 +2515,6 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
         }
 
         function updateDbStatusBadge(state) {
-            if (state === 'online') appState.isConnectedSupabase = true;
-            else if (state === 'offline') appState.isConnectedSupabase = false;
-            updateAdminLoginModeUI();
             const badge = document.getElementById('db-status-badge');
             if (badge) badge.classList.add('hidden');
             const wrap = document.getElementById('hero-db-status');
@@ -2530,18 +2523,19 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             if (!wrap || !label || !icon) return;
             if (state === 'online') {
                 label.textContent = 'Online';
-                icon.innerHTML = '<span class="absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75 animate-ping"></span><span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>';
-                wrap.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-extrabold';
+                icon.innerHTML = '<span class="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-90 animate-ping"></span><span class="relative inline-flex rounded-full h-4 w-4 bg-emerald-500 ring-2 ring-emerald-200"></span>';
+                wrap.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-950 border border-emerald-400 text-xs font-extrabold';
             } else if (state === 'connecting') {
                 label.textContent = 'Menghubungkan ke server...';
-                icon.innerHTML = '<i data-lucide="loader-circle" class="w-4 h-4 text-blue-100 animate-spin"></i>';
-                wrap.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-100 text-amber-800 border border-amber-300 text-xs font-extrabold';
+                icon.innerHTML = '<i data-lucide="loader-circle" class="w-8 h-8 sm:w-9 sm:h-9 text-amber-600 animate-spin"></i>';
+                wrap.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-100 text-amber-950 border border-amber-400 text-xs font-extrabold';
             } else {
                 label.textContent = 'Offline — database belum terhubung';
-                icon.innerHTML = '<i data-lucide="alert-triangle" class="w-4 h-4 text-amber-300"></i>';
-                wrap.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-rose-100 text-rose-800 border border-rose-300 text-xs font-extrabold';
+                icon.innerHTML = '<i data-lucide="alert-triangle" class="w-8 h-8 sm:w-9 sm:h-9 text-rose-600"></i>';
+                wrap.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-rose-100 text-rose-950 border border-rose-400 text-xs font-extrabold';
             }
             if (window.lucide) lucide.createIcons();
+            updateAdminLoginModeUI();
             applyAppIdentity();
         }
 
@@ -3340,25 +3334,34 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
         }
 
         function updateAdminLoginModeUI() {
-            const offline = !appState.isConnectedSupabase || !appState.supabaseClient;
+            const online = Boolean(appState.isConnectedSupabase && appState.supabaseClient);
+            const header = document.getElementById('admin-login-header');
+            const icon = document.getElementById('admin-login-icon');
             const title = document.getElementById('admin-login-title');
             const hint = document.getElementById('admin-login-hint');
             const submit = document.getElementById('admin-login-submit');
-            const header = document.querySelector('#modal-admin-login .bg-slate-900');
-            const icon = document.querySelector('#modal-admin-login [data-lucide="shield-check"]');
-            if (title) title.textContent = offline ? 'Login Offline' : 'Login Administrator';
-            if (hint) {
-                hint.textContent = offline
-                    ? 'Supabase sedang offline. Masuk sebagai Super Admin Offline untuk membuka menu pengaturan toko, admin, dan database. Data pesanan serta voucher online tidak dimuat.'
-                    : 'Login menggunakan akun administrator yang tersimpan di database.';
-                hint.className = offline
-                    ? 'p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800'
-                    : 'p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-500';
+            const username = document.getElementById('admin-username');
+            const password = document.getElementById('admin-password');
+            if (!header || !title || !hint || !submit) return;
+            document.querySelectorAll('button').forEach(btn => { if ((btn.textContent || '').trim() === 'Masuk Mode Offline') btn.remove(); });
+            if (online) {
+                header.className = 'px-5 py-4 border-b border-blue-100 flex items-center justify-between bg-blue-700 text-white';
+                if (icon) { icon.setAttribute('data-lucide', 'shield-check'); icon.className = 'w-6 h-6 text-blue-100'; }
+                title.textContent = 'Login Administrator';
+                hint.className = 'p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-800';
+                hint.textContent = 'Login menggunakan akun administrator yang terdaftar di database.';
+                submit.className = 'w-full py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm shadow transition';
+                [username, password].forEach(el => { if (el) el.className = el.className.replace(/focus:ring-amber-500/g, 'focus:ring-blue-500'); });
+            } else {
+                header.className = 'px-5 py-4 border-b border-amber-200 flex items-center justify-between bg-amber-600 text-white';
+                if (icon) { icon.setAttribute('data-lucide', 'wifi-off'); icon.className = 'w-6 h-6 text-amber-100'; }
+                title.textContent = 'Login Offline';
+                hint.className = 'p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900';
+                hint.textContent = 'Koneksi database sedang offline. Masuk menggunakan akun offline untuk membuka seluruh menu pengaturan. Pesanan dan data online tidak dimuat.';
+                submit.className = 'w-full py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm shadow transition';
+                [username, password].forEach(el => { if (el) el.className = el.className.replace(/focus:ring-blue-500/g, 'focus:ring-amber-500'); });
             }
-            if (submit) submit.textContent = offline ? 'Masuk ke Dashboard' : 'Masuk ke Dashboard';
-            if (header) header.classList.toggle('bg-amber-700', offline);
-            if (header) header.classList.toggle('bg-slate-900', !offline);
-            if (icon) icon.className = offline ? 'w-5 h-5 text-amber-200' : 'w-5 h-5 text-blue-400';
+            if (window.lucide) lucide.createIcons();
         }
 
         function handleAdminNavClick() {
@@ -3366,8 +3369,8 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
                 refreshAdminSessionExpiry();
                 switchMainView('admin');
             } else {
-                updateAdminLoginModeUI();
                 document.getElementById('modal-admin-login').classList.remove('hidden');
+                updateAdminLoginModeUI();
             }
         }
 
@@ -3384,7 +3387,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
                     activateOfflineAdminMode();
                     return;
                 }
-                showToast('Database belum terhubung. Gunakan kredensial Mode Offline atau hubungkan Supabase.', 'error');
+                showToast('Supabase belum terhubung. Gunakan username dan password akun offline untuk masuk.', 'error');
                 return;
             }
             try {
@@ -3522,6 +3525,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             if (viewName === 'admin') {
                 if (!ensureAdminAuthenticated()) {
                     document.getElementById('modal-admin-login').classList.remove('hidden');
+                    updateAdminLoginModeUI();
                     return;
                 }
                 refreshAdminSessionExpiry();
@@ -5078,6 +5082,16 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             } catch (err) {
                 showToast('Tersimpan lokal, namun gagal sinkron Supabase: ' + err.message, 'error');
             }
+        }
+
+        function loginOfflineAccessFromAdminForm() {
+            const username = document.getElementById('admin-username')?.value.trim() || '';
+            const password = document.getElementById('admin-password')?.value || '';
+            if (username !== 'admin' || password !== '@admin123') {
+                showToast('Username atau password Mode Offline salah.', 'error');
+                return;
+            }
+            activateOfflineAdminMode();
         }
 
         function activateOfflineAdminMode() {
