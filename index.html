@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#071b49">
     <meta name="mobile-web-app-capable" content="yes">
     <title>KADRIDA CELL | Voucher WiFi</title>
-    <!-- Revisi antarmuka V3.0.6 berbasis index V3.0.5 -->
+    <!-- Revisi antarmuka V3.1.1 berbasis index V3.1.0 -->
     <link id="app-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M8 14a12 12 0 0 1 16 0M11.5 17.5a7 7 0 0 1 9 0M16 21h.01' stroke='white' stroke-width='2.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -124,7 +124,20 @@
         [id^="modal-"]:not(.hidden) { z-index: 30000 !important; }
         #kadrida-fixed-header { transition: filter .18s ease, opacity .18s ease; }
         body.kadrida-modal-open { overflow: hidden !important; touch-action: none; }
-        body.kadrida-modal-open #kadrida-fixed-header { filter: blur(5px); opacity: .68; pointer-events: none; }
+        /* Header dan running text tetap solid ketika modal terbuka; hanya lapisan halaman di belakang modal yang tertutup. */
+        body.kadrida-modal-open #kadrida-fixed-header {
+            filter: none !important;
+            opacity: 1 !important;
+            background: #ffffff !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            pointer-events: none;
+        }
+        body.kadrida-modal-open #store-marquee-wrap {
+            opacity: 1 !important;
+            background: #0f172a !important;
+            filter: none !important;
+        }
         [id^="modal-"]:not(.hidden) > :first-child { max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; }
         #toast-container { z-index: 50000 !important; }
 
@@ -399,7 +412,7 @@
                                 <select id="tx-filter-package" onchange="appState.txPage=1; renderAdminDashboard()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs bg-white"><option value="all">Semua Paket</option></select>
                                 <button onclick="openExportModal('transactions')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"><i data-lucide="download" class="w-3.5 h-3.5"></i> Ekspor</button>
                             </div>
-                            <div class="flex items-center justify-start gap-2"><span id="tx-selected-count" class="text-[11px] text-slate-500">0 dipilih</span><button type="button" onclick="deleteSelectedTransactions()" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold inline-flex items-center gap-1.5"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus Dipilih</button></div>
+                            <div class="flex items-center justify-start gap-2"><button id="btn-delete-selected-transactions" type="button" onclick="deleteSelectedTransactions()" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold inline-flex items-center gap-1.5"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus Dipilih (0)</button></div>
                         </div>
                     </div>
                     <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-slate-100 bg-slate-50/60">
@@ -513,12 +526,12 @@ a1b2c3d4"
                                 <p class="text-xs text-slate-500">Filter berdasarkan paket atau status (Waktu UTC+08:00)</p>
                             </div>
                             <div class="flex flex-wrap items-center gap-2">
-                                <span id="voucher-selected-count" class="text-[11px] text-slate-500">0 dipilih</span>
+                                <span id="voucher-filtered-count" data-total="0" class="text-[11px] text-slate-500">0 voucher sesuai filter</span>
                                 <button type="button" onclick="openExportModal('vouchers')" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold inline-flex items-center gap-1.5"><i data-lucide="download" class="w-3.5 h-3.5"></i> Ekspor</button>
                                 <button type="button" onclick="backupAvailableVouchers()" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold inline-flex items-center gap-1.5"><i data-lucide="download" class="w-3.5 h-3.5"></i> Backup Stok</button>
                                 <button type="button" onclick="chooseAvailableVoucherRestore()" class="px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold inline-flex items-center gap-1.5"><i data-lucide="upload" class="w-3.5 h-3.5"></i> Restore Stok</button>
                                 <input id="available-voucher-restore-file" type="file" accept="application/json,.json" class="hidden" onchange="handleAvailableVoucherRestoreFile(event)">
-                                <button type="button" onclick="deleteSelectedVouchers()" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold inline-flex items-center gap-1.5"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus Dipilih</button>
+                                <button type="button" id="btn-delete-selected-vouchers" onclick="deleteSelectedVouchers()" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold inline-flex items-center gap-1.5"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus Dipilih (0)</button>
                                 <select id="filter-voucher-pkg" onchange="renderAdminVoucherList()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-medium bg-white">
                                     <option value="all">Semua Paket</option>
                                 </select>
@@ -530,6 +543,12 @@ a1b2c3d4"
                             </div>
                         </div>
 
+                        <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-slate-100 bg-slate-50/60">
+                            <label class="text-xs text-slate-600 flex items-center gap-2">Tampilkan
+                                <select id="voucher-page-size" onchange="changeVoucherPageSize(this.value)" class="px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs"><option value="10" selected>10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option></select> baris
+                            </label>
+                            <div class="flex items-center gap-2 text-xs"><span id="voucher-page-info" class="text-slate-500">1 / 1</span><button type="button" onclick="changeVoucherPage(-1)" class="w-8 h-8 rounded-lg border border-slate-200 bg-white" aria-label="Halaman sebelumnya">‹</button><button type="button" onclick="changeVoucherPage(1)" class="w-8 h-8 rounded-lg border border-slate-200 bg-white" aria-label="Halaman berikutnya">›</button></div>
+                        </div>
                         <div class="overflow-x-auto max-h-[480px] overflow-y-auto">
                             <table class="w-full text-left border-collapse">
                                 <thead class="sticky top-0 bg-slate-50 border-b border-slate-200 z-10">
@@ -3631,9 +3650,10 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             appState.txPage = Math.max(1, Number(appState.txPage || 1) + Number(delta || 0)); renderAdminDashboard();
         }
         function updateTransactionSelectionCount() {
-            const selected = document.querySelectorAll('.tx-row-select:checked').length;
-            const label = document.getElementById('tx-selected-count');
-            if (label) label.textContent = `${selected} dipilih`;
+            const selected = document.querySelectorAll('.tx-row-select:checked:not(:disabled)').length;
+            const button = document.getElementById('btn-delete-selected-transactions');
+            if (button) button.innerHTML = `<i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus Dipilih (${selected})`;
+            if (window.lucide) lucide.createIcons();
         }
         function toggleSelectAllTransactions(checked) {
             document.querySelectorAll('.tx-row-select:not(:disabled)').forEach(el => { el.checked = checked; });
@@ -3946,76 +3966,105 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             }
         }
 
+        let voucherPage = 1;
+        let voucherPageSize = 10;
+        const selectedVoucherIds = new Set();
+        function changeVoucherPage(delta) {
+            const total = Number(document.getElementById('voucher-filtered-count')?.dataset.total || 0);
+            const pages = Math.max(1, Math.ceil(total / voucherPageSize));
+            voucherPage = Math.min(pages, Math.max(1, voucherPage + Number(delta || 0)));
+            renderAdminVoucherList();
+        }
+        function changeVoucherPageSize(value) {
+            voucherPageSize = Math.max(1, Number(value) || 10);
+            voucherPage = 1;
+            renderAdminVoucherList();
+        }
         function renderAdminVoucherList() {
             const pkgFilter = document.getElementById('filter-voucher-pkg').value;
             const statusFilter = document.getElementById('filter-voucher-status').value;
-
-            const filtered = appState.vouchers.filter(v => {
-                const matchPkg = pkgFilter === 'all' || v.package_id === pkgFilter;
-                const matchStatus = statusFilter === 'all' || v.status === statusFilter;
-                return matchPkg && matchStatus;
-            });
-
+            const filtered = appState.vouchers.filter(v =>
+                (pkgFilter === 'all' || v.package_id === pkgFilter) &&
+                (statusFilter === 'all' || v.status === statusFilter)
+            );
+            const total = filtered.length;
+            const pageCount = Math.max(1, Math.ceil(total / voucherPageSize));
+            voucherPage = Math.min(Math.max(1, voucherPage), pageCount);
+            const pageRows = filtered.slice((voucherPage - 1) * voucherPageSize, voucherPage * voucherPageSize);
+            const countEl = document.getElementById('voucher-filtered-count');
+            if (countEl) { countEl.textContent = `${total} voucher sesuai filter`; countEl.dataset.total = String(total); }
+            const pageInfo = document.getElementById('voucher-page-info');
+            if (pageInfo) pageInfo.textContent = `${voucherPage} / ${pageCount}`;
             const tbody = document.getElementById('admin-vouchers-tbody');
-            if (filtered.length === 0) {
+            if (!total) {
                 tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-xs">Tidak ada data kode voucher sesuai filter.</td></tr>`;
-                const selectAll = document.getElementById('voucher-select-all');
-                if (selectAll) selectAll.checked = false;
-                updateVoucherSelectionCount();
-                return;
-            }
-
-            tbody.innerHTML = filtered.slice(0, 150).map(v => {
-                const pkg = appState.packages.find(p => p.id === v.package_id);
-                const isAvail = v.status === 'tersedia';
-                const timeInfo = isAvail
-                    ? `<span class="text-[11px] text-slate-500">Input: ${formatDateTime(v.created_at)}</span>`
-                    : `<span class="text-[11px] text-slate-600 block">Input: ${formatDateTime(v.created_at)}</span><span class="text-[10px] text-emerald-700 font-medium">Terjual: ${formatDateTime(v.sold_at)}</span>`;
-
-                return `
-                    <tr class="hover:bg-slate-50/70">
-                        <td class="py-2.5 px-3"><input type="checkbox" class="voucher-row-select w-4 h-4 accent-rose-600" value="${escapeHtml(v.id)}" onchange="updateVoucherSelectionCount()" aria-label="Pilih voucher ${escapeHtml(v.voucher_id || v.code)}"></td>
+            } else {
+                tbody.innerHTML = pageRows.map(v => {
+                    const pkg = appState.packages.find(p => p.id === v.package_id);
+                    const isAvail = v.status === 'tersedia';
+                    const timeInfo = isAvail
+                        ? `<span class="text-[11px] text-slate-500">Input: ${formatDateTime(v.created_at)}</span>`
+                        : `<span class="text-[11px] text-slate-600 block">Input: ${formatDateTime(v.created_at)}</span><span class="text-[10px] text-emerald-700 font-medium">Terjual: ${formatDateTime(v.sold_at)}</span>`;
+                    return `<tr class="hover:bg-slate-50/70">
+                        <td class="py-2.5 px-3"><input type="checkbox" class="voucher-row-select w-4 h-4 accent-rose-600" value="${escapeHtml(v.id)}" ${selectedVoucherIds.has(String(v.id)) ? 'checked' : ''} onchange="setVoucherSelection(this)" aria-label="Pilih voucher ${escapeHtml(v.voucher_id || v.code)}"></td>
                         <td class="py-2.5 px-4"><span class="block font-mono font-bold text-indigo-700">${escapeHtml(v.voucher_id || '-')}</span><span class="block text-[10px] text-slate-500">${escapeHtml(v.code)}</span></td>
                         <td class="py-2.5 px-4 text-slate-600">${pkg ? `${pkg.name} (${pkg.duration})` : v.package_id}</td>
                         <td class="py-2.5 px-4">${timeInfo}</td>
-                        <td class="py-2.5 px-4">
-                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${isAvail ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
-                                ${isAvail ? 'Tersedia' : 'Terjual'}
-                            </span>
-                        </td>
-                        <td class="py-2.5 px-4 text-right whitespace-nowrap">
-                            ${isAvail ? `<button onclick="editVoucherItem('${v.id}')" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50" title="Edit kode voucher"><i data-lucide="pencil" class="w-4 h-4"></i></button>` : ''}
-                            <button onclick="deleteVoucherItem('${v.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50" title="Hapus voucher"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
-            const voucherSelectAll = document.getElementById('voucher-select-all');
-            if (voucherSelectAll) voucherSelectAll.checked = false;
+                        <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${isAvail ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${isAvail ? 'Tersedia' : 'Terjual'}</span></td>
+                        <td class="py-2.5 px-4 text-right whitespace-nowrap">${isAvail ? `<button onclick="editVoucherItem('${v.id}')" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50" title="Edit kode voucher"><i data-lucide="pencil" class="w-4 h-4"></i></button>` : ''}<button onclick="deleteVoucherItem('${v.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50" title="Hapus voucher"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td>
+                    </tr>`;
+                }).join('');
+            }
+            const selectAll = document.getElementById('voucher-select-all');
+            if (selectAll) selectAll.checked = pageRows.length > 0 && pageRows.every(v => selectedVoucherIds.has(String(v.id)));
             updateVoucherSelectionCount();
-            lucide.createIcons();
-            applyBrandAssets(); initVoucherImportDrop();
+            lucide.createIcons(); applyBrandAssets(); initVoucherImportDrop();
         }
 
+        function setVoucherSelection(el) {
+            if (!el) return;
+            if (el.checked) selectedVoucherIds.add(String(el.value));
+            else selectedVoucherIds.delete(String(el.value));
+            updateVoucherSelectionCount();
+        }
         function updateVoucherSelectionCount() {
-            const selected = document.querySelectorAll('.voucher-row-select:checked').length;
-            const label = document.getElementById('voucher-selected-count');
-            if (label) label.textContent = `${selected} dipilih`;
+            const button = document.getElementById('btn-delete-selected-vouchers');
+            if (button) button.innerHTML = `<i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus Dipilih (${selectedVoucherIds.size})`;
+            const selectAll = document.getElementById('voucher-select-all');
+            if (selectAll) {
+                const pageIds = [...document.querySelectorAll('.voucher-row-select')].map(el => String(el.value));
+                selectAll.checked = pageIds.length > 0 && pageIds.every(id => selectedVoucherIds.has(id));
+            }
+            if (window.lucide) lucide.createIcons();
         }
         function toggleSelectAllVouchers(checked) {
-            document.querySelectorAll('.voucher-row-select').forEach(el => { el.checked = checked; });
-            updateVoucherSelectionCount();
+            // Samakan perilaku dengan daftar pesanan: centang semua hanya berlaku pada baris
+            // yang sedang tampil di halaman aktif (10/25/50/100), bukan seluruh hasil filter.
+            const pkgFilter = document.getElementById('filter-voucher-pkg').value;
+            const statusFilter = document.getElementById('filter-voucher-status').value;
+            const filtered = appState.vouchers.filter(v =>
+                (pkgFilter === 'all' || v.package_id === pkgFilter) &&
+                (statusFilter === 'all' || v.status === statusFilter)
+            );
+            const start = (voucherPage - 1) * voucherPageSize;
+            const pageRows = filtered.slice(start, start + voucherPageSize);
+            pageRows.forEach(v => checked
+                ? selectedVoucherIds.add(String(v.id))
+                : selectedVoucherIds.delete(String(v.id))
+            );
+            renderAdminVoucherList();
         }
         async function deleteSelectedVouchers() {
             if (!ensureAdminAuthenticated()) return;
             refreshAdminSessionExpiry();
-            const ids = [...document.querySelectorAll('.voucher-row-select:checked')].map(el => el.value);
+            const ids = [...selectedVoucherIds];
             if (!ids.length) { showToast('Pilih voucher yang ingin dihapus terlebih dahulu.', 'info'); return; }
             if (!confirm(`Hapus ${ids.length} voucher terpilih? Voucher terjual yang dihapus tidak mengembalikan transaksi atau stok.`)) return;
             try {
                 const { error } = await appState.supabaseClient.from('vouchers').delete().in('id', ids);
                 if (error) throw error;
                 await syncAdminVouchersFromSupabase();
+                ids.forEach(id => selectedVoucherIds.delete(String(id)));
                 renderAdminVoucherList(); renderStorePackages(); renderAdminDashboard();
                 showToast(`${ids.length} voucher berhasil dihapus.`, 'success');
             } catch (err) { showToast('Gagal menghapus voucher: ' + err.message, 'error'); }
