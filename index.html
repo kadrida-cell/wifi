@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#071b49">
     <meta name="mobile-web-app-capable" content="yes">
     <title>KADRIDA CELL | Voucher WiFi</title>
-    <!-- Revisi antarmuka v3.0 berbasis index v2.9.9 -->
+    <!-- Revisi antarmuka V3.0.3 berbasis index V3.0.2 -->
     <link id="app-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M8 14a12 12 0 0 1 16 0M11.5 17.5a7 7 0 0 1 9 0M16 21h.01' stroke='white' stroke-width='2.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -51,7 +51,7 @@
         }
     </script>
     <style>
-        .marquee-track { display:inline-block; width:max-content; white-space:nowrap; animation: kadrida-marquee 24s linear infinite; padding-left:100vw; }
+        .marquee-track { display:inline-block; width:max-content; white-space:nowrap; animation: kadrida-marquee 24s linear 1; padding-left:100vw; will-change:transform; }
         @keyframes kadrida-marquee { from { transform:translateX(0); } to { transform:translateX(calc(-100% - 100vw)); } }
         /* Custom Scrollbar & Subtle Animations */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -187,8 +187,8 @@
                 </button>
             </div>
         </div>
-    </header>
     <div id="store-marquee-wrap" class="hidden w-full bg-slate-900 text-white border-b border-slate-700 overflow-hidden" aria-label="Informasi toko berjalan"><div class="marquee-track py-2 whitespace-nowrap text-xs sm:text-sm font-semibold"><span id="store-marquee-text"></span></div></div>
+    </header>
 
     <!-- MAIN CONTENT AREA -->
     <main class="flex-1 w-full max-w-screen-2xl mx-auto px-3 sm:px-6 lg:px-8 py-6">
@@ -1126,6 +1126,15 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
         </div>
     </div>
 
+    <div id="modal-simple-delete-confirm" class="fixed inset-0 z-[120] hidden bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="simple-delete-title">
+        <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-5">
+            <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3"><i data-lucide="alert-triangle" class="w-5 h-5"></i></div>
+            <h3 id="simple-delete-title" class="font-extrabold text-slate-900">Konfirmasi Penghapusan</h3>
+            <p id="simple-delete-message" class="text-sm text-slate-600 mt-2">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
+            <div class="grid grid-cols-2 gap-2 mt-5"><button type="button" onclick="closeSimpleDeleteConfirm()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">Batal</button><button type="button" onclick="executeSimpleDeleteConfirm()" class="py-2.5 rounded-xl bg-rose-600 text-white text-sm font-bold">Ya, Hapus</button></div>
+        </div>
+    </div>
+
     <!-- Footer -->
     <footer class="bg-white border-t border-slate-200 mt-12 py-6">
         <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
@@ -1659,7 +1668,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
                 voucher_id_prefix: "VCH-",
                 voucher_id_padding: 6,
                 transaction_id_prefix: "KDR-",
-                marquee_text: "", marquee_speed: 60, app_version: "V3.0.2", copyright_text: "© KADRIDA CELL. Hak cipta dilindungi."
+                marquee_text: "", marquee_speed: 60, app_version: "V3.0.3", copyright_text: "© KADRIDA CELL. Hak cipta dilindungi."
             },
             supabaseUrl: localStorage.getItem('kadrida_sb_url') || DEFAULT_SUPABASE_URL,
             supabaseKey: localStorage.getItem('kadrida_sb_key') || DEFAULT_SUPABASE_KEY,
@@ -3662,6 +3671,23 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             refreshAdminSessionExpiry();
             const tx = appState.transactions.find(t => String(t.id) === String(txId));
             if (!tx || tx.status === 'menunggu_persetujuan') return;
+            if (tx.status === 'ditolak') {
+                openSimpleDeleteConfirm(`Apakah Anda yakin ingin menghapus pesanan ${tx.id} yang berstatus Ditolak? Data pesanan ini akan dihapus permanen.`, async () => {
+                    try {
+                        const result = await adminRpc('kadrida_delete_transactions', {
+                            p_tx_ids: [String(tx.id)],
+                            p_session_id: appState.adminSession.session_id,
+                            p_device_id: getDeviceId(),
+                            p_voucher_action: 'delete'
+                        });
+                        if (!result || result.ok !== true) throw new Error(result?.message || 'Gagal menghapus pesanan.');
+                        await syncAdminTransactionsFromSupabase();
+                        renderAdminDashboard();
+                        showToast('Pesanan yang ditolak berhasil dihapus.', 'success');
+                    } catch (err) { showToast('Gagal menghapus pesanan: ' + err.message, 'error'); }
+                });
+                return;
+            }
             openDeleteTransactionModal([String(txId)]);
         }
 
@@ -3941,27 +3967,62 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             openVoucherEditModal(voucher);
         }
 
+        let simpleDeletePending = null;
+        function openSimpleDeleteConfirm(message, action) {
+            simpleDeletePending = action;
+            const msg = document.getElementById('simple-delete-message');
+            if (msg) msg.textContent = message || 'Apakah Anda yakin ingin melanjutkan tindakan ini?';
+            document.getElementById('modal-simple-delete-confirm').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+        function closeSimpleDeleteConfirm() {
+            document.getElementById('modal-simple-delete-confirm').classList.add('hidden');
+            simpleDeletePending = null;
+        }
+        async function executeSimpleDeleteConfirm() {
+            const action = simpleDeletePending;
+            closeSimpleDeleteConfirm();
+            if (typeof action === 'function') await action();
+        }
+
         async function deleteVoucherItem(voucherId) {
             if (!ensureAdminAuthenticated()) return;
             refreshAdminSessionExpiry();
-
             const voucher = appState.vouchers.find(v => String(v.id) === String(voucherId));
-            if (!confirm(`Hapus voucher ${voucher?.voucher_id || voucher?.code || voucherId}?${voucher?.status === 'terjual' ? ' Voucher ini sudah terjual; penghapusan tidak mengembalikan transaksi atau stok.' : ''}`)) return;
-            try {
-                if (appState.isConnectedSupabase && appState.supabaseClient) {
-                    const { error } = await appState.supabaseClient.from('vouchers').delete().eq('id', voucherId);
-                    if (error) throw error;
-                    await syncAdminVouchersFromSupabase();
-                } else {
-                    appState.vouchers = appState.vouchers.filter(v => v.id !== voucherId);
-                    saveToLocalStorage();
+            if (!voucher) { showToast('Data voucher tidak ditemukan.', 'error'); return; }
+
+            // Voucher terjual harus mengikuti alur yang sama dengan tombol hapus pada transaksi disetujui.
+            if (voucher.status === 'terjual') {
+                const code = String(voucher.code || '');
+                const voucherIdText = String(voucher.voucher_id || '');
+                const relatedTx = appState.transactions.find(tx => {
+                    if (tx.status !== 'berhasil') return false;
+                    const ids = Array.isArray(tx.voucher_ids) ? tx.voucher_ids.map(String) : [];
+                    const codes = Array.isArray(tx.voucher_codes) ? tx.voucher_codes.map(String) : (tx.voucher_code ? [String(tx.voucher_code)] : []);
+                    return (voucherIdText && ids.includes(voucherIdText)) || (code && codes.includes(code));
+                });
+                if (!relatedTx) {
+                    showToast('Transaksi asal voucher terjual tidak ditemukan. Penghapusan dibatalkan agar riwayat dan stok tetap konsisten.', 'error');
+                    return;
                 }
-                renderAdminVoucherList();
-                renderStorePackages();
-                showToast('Kode voucher dihapus.', 'info');
-            } catch (err) {
-                showToast('Gagal menghapus kode: ' + err.message, 'error');
+                deleteTransaction(relatedTx.id);
+                return;
             }
+
+            openSimpleDeleteConfirm(`Apakah Anda yakin ingin menghapus voucher ${voucher.voucher_id || voucher.code}? Voucher tersedia ini akan dihapus dari database.`, async () => {
+                try {
+                    if (appState.isConnectedSupabase && appState.supabaseClient) {
+                        const { error } = await appState.supabaseClient.from('vouchers').delete().eq('id', voucherId);
+                        if (error) throw error;
+                        await syncAdminVouchersFromSupabase();
+                    } else {
+                        appState.vouchers = appState.vouchers.filter(v => String(v.id) !== String(voucherId));
+                        saveToLocalStorage();
+                    }
+                    renderAdminVoucherList(); renderStorePackages(); renderAdminDashboard();
+                    showToast('Voucher berhasil dihapus.', 'success');
+                } catch (err) { showToast('Gagal menghapus voucher: ' + err.message, 'error'); }
+            });
         }
 
         // ==================== 10. PENGATURAN LOGO, QRIS, TOKO & SUPABASE ====================
@@ -4024,7 +4085,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             if (sessionMinutes) sessionMinutes.value = appState.settings.session_minutes || 10;
             if (sloganInput) sloganInput.value = appState.settings.store_slogan || '';
             const mt=document.getElementById('setting-marquee-text'); if(mt) mt.value=appState.settings.marquee_text||''; const ms=document.getElementById('setting-marquee-speed'); if(ms) ms.value=appState.settings.marquee_speed||60; const msv=document.getElementById('setting-marquee-speed-value'); if(msv) msv.textContent=ms?.value||60;
-            const av=document.getElementById('setting-app-version'); if(av) av.value=appState.settings.app_version||'V3.0.2'; const cp=document.getElementById('setting-copyright'); if(cp) cp.value=appState.settings.copyright_text||'© KADRIDA CELL. Hak cipta dilindungi.';
+            const av=document.getElementById('setting-app-version'); if(av) av.value=appState.settings.app_version||'V3.0.3'; const cp=document.getElementById('setting-copyright'); if(cp) cp.value=appState.settings.copyright_text||'© KADRIDA CELL. Hak cipta dilindungi.';
             const voucherPrefix = document.getElementById('setting-voucher-id-prefix');
             const voucherPadding = document.getElementById('setting-voucher-id-padding');
             const transactionPrefix = document.getElementById('setting-transaction-id-prefix');
@@ -4227,15 +4288,40 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
         }
 
+        let marqueeRestartTimer = null;
         function applyStoreMarquee() {
-            const wrap=document.getElementById('store-marquee-wrap'), text=document.getElementById('store-marquee-text'); if(!wrap||!text)return; const track=wrap.querySelector('.marquee-track');
-            const value=String(appState.settings.marquee_text||'').trim(); if(!value){wrap.classList.add('hidden');return;}
-            text.textContent=value; wrap.classList.remove('hidden'); const speed=Math.max(1,Math.min(100,Number(appState.settings.marquee_speed||60))); if(track){track.style.animationDuration=`${Math.round(210-2.02*speed)}s`;track.style.animationTimingFunction='linear';track.style.animationIterationCount='infinite';}
+            const wrap=document.getElementById('store-marquee-wrap'), text=document.getElementById('store-marquee-text');
+            if(!wrap||!text)return;
+            const track=wrap.querySelector('.marquee-track');
+            const value=String(appState.settings.marquee_text||'').trim();
+            if(!value){wrap.classList.add('hidden');if(marqueeRestartTimer)clearTimeout(marqueeRestartTimer);return;}
+            text.textContent=value; wrap.classList.remove('hidden');
+            const speed=Math.max(1,Math.min(100,Number(appState.settings.marquee_speed||60)));
+            if(track){
+                const travelDuration=Math.round(210-2.02*speed);
+                track.style.animationDuration=`${travelDuration}s`;
+                track.style.animationTimingFunction='linear';
+                track.style.animationIterationCount='1';
+                track.onanimationend=null;
+                if(marqueeRestartTimer)clearTimeout(marqueeRestartTimer);
+                // Satu kalimat berjalan sampai benar-benar hilang di kiri, diam 3 detik, lalu mulai lagi dari kanan.
+                track.onanimationend=()=>{
+                    marqueeRestartTimer=setTimeout(()=>{
+                        if(!document.body.contains(track)||wrap.classList.contains('hidden'))return;
+                        track.style.animation='none';
+                        track.getBoundingClientRect();
+                        track.style.animation='';
+                        track.style.animationDuration=`${travelDuration}s`;
+                        track.style.animationTimingFunction='linear';
+                        track.style.animationIterationCount='1';
+                    },3000);
+                };
+            }
         }
         function applyAppIdentity() {
             const status=document.getElementById('hero-db-status'); if(!status)return;
             let meta=document.getElementById('app-identity-meta'); if(!meta){meta=document.createElement('div');meta.id='app-identity-meta';meta.className='text-[10px] text-white/75 font-semibold mt-1';status.insertAdjacentElement('afterend',meta);}
-            meta.textContent=`${appState.settings.app_version||'V3.0.2'} · ${appState.settings.copyright_text||'© KADRIDA CELL. Hak cipta dilindungi.'}`;
+            meta.textContent=`${appState.settings.app_version||'V3.0.3'} · ${appState.settings.copyright_text||'© KADRIDA CELL. Hak cipta dilindungi.'}`;
         }
         async function saveAppIdentitySettings() {
             if(!ensureAdminAuthenticated()||appState.adminUser?.role!=='super_admin')return;
