@@ -160,7 +160,7 @@
         #toast-container { z-index: 50000 !important; }
 
     
-        /* V3.1.4: urutan lapisan global yang konsisten. */
+        /* V3.1.5: urutan lapisan global yang konsisten. */
         #kadrida-fixed-header { z-index: 10000 !important; }
         [id^="modal-"]:not(.hidden) { z-index: 20000 !important; }
         #toast-container { z-index: 30000 !important; }
@@ -246,7 +246,7 @@
                 </a>
                 <button id="btn-local-mode" type="button" onclick="openLocalDatabaseSettings()"
                         class="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-semibold shadow-sm transition-colors shrink-0 whitespace-nowrap">
-                    <i data-lucide="database" class="w-4 h-4"></i><span>Offline</span>
+                    <i data-lucide="database" class="w-4 h-4"></i><span>Mode Lokal</span>
                 </button>
                 <button id="btn-nav-admin" onclick="handleAdminNavClick()"
                         class="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors shrink-0 whitespace-nowrap">
@@ -2214,7 +2214,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
                 unsubscribeFromKadridaRealtime();
                 applyBrandAssets();
                 updateDbStatusBadge('offline');
-                if (showNotif) showToast('Mode Lokal aktif. Atur URL dan Anon Key Supabase melalui tombol Mode Lokal.', 'warning');
+                if (showNotif) showToast('Mode Lokal aktif. Atur URL dan Public Key Supabase melalui tombol Mode Lokal.', 'warning');
             }
         }
 
@@ -3296,8 +3296,10 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
                     p_username: username, p_password: password, p_device_id: getDeviceId()
                 });
                 if (!result || !result.ok) {
-                    if (result && result.code === 'DEVICE_ACTIVE') {
-                        showToast('Peringatan keamanan: akun ini masih login pada perangkat lain.', 'error');
+                    if (result && result.code === 'DEVICE_LIMIT') {
+                        showToast('Batas perangkat tercapai. Akun Super Admin hanya dapat digunakan pada maksimal 3 perangkat secara bersamaan.', 'error');
+                    } else if (result && result.code === 'DEVICE_ACTIVE') {
+                        showToast('Akun ini masih aktif pada perangkat lain. Silakan gunakan perangkat yang sudah terdaftar atau keluar terlebih dahulu.', 'error');
                     } else {
                         showToast((result && result.message) || 'Username atau password salah.', 'error');
                     }
@@ -3926,12 +3928,12 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
     <div id="modal-local-database" class="fixed inset-0 z-[120] hidden bg-slate-950/70 backdrop-blur-sm p-3 items-center justify-center">
         <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden">
             <div class="flex items-center justify-between p-4 bg-slate-900 text-white">
-                <div><h3 class="font-extrabold text-base">Offline — Pengaturan Database</h3><p class="text-[11px] text-slate-300">Atur koneksi Supabase tanpa login Admin.</p></div>
+                <div><h3 class="font-extrabold text-base">Mode Lokal — Pengaturan Database</h3><p class="text-[11px] text-slate-300">Atur URL dan Public Key Supabase tanpa harus login Admin.</p></div>
                 <button type="button" onclick="closeLocalDatabaseSettings()" class="w-8 h-8 rounded-lg hover:bg-white/10" aria-label="Tutup">✕</button>
             </div>
             <div class="p-4 space-y-3">
                 <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-                    Offline hanya digunakan untuk memperbaiki koneksi database. Pembelian, persetujuan transaksi, penerbitan voucher, dan pengelolaan stok tetap memerlukan koneksi Supabase.
+                    Mode Lokal hanya untuk mengatur dan menguji koneksi database. Pembelian, persetujuan transaksi, penerbitan voucher, dan pengelolaan stok tetap wajib menggunakan Supabase Online.
                 </div>
                 <div><label for="local-sb-url" class="block text-xs font-bold text-slate-700 mb-1">Supabase Project URL</label>
                     <input id="local-sb-url" type="url" autocomplete="off" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-mono" placeholder="https://project-ref.supabase.co"></div>
@@ -5013,7 +5015,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             const status = document.getElementById('local-database-status');
             if (status) status.textContent = appState.isConnectedSupabase
                 ? 'Database sudah terhubung. Kamu dapat mengganti konfigurasi jika diperlukan.'
-                : 'Database belum terhubung. Periksa URL dan public key Supabase.';
+                : 'Mode Lokal aktif. Masukkan URL dan Publishable/Anon Key dari proyek Supabase yang benar.';
             if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
         }
 
@@ -5045,7 +5047,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
                 return;
             }
             if (status) status.textContent = 'Koneksi gagal. Periksa URL, public key, jaringan, dan konfigurasi Supabase.';
-            showToast('Koneksi gagal. Mode Offline tetap aktif untuk memperbaiki konfigurasi.', 'error');
+            showToast('Koneksi gagal. Mode Lokal tetap tersedia untuk memperbaiki konfigurasi.', 'error');
         }
 
         async function saveSupabaseConfig() {
