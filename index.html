@@ -63,7 +63,7 @@
             bottom: auto !important;
             width: 100% !important;
             margin: 0 !important;
-            z-index: 2147483000 !important;
+            z-index: 10 !important;
             transform: none !important;
             translate: none !important;
             will-change: auto !important;
@@ -150,26 +150,47 @@
         }
 
 
-        /* V3.0.8: semua dialog selalu berada di atas header dan teks berjalan */
-        [id^="modal-"]:not(.hidden) { z-index: 30000 !important; }
-        #kadrida-fixed-header { transition: filter .18s ease, opacity .18s ease; }
-        body.kadrida-modal-open { overflow: hidden !important; touch-action: none; }
-        /* Header dan running text tetap solid ketika modal terbuka; hanya lapisan halaman di belakang modal yang tertutup. */
-        body.kadrida-modal-open #kadrida-fixed-header {
-            filter: none !important;
-            opacity: 1 !important;
-            background: #ffffff !important;
-            backdrop-filter: none !important;
-            -webkit-backdrop-filter: none !important;
+        /* V3.1.4: susunan lapisan global
+           Lapisan 1 = notifikasi, lapisan 2 = popup, lapisan 3 = seluruh halaman termasuk header. */
+        #toast-container {
+            position: fixed !important;
+            z-index: 30000 !important;
             pointer-events: none;
         }
-        body.kadrida-modal-open #store-marquee-wrap {
-            opacity: 1 !important;
-            background: #0f172a !important;
-            filter: none !important;
+        [id^="modal-"]:not(.hidden) {
+            position: fixed !important;
+            z-index: 20000 !important;
         }
-        [id^="modal-"]:not(.hidden) > :first-child { max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; }
-        #toast-container { z-index: 50000 !important; }
+        #kadrida-fixed-header {
+            z-index: 10 !important;
+            transition: filter .18s ease, opacity .18s ease;
+        }
+        body.kadrida-modal-open {
+            overflow: hidden !important;
+            overscroll-behavior: none !important;
+            touch-action: none !important;
+            position: fixed !important;
+            width: 100% !important;
+        }
+        /* Semua elemen lapisan ketiga dibuat blur dan tidak dapat disentuh ketika popup terbuka. */
+        body.kadrida-modal-open > :not([id^="modal-"]):not(#toast-container) {
+            filter: blur(5px) !important;
+            pointer-events: none !important;
+            user-select: none !important;
+        }
+        /* Popup tetap tajam dan interaktif; isi popup boleh discroll bila panjang. */
+        body.kadrida-modal-open > [id^="modal-"]:not(.hidden) {
+            filter: none !important;
+            pointer-events: auto !important;
+            user-select: auto !important;
+        }
+        [id^="modal-"]:not(.hidden) > :first-child {
+            max-height: calc(100dvh - 2rem);
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            touch-action: pan-y;
+            -webkit-overflow-scrolling: touch;
+        }
 
     </style>
     <script>
@@ -4641,7 +4662,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             header.style.setProperty('left', '0px', 'important');
             header.style.setProperty('right', '0px', 'important');
             header.style.setProperty('bottom', 'auto', 'important');
-            header.style.setProperty('z-index', '2147483000', 'important');
+            header.style.setProperty('z-index', '10', 'important');
             header.style.setProperty('transform', 'none', 'important');
             syncKadridaHeaderSpacer();
         }
