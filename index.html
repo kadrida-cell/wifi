@@ -112,23 +112,12 @@
         }
 
 
-        /* V3.0.9: modal mengunci scroll halaman; toast selalu di lapisan teratas */
+        /* V3.0.8: semua dialog selalu berada di atas header dan teks berjalan */
         [id^="modal-"]:not(.hidden) { z-index: 30000 !important; }
-        #toast-container { z-index: 60000 !important; }
-        body.kadrida-modal-open { overflow: hidden !important; touch-action: none; }
-        [id^="modal-"]:not(.hidden) { overflow-y: auto !important; overscroll-behavior: contain; }
-        [id^="modal-"]:not(.hidden) > div { max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; }
         #kadrida-fixed-header { transition: filter .18s ease, opacity .18s ease; }
         body.kadrida-modal-open #kadrida-fixed-header { filter: blur(5px); opacity: .68; pointer-events: none; }
 
     </style>
-    <script>
-        // Sinkronisasi kunci scroll dengan jumlah modal yang sedang terbuka.
-        (function installModalScrollLock(){
-            const sync=()=>document.body.classList.toggle('kadrida-modal-open',!!document.querySelector('[id^="modal-"]:not(.hidden)'));
-            document.addEventListener('DOMContentLoaded',()=>{sync();new MutationObserver(sync).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});});
-        })();
-    </script>
     <script>
         // Terapkan logo & favicon tersimpan secepat mungkin sebelum render pertama agar tidak bentrok dengan ikon bawaan
         (function preloadBrandAssets() {
@@ -171,9 +160,6 @@
       </div>
     </div>
 
-    <div id="modal-stock-backup-confirm" class="fixed inset-0 z-[30000] hidden bg-slate-950/65 backdrop-blur-sm items-center justify-center p-4" role="alertdialog" aria-modal="true">
-      <div class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl"><h3 class="font-extrabold text-slate-900">Backup Stok Voucher</h3><p class="text-sm text-slate-600 mt-2">Buat file JSON berisi voucher berstatus tersedia saja. Voucher terjual dan data transaksi tidak disertakan.</p><div class="flex gap-2 mt-5"><button onclick="closeStockBackupConfirm()" class="flex-1 py-2 rounded-xl border border-slate-200 text-sm font-bold">Batal</button><button onclick="downloadAvailableVoucherBackup()" class="flex-1 py-2 rounded-xl bg-amber-600 text-white text-sm font-bold">Ya, Backup</button></div></div>
-    </div>
     <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-[9999] flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- Header / Navbar -->
@@ -517,7 +503,6 @@ a1b2c3d4"
                             </div>
                             <div class="flex flex-wrap items-center gap-2">
                                 <span id="voucher-selected-count" class="text-[11px] text-slate-500">0 dipilih</span>
-                                <button type="button" data-superadmin-only onclick="openStockBackupConfirm()" class="px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold inline-flex items-center gap-1.5"><i data-lucide="database-backup" class="w-3.5 h-3.5"></i> Backup Stok</button>
                                 <button type="button" onclick="openExportModal('vouchers')" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold inline-flex items-center gap-1.5"><i data-lucide="download" class="w-3.5 h-3.5"></i> Ekspor</button>
                                 <button type="button" onclick="deleteSelectedVouchers()" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold inline-flex items-center gap-1.5"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus Dipilih</button>
                                 <select id="filter-voucher-pkg" onchange="renderAdminVoucherList()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-medium bg-white">
@@ -602,11 +587,6 @@ a1b2c3d4"
                                 </div>
                             </div>
 
-                            <div class="p-3 rounded-xl border border-indigo-200 bg-indigo-50">
-                                <label for="setting-store-slogan" class="block text-xs font-bold text-indigo-900 mb-1">Slogan Header Toko</label>
-                                <input id="setting-store-slogan" type="text" maxlength="100" class="w-full px-3 py-2 rounded-xl border border-indigo-200 text-xs" placeholder="Contoh: Kami siap melayani.">
-                                <p class="text-[10px] text-slate-500 mt-1">Teks ini tampil pada header toko.</p>
-                            </div>
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1">Upload Gambar QRIS Statis (JPG/PNG)</label>
                                 <input type="file" id="qris-file-input" accept="image/*" onchange="handleQrisFileUpload(event)"
@@ -674,7 +654,7 @@ BRI: 1234-01-000123-50-1 a.n. KADRIDA CELL"
                             </div>
                             <div>
                                 <h3 class="font-bold text-slate-900 text-base">Pengaturan Admin</h3>
-                                <p class="text-xs text-slate-500">Kelola profil, akun, dan keamanan sesi</p>
+                                <p class="text-xs text-slate-500">Kelola profil, akun admin, keamanan sesi, dan slogan toko</p>
                             </div>
                         </div>
                         <div class="space-y-3">
@@ -688,21 +668,23 @@ BRI: 1234-01-000123-50-1 a.n. KADRIDA CELL"
                                 <input id="profile-new-password" type="password" minlength="8" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="Minimal 8 karakter">
                                 <button onclick="saveMyAdminProfile()" class="w-full py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">Simpan Profil Saya</button>
                             </div>
-                            <div class="p-3 rounded-xl border border-indigo-200 bg-indigo-50 space-y-2" data-admin-or-super>
-                                <h4 class="text-xs font-extrabold text-indigo-900">Pengaturan Sesi Dashboard</h4>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Masa sesi dashboard (menit)</label>
-                                <input id="setting-session-minutes" type="number" min="1" max="1440" value="10" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
-                                <p class="text-[10px] text-slate-500 mt-1">Sesi diperpanjang selama akun aktif menggunakan dashboard.</p>
-                                <button onclick="saveSuperAdminSettings()" class="w-full py-2 rounded-xl bg-indigo-700 text-white text-xs font-bold">Simpan Pengaturan Sesi</button>
-                            </div>
                             <div id="superadmin-controls" class="hidden p-3 rounded-xl border border-indigo-200 bg-indigo-50 space-y-3">
-                                <h4 class="text-xs font-extrabold text-indigo-900">Pengelolaan Akun Admin & Staff</h4>
+                                <h4 class="text-xs font-extrabold text-indigo-900">Pengaturan Super Admin</h4>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Masa sesi dashboard (menit)</label>
+                                    <input id="setting-session-minutes" type="number" min="1" max="1440" value="10" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                                    <p class="text-[10px] text-slate-500 mt-1">Default 10 menit. Sesi diperpanjang selama admin aktif menggunakan dashboard.</p>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Slogan header toko</label>
+                                    <input id="setting-store-slogan" type="text" maxlength="100" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="Contoh: Kami siap melayani.">
+                                </div>
+                                <button onclick="saveSuperAdminSettings()" class="w-full py-2 rounded-xl bg-indigo-700 text-white text-xs font-bold">Simpan Sesi & Slogan</button>
                                 <div class="border-t border-indigo-200 pt-3 space-y-2">
                                     <h4 class="text-xs font-extrabold text-indigo-900">Tambah Admin Baru</h4>
                                     <input id="new-admin-name" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="Nama admin">
                                     <input id="new-admin-username" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="Username">
                                     <input id="new-admin-password" type="password" minlength="8" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="Password minimal 8 karakter">
-                                    <select id="new-admin-role" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"><option value="admin">Admin</option><option value="staff">Staff</option></select>
                                     <button onclick="createAdminAccount()" class="w-full py-2 rounded-xl bg-indigo-700 text-white text-xs font-bold">Tambahkan Admin</button>
                                     <p class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2 mb-2">Kata sandi akun tidak dapat ditampilkan kembali karena disimpan melalui sistem autentikasi yang aman. Jika lupa, gunakan fitur ubah atau atur ulang kata sandi.</p>
                                 <div id="admin-account-list" class="space-y-2 text-xs"></div>
@@ -732,8 +714,8 @@ BRI: 1234-01-000123-50-1 a.n. KADRIDA CELL"
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1">Supabase Anon Public Key</label>
-                                <div class="flex gap-2"><input type="password" id="setting-sb-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                                       class="min-w-0 flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"><button type="button" onclick="toggleSupabaseKeyVisibility()" class="px-3 rounded-xl border border-slate-300 text-slate-600" aria-label="Tampilkan atau sembunyikan anon key"><i id="supabase-key-eye" data-lucide="eye" class="w-4 h-4"></i></button></div>
+                                <input type="password" id="setting-sb-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                                       class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500">
                             </div>
                             <div class="flex gap-2">
                                 <button onclick="saveSupabaseConfig()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow transition">
@@ -754,7 +736,7 @@ BRI: 1234-01-000123-50-1 a.n. KADRIDA CELL"
                             <button type="button" onclick="saveAppIdentitySettings()" class="w-full py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">Simpan Versi & Hak Cipta</button>
                         </div>
 
-                        <div data-superadmin-only class="p-3 rounded-xl border border-amber-200 bg-amber-50 space-y-2">
+                        <div class="p-3 rounded-xl border border-amber-200 bg-amber-50 space-y-2">
                             <h4 class="text-xs font-extrabold text-amber-900">Pemulihan & Pengelolaan Data</h4>
                             <p class="text-[11px] text-amber-800">Cadangkan data sebelum pemulihan. Pemulihan mengganti data yang ada; reset seluruh data bersifat permanen.</p>
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -3383,8 +3365,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
 
         function switchAdminTab(tabName) {
             if (!ensureAdminAuthenticated()) return;
-            if (tabName === 'settings' && !['admin','super_admin','staff'].includes(appState.adminUser?.role)) return;
-            if (tabName === 'vouchers' && appState.adminUser?.role === 'staff') return;
+            if (tabName === 'settings' && !['admin','super_admin'].includes(appState.adminUser?.role)) return;
             refreshAdminSessionExpiry();
 
             ['dashboard', 'vouchers', 'settings'].forEach(t => {
@@ -3409,11 +3390,11 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
                     activeSettingsSection = 'settings-store-section';
                     goToSettingsSection('settings-store-section');
                 }
-                if (appState.adminUser?.role === 'staff') {
-                    document.getElementById('settings-nav-container')?.classList.add('hidden');
+                if (appState.adminUser?.role === 'admin') {
+                    const nav = document.getElementById('settings-nav-container');
+                    if (nav) nav.classList.add('hidden');
                     ['settings-store-section','settings-database-section'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
                     document.getElementById('settings-admin-section')?.classList.remove('hidden');
-                    document.getElementById('superadmin-controls')?.classList.add('hidden');
                 }
             }
             lucide.createIcons();
@@ -3589,7 +3570,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
                     const isRejected = tx.status === 'ditolak';
                     let actionCell = '';
                     if (isPending) {
-                        actionCell = `<div class="flex items-center justify-center gap-1.5"><button onclick="approveTransaction('${tx.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-sm transition">Setujui</button>${appState.adminUser?.role === 'staff' ? '' : `<button onclick="openRejectTransactionModal('${tx.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold shadow-sm transition">Tolak</button>`}</div>`;
+                        actionCell = `<div class="flex items-center justify-center gap-1.5"><button onclick="approveTransaction('${tx.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-sm transition">Setujui</button><button onclick="openRejectTransactionModal('${tx.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold shadow-sm transition">Tolak</button></div>`;
                     } else if (isRejected) {
                         // Kolom status, ruang pensil, dan tong sampah disamakan dengan baris disetujui.
                         actionCell = `<div class="grid grid-cols-[88px_32px_32px] items-center justify-center gap-1"><span class="w-[88px] inline-flex justify-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 whitespace-nowrap">Ditolak</span><span class="w-8 h-8 invisible" aria-hidden="true"></span><button onclick="deleteTransaction('${tx.id}')" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-rose-600 hover:bg-rose-50" title="Hapus transaksi"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>`;
@@ -4122,22 +4103,20 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             const superControls = document.getElementById('superadmin-controls');
             if (superControls) superControls.classList.toggle('hidden', user?.role !== 'super_admin');
             const settingsNavContainer = document.getElementById('settings-nav-container');
-            if (settingsNavContainer) settingsNavContainer.classList.toggle('hidden', user?.role === 'staff');
+            if (settingsNavContainer) settingsNavContainer.classList.toggle('hidden', user?.role !== 'super_admin');
             ['settings-nav-store','settings-nav-admin','settings-nav-database'].forEach(id => {
                 const el = document.getElementById(id);
-                if (el) el.classList.toggle('hidden', user?.role === 'staff');
+                if (el) el.classList.toggle('hidden', user?.role !== 'super_admin');
             });
             const adminNav = document.getElementById('settings-nav-admin');
             if (adminNav) adminNav.innerHTML = '<i data-lucide="users" class="w-4 h-4"></i> Admin';
             // Muat ulang nilai form tidak boleh membuka panel lain.
-            const visibleSection = user?.role === 'super_admin' ? activeSettingsSection : (user?.role === 'admin' ? (activeSettingsSection === 'settings-store-section' ? 'settings-store-section' : 'settings-admin-section') : 'settings-admin-section');
+            const visibleSection = user?.role === 'super_admin' ? activeSettingsSection : 'settings-admin-section';
             ['settings-store-section','settings-admin-section','settings-database-section'].forEach(id => {
                 const panel = document.getElementById(id);
                 if (panel) panel.classList.toggle('hidden', id !== visibleSection);
             });
             document.querySelectorAll('[data-superadmin-only]').forEach(el => el.classList.toggle('hidden', user?.role !== 'super_admin'));
-            document.querySelectorAll('[data-admin-or-super]').forEach(el=>el.classList.toggle('hidden',!['admin','super_admin'].includes(user?.role)));
-            if(user?.role==='staff'){document.getElementById('admin-tab-vouchers')?.classList.add('hidden');document.querySelector('[data-tab="vouchers"]')?.classList.add('hidden');}
             const sessionMinutes = document.getElementById('setting-session-minutes');
             const sloganInput = document.getElementById('setting-store-slogan');
             if (sessionMinutes) sessionMinutes.value = appState.settings.session_minutes || 10;
@@ -4552,16 +4531,27 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
         }
 
         async function saveSuperAdminSettings() {
-            if (!ensureAdminAuthenticated() || !['admin','super_admin'].includes(appState.adminUser?.role)) return;
+            if (!ensureAdminAuthenticated() || appState.adminUser?.role !== 'super_admin') return;
             const minutes = Number(document.getElementById('setting-session-minutes').value);
-            if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440) { showToast('Isi interval sesi 1–1440 menit.', 'error'); return; }
+            const slogan = document.getElementById('setting-store-slogan').value.trim();
+            const marqueeText = document.getElementById('setting-marquee-text')?.value.trim() || ''; const marqueeSpeed = Number(document.getElementById('setting-marquee-speed')?.value || 60);
+            if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440 || !slogan) {
+                showToast('Isi interval 1–1440 menit dan slogan.', 'error');
+                return;
+            }
             try {
-                const result = await adminRpc('kadrida_admin_update_session_settings', {
-                    p_session_id: appState.adminSession.session_id, p_device_id: getDeviceId(), p_session_minutes: minutes
+                const result = await adminRpc('kadrida_admin_update_settings', {
+                    p_session_id: appState.adminSession.session_id,
+                    p_device_id: getDeviceId(),
+                    p_session_minutes: minutes,
+                    p_store_slogan: slogan
                 });
-                if (!result.ok) throw new Error(result.message || result.code || 'Pengaturan sesi ditolak');
+                if (!result.ok) throw new Error(result.message || result.code || 'Pengaturan ditolak');
                 appState.settings.session_minutes = minutes;
-                showToast('Interval sesi berhasil disimpan.', 'success');
+                appState.settings.store_slogan = slogan; appState.settings.marquee_text=marqueeText; appState.settings.marquee_speed=marqueeSpeed;
+                const {error:storeError}=await appState.supabaseClient.from('store_settings').upsert([{id:1,marquee_text:marqueeText,marquee_speed:marqueeSpeed}]); if(storeError) throw storeError;
+                applyStoreSlogan(); applyStoreMarquee();
+                showToast('Interval sesi, slogan, dan teks berjalan berhasil disimpan.', 'success');
                 await sendAdminHeartbeat();
             } catch (error) { showToast(error.message, 'error'); }
         }
@@ -4571,17 +4561,15 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             const displayName = document.getElementById('new-admin-name').value.trim();
             const username = document.getElementById('new-admin-username').value.trim();
             const password = document.getElementById('new-admin-password').value;
-            const role = document.getElementById('new-admin-role')?.value || 'admin';
             try {
                 const result = await adminRpc('kadrida_admin_manage_account', {
                     p_session_id: appState.adminSession.session_id, p_device_id: getDeviceId(),
-                    p_action: 'add', p_display_name: displayName, p_username: username, p_password: password, p_account_id: null, p_role: role
+                    p_action: 'add', p_display_name: displayName, p_username: username, p_password: password, p_account_id: null
                 });
                 if (!result.ok) throw new Error(result.message || result.code || 'Gagal menambah admin');
                 document.getElementById('new-admin-name').value = '';
                 document.getElementById('new-admin-username').value = '';
                 document.getElementById('new-admin-password').value = '';
-                document.getElementById('new-admin-role').value = 'admin';
                 await loadAdminAccounts();
                 showToast('Akun Admin berhasil ditambahkan.', 'success');
             } catch (error) { showToast(error.message, 'error'); }
@@ -4600,7 +4588,6 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             document.getElementById('edit-admin-display-name').value = account.display_name || '';
             document.getElementById('edit-admin-username').value = account.username || '';
             document.getElementById('edit-admin-password').value = '';
-            document.getElementById('edit-admin-role').value = account.role === 'staff' ? 'staff' : 'admin';
             document.getElementById('modal-edit-admin-account').classList.remove('hidden');
             document.getElementById('edit-admin-display-name').focus();
         }
@@ -4633,8 +4620,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
                     p_display_name: displayName,
                     p_username: username,
                     p_password: newPassword || null,
-                    p_account_id: accountId,
-                    p_role: document.getElementById('edit-admin-role').value
+                    p_account_id: accountId
                 });
                 if (!result || !result.ok) throw new Error(result?.message || result?.code || 'Gagal memperbarui akun');
                 closeEditAdminAccountModal();
@@ -4670,9 +4656,9 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
                 appState.adminAccounts = result.accounts;
                 target.innerHTML = result.accounts.map(account => `
                     <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-white border border-indigo-100">
-                        <div class="min-w-0"><strong class="block truncate">${escapeHtml(account.display_name)}</strong><span class="text-slate-500">@${escapeHtml(account.username)} · ${account.role === 'super_admin' ? 'Super Admin' : account.role === 'staff' ? 'Staff' : 'Admin'}</span></div>
+                        <div class="min-w-0"><strong class="block truncate">${escapeHtml(account.display_name)}</strong><span class="text-slate-500">@${escapeHtml(account.username)} · ${account.role === 'super_admin' ? 'Super Admin' : 'Admin'}</span></div>
                         <div class="flex items-center gap-3 shrink-0">
-                            ${['admin','staff'].includes(account.role) ? `<button type="button" onclick="editAdminAccount('${account.id}')" class="text-indigo-600 hover:text-indigo-800 font-bold" title="Ubah data akun" aria-label="Ubah data akun"><i data-lucide="pencil" class="w-4 h-4"></i></button><button type="button" onclick="deleteAdminAccount('${account.id}')" class="text-rose-600 font-bold">Hapus</button>` : '<span class="text-indigo-700 font-semibold">Utama</span>'}
+                            ${account.role === 'admin' ? `<button type="button" onclick="editAdminAccount('${account.id}')" class="text-indigo-600 hover:text-indigo-800 font-bold" title="Ubah data akun" aria-label="Ubah data akun"><i data-lucide="pencil" class="w-4 h-4"></i></button><button type="button" onclick="deleteAdminAccount('${account.id}')" class="text-rose-600 font-bold">Hapus</button>` : '<span class="text-indigo-700 font-semibold">Utama</span>'}
                         </div>
                     </div>`).join('');
                 lucide.createIcons();
@@ -4680,12 +4666,9 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
         }
 
         async function saveStoreSettings() {
-            if (!ensureAdminAuthenticated() || !['admin','super_admin'].includes(appState.adminUser?.role)) return;
+            if (!ensureAdminAuthenticated()) return;
 
             const bankInfo = document.getElementById('setting-bank-info').value.trim();
-            const storeSlogan = document.getElementById('setting-store-slogan')?.value.trim() || '';
-            if (!storeSlogan) { showToast('Slogan toko wajib diisi.','error'); return; }
-            appState.settings.store_slogan = storeSlogan;
             appState.settings.marquee_text = document.getElementById('setting-marquee-text')?.value.trim() || '';
             appState.settings.marquee_speed = Math.max(1, Math.min(100, Number(document.getElementById('setting-marquee-speed')?.value || 60)));
             const qrisPayload = document.getElementById('setting-qris-payload').value.trim();
@@ -4702,7 +4685,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
             appState.settings.transaction_id_prefix = transactionPrefix;
 
             saveToLocalStorage();
-            applyBrandAssets(); applyStoreMarquee(); applyStoreSlogan();
+            applyBrandAssets(); applyStoreMarquee();
 
             try {
                 if (appState.isConnectedSupabase && appState.supabaseClient) {
@@ -4716,7 +4699,7 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
                         voucher_id_prefix: appState.settings.voucher_id_prefix,
                         voucher_id_padding: appState.settings.voucher_id_padding,
                         transaction_id_prefix: appState.settings.transaction_id_prefix,
-                        marquee_text: appState.settings.marquee_text || '', marquee_speed: appState.settings.marquee_speed || 60, store_slogan: storeSlogan
+                        marquee_text: appState.settings.marquee_text || '', marquee_speed: appState.settings.marquee_speed || 60
                     }]);
                     if (error) throw error;
                 }
@@ -4725,15 +4708,6 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
                 showToast('Tersimpan lokal, namun gagal sinkron Supabase: ' + err.message, 'error');
             }
         }
-
-        function toggleSupabaseKeyVisibility(){const input=document.getElementById('setting-sb-key');const eye=document.getElementById('supabase-key-eye');if(!input)return;input.type=input.type==='password'?'text':'password';if(eye){eye.setAttribute('data-lucide',input.type==='text'?'eye-off':'eye');lucide.createIcons();}}
-        function openStockBackupConfirm(){if(!ensureAdminAuthenticated()||appState.adminUser?.role!=='super_admin'){showToast('Backup stok hanya dapat dilakukan Super Admin.','error');return;}const m=document.getElementById('modal-stock-backup-confirm');m.classList.remove('hidden');m.classList.add('flex');}
-        function closeStockBackupConfirm(){const m=document.getElementById('modal-stock-backup-confirm');m.classList.add('hidden');m.classList.remove('flex');}
-        async function downloadAvailableVoucherBackup(){
-            if(!ensureAdminAuthenticated()||appState.adminUser?.role!=='super_admin')return;
-            try{let rows=[],from=0;const pageSize=1000;while(true){const {data,error}=await appState.supabaseClient.from('vouchers').select('*').eq('status','tersedia').order('id',{ascending:true}).range(from,from+pageSize-1);if(error)throw error;rows.push(...(data||[]));if(!data||data.length<pageSize)break;from+=pageSize;}
-                const payload={format:'KADRIDA_CELL_AVAILABLE_VOUCHERS_V1',created_at:new Date().toISOString(),status:'tersedia',count:rows.length,vouchers:rows};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`Backup_Stok_Tersedia_KadridaCell_${getNowUtc8ISO().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);closeStockBackupConfirm();showToast(`Backup ${rows.length} voucher tersedia berhasil dibuat.`,'success');
-            }catch(e){showToast('Backup stok gagal: '+e.message,'error');}}
 
         async function saveSupabaseConfig() {
             if (!ensureAdminAuthenticated()) return;
@@ -4959,10 +4933,6 @@ GRANT EXECUTE ON FUNCTION public.kadrida_delete_transactions(JSONB, UUID, TEXT, 
                 <div>
                     <label for="edit-admin-username" class="block text-xs font-semibold text-slate-700 mb-1">Username</label>
                     <input id="edit-admin-username" type="text" autocomplete="username" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Username">
-                </div>
-                <div>
-                    <label for="edit-admin-role" class="block text-xs font-semibold text-slate-700 mb-1">Role akun</label>
-                    <select id="edit-admin-role" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"><option value="admin">Admin</option><option value="staff">Staff</option></select>
                 </div>
                 <div>
                     <label for="edit-admin-password" class="block text-xs font-semibold text-slate-700 mb-1">Password baru</label>
